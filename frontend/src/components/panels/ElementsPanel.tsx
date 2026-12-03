@@ -126,6 +126,9 @@ function BarInstrumentIcon() {
   )
 }
 
+// The open palette groups, kept while the panel is closed (not across page reloads).
+let openGroups = new Set<string>()
+
 export function ElementsPanel({ onClose }: { onClose: () => void }) {
   const {
     elements,
@@ -159,12 +162,13 @@ export function ElementsPanel({ onClose }: { onClose: () => void }) {
   // etc. themselves, so an element already armed from a group that then
   // gets collapsed stays armed (and its own hint text above keeps
   // showing), same as any other panel state.
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
+  const [expandedGroups, setExpandedGroups] = useState(openGroups)
   const toggleGroup = (key: string) =>
     setExpandedGroups(prev => {
       const next = new Set(prev)
       if (next.has(key)) next.delete(key)
       else next.add(key)
+      openGroups = next
       return next
     })
 
