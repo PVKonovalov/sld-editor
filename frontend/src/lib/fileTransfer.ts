@@ -43,6 +43,29 @@ export function stripDiagramExtension(filename: string): string {
   return filename.replace(/\.(xsld|svg|xsde|pscx|zip|xml|rdf)$/i, '')
 }
 
+/** Says a zip lists a .pscx case, by the names in its central directory (nothing is unpacked). It only chooses the
+ * importer: the server reads the zip itself. */
+export function zipHasPscadCase(bytes: ArrayBuffer): boolean {
+  const view = new DataView(bytes)
+  const END = 0x06054b50
+  const ENTRY = 0x02014b50
+  // The end record is followed only by a comment of up to 65535 bytes.
+  for (let end = view.byteLength - 22; end >= Math.max(0, view.byteLength - 22 - 0xffff); end--) {
+    if (view.getUint32(end, true) !== END) continue
+    let at = view.getUint32(end + 16, true)
+    for (let i = view.getUint16(end + 10, true); i > 0; i--) {
+      if (at + 46 > view.byteLength || view.getUint32(at, true) !== ENTRY) return false
+      const length = view.getUint16(at + 28, true)
+      const name = new TextDecoder().decode(bytes.slice(at + 46, at + 46 + length))
+      const base = name.slice(name.lastIndexOf('/') + 1)
+      if (/\.pscx$/i.test(base) && !base.startsWith('.') && !name.startsWith('__MACOSX/')) return true
+      at += 46 + length + view.getUint16(at + 30, true) + view.getUint16(at + 32, true)
+    }
+    return false
+  }
+  return false
+}
+
 export function readFileAsText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()

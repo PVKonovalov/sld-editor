@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import type {
   PscadAnalysis,
   PscadAnswers,
+  PscadCaseEntry,
   PscadOpenEnd,
   PscadReportItem,
   CimHeader,
@@ -95,6 +96,12 @@ export interface CimWindingsPrompt {
 export interface PscadPrompt {
   fileName: string
   analysis: PscadAnalysis
+}
+
+// A zip holding several PSCAD cases, one of which PscadCaseDialog picks.
+export interface PscadCasePrompt {
+  fileName: string
+  cases: PscadCaseEntry[]
 }
 
 export type PscadChoice = { answers: PscadAnswers; showOpenEnds: boolean } | null
@@ -412,6 +419,9 @@ export interface DiagramContextValue {
   // waits for it, before anything is laid out); resolveCimWindingsPrompt answers with end mRID → kV ({} keeps them).
   // The questions of a PSCAD import (the import waits for the answer); null imports nothing.
   pscadPrompt: PscadPrompt | null
+  // The pick among a zip's PSCAD cases; null imports nothing.
+  pscadCasePrompt: PscadCasePrompt | null
+  resolvePscadCasePrompt: (entry: string | null) => void
   resolvePscadPrompt: (choice: PscadChoice) => void
   cimWindingsPrompt: CimWindingsPrompt | null
   resolveCimWindingsPrompt: (windings: Record<string, number>) => void

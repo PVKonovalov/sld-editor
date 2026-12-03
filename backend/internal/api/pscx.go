@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/PVKonovalov/slddoc"
 	"github.com/gin-gonic/gin"
@@ -26,23 +27,55 @@ const (
 // SetPSCADPorts gives the .pscx import its component port table.
 func (s *Server) SetPSCADPorts(table slddoc.PSCADPortTable) { s.pscadPorts = table }
 
-// readPSCAD parses the request body as a case, answering the error itself when it can't.
-func readPSCAD(c *gin.Context) (*slddoc.PSCADCase, bool) {
+// pscadUpload is a request's case: parsed, and where in an uploaded zip it was.
+type pscadUpload struct {
+	parsed *slddoc.PSCADCase
+	// entry is the case's path in the zip and leftOut the zip's other files; both empty for a plain case.
+	entry   string
+	leftOut []string
+}
+
+// readPSCAD reads the request body — a case, or a zip holding it, picked by the entry query parameter — answering the
+// error itself when it can't. With list set, a zip of several cases and no entry answers {"cases": […]} instead.
+func readPSCAD(c *gin.Context, list bool) (*pscadUpload, bool) {
+	fail := func(err error) (*pscadUpload, bool) {
+		status := http.StatusBadRequest
+		if _, large := errors.AsType[*http.MaxBytesError](err); large || errors.Is(err, errPSCADTooLarge) {
+			status, err = http.StatusRequestEntityTooLarge, errPSCADTooLarge
+		}
+		errJSON(c, status, err)
+		return nil, false
+	}
 	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, maxPSCADCase))
 	if err != nil {
-		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			errJSON(c, http.StatusRequestEntityTooLarge, fmt.Errorf("the PSCAD case is larger than %d MB", maxPSCADCase>>20))
+		return fail(err)
+	}
+	up := &pscadUpload{}
+	entry := c.Query("entry")
+	switch {
+	case bytes.HasPrefix(body, []byte("PK")):
+		z, err := openPSCADZip(body)
+		if err != nil {
+			return fail(err)
+		}
+		if list && entry == "" && len(z.cases) > 1 {
+			c.JSON(http.StatusOK, gin.H{"cases": z.cases})
 			return nil, false
 		}
-		errJSON(c, http.StatusBadRequest, err)
-		return nil, false
+		if up.entry, err = z.pick(entry); err != nil {
+			return fail(err)
+		}
+		up.leftOut = z.leftOut(up.entry)
+		if body, err = z.read(up.entry); err != nil {
+			return fail(err)
+		}
+	case entry != "":
+		return fail(errors.New("entry is given, but the upload is not a zip"))
 	}
-	parsed, err := slddoc.ParsePSCAD(bytes.NewReader(body))
-	if err != nil {
-		errJSON(c, http.StatusBadRequest, err)
-		return nil, false
+	if up.parsed, err = slddoc.ParsePSCAD(bytes.NewReader(body)); err != nil {
+		return fail(err)
 	}
-	return parsed, true
+	return up, true
 }
 
 func (s *Server) pscadOptions() slddoc.PSCADOptions {
@@ -135,13 +168,14 @@ func (s *Server) rememberPSCAD(a slddoc.PSCADAnswers) error {
 	return nil
 }
 
-// analyseDiagramPSCAD reads a PSCAD case (the request body) and answers what its import can ask about.
+// analyseDiagramPSCAD reads a PSCAD case (the request body, a case or a zip) and answers what its import can ask
+// about, or the cases of a zip holding several.
 func (s *Server) analyseDiagramPSCAD(c *gin.Context) {
-	parsed, ok := readPSCAD(c)
+	up, ok := readPSCAD(c, true)
 	if !ok {
 		return
 	}
-	analysis, err := slddoc.AnalysePSCAD(parsed, s.pscadPorts, s.pscadOptions())
+	analysis, err := slddoc.AnalysePSCAD(up.parsed, s.pscadPorts, s.pscadOptions())
 	if err != nil {
 		errJSON(c, http.StatusBadRequest, err)
 		return
@@ -150,10 +184,12 @@ func (s *Server) analyseDiagramPSCAD(c *gin.Context) {
 		*slddoc.PSCADAnalysis
 		// Shapes are the symbols that can be chosen for an unknown component.
 		Shapes []string `json:"shapes"`
-	}{analysis, s.pscadShapes()})
+		// Entry is the case's path in the zip, "" for a plain case.
+		Entry string `json:"entry,omitempty"`
+	}{analysis, s.pscadShapes(), up.entry})
 }
 
-// importDiagramPSCAD draws a PSCAD case (.pscx, the request body) as a diagram, as the answers query parameter (JSON)
+// importDiagramPSCAD draws a PSCAD case (the request body, a .pscx or a zip with the entry query parameter) as a diagram, as the answers query parameter (JSON)
 // says where it differs from the defaults, answering the diagram, its import
 // report, messages, the voltage classes no server preset names, and per item which source parameters went where.
 func (s *Server) importDiagramPSCAD(c *gin.Context) {
@@ -162,13 +198,13 @@ func (s *Server) importDiagramPSCAD(c *gin.Context) {
 		errJSON(c, status, err)
 		return
 	}
-	parsed, ok := readPSCAD(c)
+	up, ok := readPSCAD(c, false)
 	if !ok {
 		return
 	}
 	opt := s.pscadOptions()
 	opt.Answers = answers
-	res, err := slddoc.BuildPSCAD(parsed, s.pscadPorts, opt)
+	res, err := slddoc.BuildPSCAD(up.parsed, s.pscadPorts, opt)
 	if err != nil {
 		errJSON(c, http.StatusBadRequest, err)
 		return
@@ -189,12 +225,16 @@ func (s *Server) importDiagramPSCAD(c *gin.Context) {
 	for _, m := range res.Report.Log {
 		messages = append(messages, cimMessage{Level: m.Level, Page: 1, Text: m.Text})
 	}
+	if len(up.leftOut) > 0 {
+		messages = append(messages, cimMessage{Level: "INFO", Page: 1,
+			Text: "not imported from the zip: " + strings.Join(up.leftOut, ", ")})
+	}
 	if err := s.rememberPSCAD(answers); err != nil {
 		messages = append(messages, cimMessage{Level: "WARN", Page: 1, Text: "the component mappings were not remembered: " + err.Error()})
 	}
 	if unmatched == nil {
 		unmatched = []unmatchedVoltage{}
 	}
-	c.JSON(http.StatusOK, gin.H{"pages": []importedPage{{Page: 1, Title: parsed.Name, Diagram: d, Report: report}},
+	c.JSON(http.StatusOK, gin.H{"pages": []importedPage{{Page: 1, Title: up.parsed.Name, Diagram: d, Report: report}},
 		"messages": messages, "unmatchedVoltages": unmatched, "completeness": res.Report.Items, "openEnds": append([]slddoc.PSCADOpenEnd{}, res.Report.OpenEnds...)})
 }

@@ -404,6 +404,15 @@ function hiddenLayerCss(hidden: ReadonlySet<number>): string {
     .concat(' { display: none; }')
 }
 
+// Scales the view so a width × height diagram fits the wrapper whole, centred. Instant: react-zoom-pan-pinch's
+// rAF-driven animation never completes in a backgrounded tab.
+function fitView(zoom: ReactZoomPanPinchContentRef | null, width: number, height: number) {
+  const wrapper = zoom?.instance.wrapperComponent
+  if (!zoom || !wrapper || !wrapper.clientWidth || !wrapper.clientHeight) return
+  const scale = Math.min(wrapper.clientWidth / width, wrapper.clientHeight / height)
+  zoom.setTransform((wrapper.clientWidth - width * scale) / 2, (wrapper.clientHeight - height * scale) / 2, scale, 0)
+}
+
 // Zoom in/out/fit-to-view buttons overlaid on the canvas, mirroring
 // sld-viewer's own ZoomControls (SldPanel.tsx) — mounted as a sibling of
 // TransformComponent, inside TransformWrapper, since useControls() only
@@ -414,38 +423,25 @@ function hiddenLayerCss(hidden: ReadonlySet<number>): string {
 // (which injects a raw SVG string and reads its own natural size via
 // width.baseVal/height.baseVal), the diagram's real size is already known
 // exactly from diagram.width/height, so no DOM measurement of the content
-// itself is needed. animationTime is always 0 — react-zoom-pan-pinch's
-// default rAF-driven animation never completes in a backgrounded tab,
-// which would otherwise leave the transform stuck mid-animation.
+// itself is needed.
 function ZoomControls({
-  width,
-  height,
+  onFit,
   onUndo,
   onRedo,
 }: {
-  width: number
-  height: number
+  onFit: () => void
   onUndo: () => void
   onRedo: () => void
 }) {
-  const { zoomIn, zoomOut, setTransform, instance } = useControls()
+  const { zoomIn, zoomOut } = useControls()
   const { canUndo, canRedo } = useDiagramContext()
-
-  const fitToView = useCallback(() => {
-    const wrapper = instance.wrapperComponent
-    if (!wrapper || !wrapper.clientWidth || !wrapper.clientHeight) return
-    const scale = Math.min(wrapper.clientWidth / width, wrapper.clientHeight / height)
-    const x = (wrapper.clientWidth - width * scale) / 2
-    const y = (wrapper.clientHeight - height * scale) / 2
-    setTransform(x, y, scale, 0)
-  }, [instance, setTransform, width, height])
 
   const buttons = [
     { icon: Undo2, onClick: onUndo, title: t('canvas.undo'), disabled: !canUndo, gapAfter: false },
     { icon: Redo2, onClick: onRedo, title: t('canvas.redo'), disabled: !canRedo, gapAfter: true },
     { icon: ZoomIn, onClick: () => zoomIn(), title: t('canvas.zoomIn') },
     { icon: ZoomOut, onClick: () => zoomOut(), title: t('canvas.zoomOut') },
-    { icon: Maximize2, onClick: fitToView, title: t('canvas.resetView') },
+    { icon: Maximize2, onClick: onFit, title: t('canvas.resetView') },
   ]
 
   return (
@@ -836,6 +832,15 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
 
   // A ring flashed at a point focusPoint asked for; seq restarts the flash.
   const [flash, setFlash] = useState<{ point: Point; seq: number } | null>(null)
+
+  // Another diagram replaced this one (open, New, import, restored draft): show it whole. A frame later, once the
+  // wrapper is there; declared before the focus effect, so a focus asked for with the opening still wins.
+  useEffect(() => {
+    const handle = requestAnimationFrame(() => {
+      if (diagram) fitView(transformRef.current, diagram.width, diagram.height)
+    })
+    return () => cancelAnimationFrame(handle)
+  }, [documentVersion])
 
   // Find's focusItem / Connections' focusPoint: centres the view on the
   // requested item or point, zooming in to at least 100%, and flashes a
@@ -3804,8 +3809,7 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
           style={{ visibility: 'hidden' }}
         />
         <ZoomControls
-          width={diagram.width}
-          height={diagram.height}
+          onFit={() => fitView(transformRef.current, diagram.width, diagram.height)}
           onUndo={() => stepHistory(undo)}
           onRedo={() => stepHistory(redo)}
         />

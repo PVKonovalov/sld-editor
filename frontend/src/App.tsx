@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { DiagramProvider } from './state/DiagramContext'
 import { useDiagramContext } from './state/useDiagramContext'
 import { Sidebar, type PanelId } from './components/Sidebar'
@@ -28,6 +28,7 @@ import { EnumerateDialog } from './components/EnumerateDialog'
 import { CimLayoutDialog } from './components/CimLayoutDialog'
 import { CimWindingsDialog } from './components/CimWindingsDialog'
 import { PscadImportDialog } from './components/PscadImportDialog'
+import { PscadCaseDialog } from './components/PscadCaseDialog'
 import { diagramFileKind } from './lib/fileTransfer'
 import { t } from './i18n'
 import { GuideContext, type GuideApi } from './lib/guide'
@@ -160,7 +161,8 @@ function Shell() {
   // own width/height in Properties the same way selecting something on the
   // canvas does, so opening one lands directly on editable diagram
   // properties instead of an empty "no selection" panel.
-  useEffect(() => {
+  // Before painting, so the canvas has its final width when it fits a newly opened diagram.
+  useLayoutEffect(() => {
     const hasDiagram = diagramName !== null
     if (hasDiagram && !hadDiagram.current) {
       setPropertiesOpen(true)
@@ -247,6 +249,7 @@ function Shell() {
         {enumeratePrompt && <EnumerateDialog />}
         <CimLayoutDialog />
         <CimWindingsDialog />
+        <PscadCaseDialog />
         <PscadImportDialog />
         <SchemeOfferBanner />
         <ExportNudgeBanner />

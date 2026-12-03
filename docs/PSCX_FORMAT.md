@@ -2,7 +2,10 @@
 
 Import only: diagrams are read from PSCAD cases; nothing is written back. Investigated on four IEEE benchmark cases
 (9, 30, 39 and 118 bus; PSCAD 4.5.3–4.5.5) and their technical notes. The cases are in slddoc,
-`internal/pscx/testdata/`; the notes and the reference prototype `probe_topology.py` are in `docs/pscx/`. MHI publishes
+`internal/pscx/testdata/`, with the reference values the tests take from the notes in `notes.json` there. The notes
+themselves (MHI's PDFs, from the PSCAD knowledge base on pscad.com) are not kept in the repository. The reference
+prototype `probe_topology.py` is in `docs/pscx/`; it reads the PDFs, so it runs only where they have been downloaded
+into `docs/pscx/` (ignored by git). MHI publishes
 no specification of the case XML; its Python package `mhi-xml` (`mhi.xml.pscad`) reads the same files and can be used
 to check our reading.
 
@@ -69,7 +72,7 @@ A local module is a **line** when its canvas holds a `TLine` wire, or a user com
 Not seen yet (need samples): breakers, switches, 3-winding transformers, machines, faults, `xnode` / data labels
 (named connections) on the main canvas.
 
-### Check against the technical notes (`python3 docs/pscx/probe_topology.py`)
+### Check against the technical notes (`python3 docs/pscx/probe_topology.py`, with the PDFs downloaded)
 
 | Case | Lines | Transformers | Loads | Sources |
 |---|---|---|---|---|
@@ -111,6 +114,13 @@ There is no automatic layout.
 
 `POST /api/import/pscx/analyse` reads the case; the dialog asks about what it found; `POST /api/import/pscx?answers=`
 builds it. Both take the file as the raw body (64 MB at most).
+
+**Zip.** Both also take a zip, recognised by its `PK` signature, and read it in memory. Its cases are the `.pscx`
+entries (hidden ones and `__MACOSX` aside; zips inside it are not opened; names not in UTF-8 are read as CP866). None is
+an error. `?entry=<path in the zip>` picks one and a name the zip lacks is rejected; it may be left out when there is
+only one. With several and no `entry`, `analyse` answers `{"cases": [{path, size}]}` and the build refuses. The 64 MB
+limit also applies to the bytes the entry actually unpacks to, whatever size the zip states. The other files are named
+in the import log. The browser reads the zip's list of names only to choose between the PSCAD and CIM imports.
 
 `answers` is JSON holding only what differs from the defaults (64 KB at most); with none, the import is the default one:
 
@@ -334,10 +344,11 @@ slddoc `internal/pscx`.
 | `answers_test.go` | flattening, analysis, each answer, the recorded line move |
 | `assumptions_test.go` | §7 |
 
-In sld-editor: `backend/internal/api/pscx_test.go` (endpoints, limits, equipment shapes, "remember"),
+In sld-editor: `backend/internal/api/pscx_test.go` (endpoints, limits, equipment shapes, "remember"), `pscx_zip_test.go` (zip uploads),
 `internal/pscximport/ports_test.go` (shipped port table against the cases), `internal/config/pscx_import_test.go`
 (writing `pscx.import`).
 
-Every line, load and source of the notes is checked. The notes print rounded values, so they are met to their printed
+The tests take the notes' values from `testdata/notes.json`, so they need no PDF. Every line, load and source of the
+notes is checked. The notes print rounded values, so they are met to their printed
 digits; the conversions themselves are checked to 1e-9 against the case's parameters. One disagreement: the 39 note
 prints line 28–29's B as 0.0249 pu/m where the case (and the IEEE data) say 0.249.

@@ -787,6 +787,13 @@ export interface PscadAnalysis {
   notDrawn: Record<string, number>
   notes: number
   shapes: string[] // the equipment an unknown component can be placed as
+  entry?: string // the case's path in an uploaded zip
+}
+
+// A .pscx file of an uploaded zip.
+export interface PscadCaseEntry {
+  path: string
+  size: number
 }
 
 // The choices that differ from the defaults (POST /api/import/pscx?answers=).

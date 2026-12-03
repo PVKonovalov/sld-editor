@@ -11,6 +11,7 @@ require (
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
 	github.com/sijms/go-ora/v2 v2.9.0
 	github.com/yuin/goldmark v1.8.7
+	golang.org/x/text v0.44.0
 	gopkg.in/yaml.v3 v3.0.1
 	xsde2svg v0.0.0-00010101000000-000000000000
 )
@@ -59,7 +60,6 @@ require (
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/ini.v1 v1.68.0 // indirect
 	gopkg.in/typ.v4 v4.4.0 // indirect

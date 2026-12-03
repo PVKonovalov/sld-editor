@@ -209,6 +209,8 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'pscad.notes': 'Заметки как надписи ({{count}})',
   'pscad.invalidVoltage': 'Напряжение — число больше нуля.',
   'pscad.import': 'Импортировать',
+  'pscadCase.title': 'Выбор случая PSCAD',
+  'pscadCase.message': 'В {{file}} несколько случаев. Выберите, какой импортировать.',
   'importLog.title': 'Журнал импорта',
   'importLog.summary': 'Извлечено',
   'importLog.elements': 'Элементы',

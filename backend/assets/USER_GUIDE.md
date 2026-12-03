@@ -229,6 +229,10 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
 A PSCAD case (`.pscx`) is loaded like any other file. It is drawn where PSCAD has it: at scale 1, one PSCAD grid cell
 becomes one grid step of the editor. Nothing is written back to PSCAD.
 
+**From a zip.** A `.zip` holding a `.pscx` is imported as PSCAD (any CIM files in it are left out). With several
+cases, you first pick one from a list. The diagram is named after the case file, not the zip. Workspaces, libraries,
+output and data files, and zips inside the zip, are not read; the import log lists them.
+
 **The questions.** Loading first shows what needs your decision. Only the questions that apply appear, each with a
 default already chosen, so **Import** without changes always works; **Cancel** imports nothing.
 
@@ -1090,7 +1094,7 @@ its bindings and its SVG stay in RSDU, as does `<name>.orig.svg`. The scheme the
 | Action | How |
 | --- | --- |
 | Zoom | Mouse wheel, or the zoom buttons |
-| Fit the page | The bottom zoom button |
+| Fit the page | The bottom zoom button; done by itself when a diagram opens |
 | Pan | Drag with the left mouse button anywhere, on empty canvas or on an item. Dragging with the **middle mouse button**, or holding **Space** and dragging, also pans (even while a tool is armed) |
 
 A plain left-drag never moves an item: hold **Ctrl** (**Cmd** on a Mac) to move it (see [Moving, copying and deleting](#moving)).

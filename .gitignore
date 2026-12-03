@@ -70,3 +70,4 @@ frontend/src/i18n/active.ts
 /backend/config/sld-editor.yaml
 /backend/config/sections.yaml
 
+docs/pscx/*.pdf

@@ -204,6 +204,8 @@ export const dictionary = {
   'pscad.notes': 'Sticky notes as labels ({{count}})',
   'pscad.invalidVoltage': 'A voltage must be a number above zero.',
   'pscad.import': 'Import',
+  'pscadCase.title': 'Choose a PSCAD case',
+  'pscadCase.message': '{{file}} holds several cases. Pick the one to import.',
   'importLog.title': 'Import log',
   'importLog.summary': 'Extracted',
   'importLog.elements': 'Elements',

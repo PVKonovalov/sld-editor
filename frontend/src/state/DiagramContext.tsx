@@ -47,6 +47,7 @@ import {
   type VoltageColorsPrompt,
   type CimLayoutPrompt,
   type CimWindingsPrompt,
+  type PscadCasePrompt,
   type PscadChoice,
   type PscadPrompt,
 } from './useDiagramContext'
@@ -134,6 +135,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
   // A CIM import's transformers whose windings all have one voltage, asked about by CimWindingsDialog (see
   // chooseCimWindings).
   const [cimWindingsPrompt, setCimWindingsPrompt] = useState<CimWindingsPrompt | null>(null)
+  const [pscadCasePrompt, setPscadCasePrompt] = useState<PscadCasePrompt | null>(null)
+  const pscadCaseResolverRef = useRef<((entry: string | null) => void) | null>(null)
   const [pscadPrompt, setPscadPrompt] = useState<PscadPrompt | null>(null)
   const pscadResolverRef = useRef<((choice: PscadChoice) => void) | null>(null)
   const cimWindingsResolverRef = useRef<((windings: Record<string, number>) => void) | null>(null)
@@ -810,6 +813,22 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     resolve?.(windings)
   }, [])
 
+  const choosePscadCase = useCallback(
+    (fileName: string, cases: PscadCasePrompt['cases']) =>
+      new Promise<string | null>(resolve => {
+        pscadCaseResolverRef.current = resolve
+        setPscadCasePrompt({ fileName, cases })
+      }),
+    [],
+  )
+
+  const resolvePscadCasePrompt = useCallback((entry: string | null) => {
+    setPscadCasePrompt(null)
+    const resolve = pscadCaseResolverRef.current
+    pscadCaseResolverRef.current = null
+    resolve?.(entry)
+  }, [])
+
   // Resolves to PscadImportDialog's answer (prepareImport's choosePscad).
   const choosePscad = useCallback(
     (fileName: string, analysis: PscadPrompt['analysis']) =>
@@ -891,7 +910,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     ): Promise<BatchImportItem[]> => {
       const items: BatchImportItem[] = []
       for (const page of pages) {
-        const name = importTargetName(dir, file.name, page.nameSuffix)
+        const name = importTargetName(dir, page.caseName ?? file.name, page.nameSuffix)
         if (only && !only.has(name)) continue
         const base = { fileName: file.name, name, messages: page.messages ?? undefined }
         if (await existing.has(name)) {
@@ -931,7 +950,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
         }
         let pages: PreparedImport[]
         try {
-          pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings, choosePscad))
+          pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings, choosePscad, choosePscadCase))
         } catch (e) {
           items.push({ fileName: file.name, name, status: 'failed', message: (e as Error).message })
           continue
@@ -940,7 +959,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       }
       return items
     },
-    [config, elements, saveImportedPages, choosePageVoltageColors, chooseCimLayout, chooseCimWindings, choosePscad],
+    [config, elements, saveImportedPages, choosePageVoltageColors, chooseCimLayout, chooseCimWindings, choosePscad, choosePscadCase],
   )
 
   // importDiagramFile is what a single-file drop/pick calls. A multi-page
@@ -985,7 +1004,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     async (file: File) => {
       if (!diagramFileKind(file.name)) throw new Error(t('file.invalidDiagramFile', { name: file.name }))
       await whileImporting(file.name, async () => {
-        const pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings, choosePscad))
+        const pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings, choosePscad, choosePscadCase))
         if (pages.length === 0) return
         if (pages.length > 1) {
           const dir = currentDir
@@ -998,8 +1017,9 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
           return
         }
         if (!(await confirmLeave())) return
-        const name = importTargetName(currentDir, file.name)
-        const save = diagramFileKind(file.name) === 'cim'
+        const name = importTargetName(currentDir, pages[0].caseName ?? file.name)
+        // A zip with a PSCAD case is a .zip that is not CIM: it opens unsaved, as the case itself would.
+        const save = diagramFileKind(file.name) === 'cim' && !pages[0].caseName
         const siblings = await api.listDiagrams(parentDir(name))
         if (siblings.some(e => !e.isDir && e.name === baseName(name))) {
           setPendingImport({ prepared: pages[0], fileName: file.name, name, save })
@@ -1017,6 +1037,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       chooseCimLayout,
       chooseCimWindings,
       choosePscad,
+      choosePscadCase,
       whileImporting,
       browseDir,
       currentDir,
@@ -1427,7 +1448,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       diagramName,
       diagram,
       loading: loadingState?.name ?? null,
-      importing: voltageColorsPrompt || cimLayoutPrompt || cimWindingsPrompt || pscadPrompt || unsavedPrompt ? null : importingName,
+      importing: voltageColorsPrompt || cimLayoutPrompt || cimWindingsPrompt || pscadPrompt || pscadCasePrompt || unsavedPrompt ? null : importingName,
       documentVersion,
       preRendered,
       diagramShown,
@@ -1545,6 +1566,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       resolveCimWindingsPrompt,
       pscadPrompt,
       resolvePscadPrompt,
+      pscadCasePrompt,
+      resolvePscadCasePrompt,
       addVoltagePresets,
       recoverableDrafts,
       restoreDraft,
@@ -1672,6 +1695,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       resolveCimWindingsPrompt,
       pscadPrompt,
       resolvePscadPrompt,
+      pscadCasePrompt,
+      resolvePscadCasePrompt,
       addVoltagePresets,
       recoverableDrafts,
       restoreDraft,

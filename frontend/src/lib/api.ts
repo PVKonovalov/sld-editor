@@ -35,6 +35,7 @@ import type {
   OpenTab,
   PscadAnalysis,
   PscadAnswers,
+  PscadCaseEntry,
   PscadOpenEnd,
   PscadReportItem,
   UnmatchedVoltage,
@@ -319,27 +320,37 @@ export async function addVoltageColors(colors: VoltageColor[]): Promise<VoltageC
   return data.voltageColors ?? []
 }
 
-/** Reads a PSCAD case and answers what its import can ask about (POST /api/import/pscx/analyse). */
-export async function analyseDiagramPSCAD(bytes: ArrayBuffer): Promise<PscadAnalysis> {
-  const res = await fetch(`${BASE}/import/pscx/analyse`, {
+/** Reads a PSCAD case (or a zip: its cases when it holds several and entry names none) and answers what its import can ask about (POST /api/import/pscx/analyse). */
+export async function analyseDiagramPSCAD(
+  bytes: ArrayBuffer,
+  entry?: string,
+): Promise<PscadAnalysis | { cases: PscadCaseEntry[] }> {
+  const query = entry ? `?${new URLSearchParams({ entry })}` : ''
+  const res = await fetch(`${BASE}/import/pscx/analyse${query}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' },
     body: bytes,
   })
-  return asJSON<PscadAnalysis>(res)
+  return asJSON<PscadAnalysis | { cases: PscadCaseEntry[] }>(res)
 }
 
 /** Draws a PSCAD case (POST /api/import/pscx): its one page in the shape of importDiagramCIM's, with the
  * completeness report. */
-export async function importDiagramPSCAD(bytes: ArrayBuffer, answers: PscadAnswers = {}): Promise<{
+export async function importDiagramPSCAD(
+  bytes: ArrayBuffer,
+  answers: PscadAnswers = {},
+  entry?: string,
+): Promise<{
   pages: { page: number; title: string; diagram: Diagram; report: ImportReport }[]
   messages: ConverterMessage[]
   unmatchedVoltages: UnmatchedVoltage[]
   completeness: PscadReportItem[]
   openEnds: PscadOpenEnd[]
 }> {
-  const query = Object.keys(answers).length > 0 ? `?${new URLSearchParams({ answers: JSON.stringify(answers) })}` : ''
-  const res = await fetch(`${BASE}/import/pscx${query}`, {
+  const query = new URLSearchParams()
+  if (Object.keys(answers).length > 0) query.set('answers', JSON.stringify(answers))
+  if (entry) query.set('entry', entry)
+  const res = await fetch(`${BASE}/import/pscx${query.size ? `?${query}` : ''}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/octet-stream' },
     body: bytes,

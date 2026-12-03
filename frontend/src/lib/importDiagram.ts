@@ -4,7 +4,7 @@
 // each result straight to the server instead).
 import * as api from './api'
 import { joinDiagramPath, parentDir } from './diagramPath'
-import { diagramFileKind, readFileAsText } from './fileTransfer'
+import { diagramFileKind, readFileAsText, zipHasPscadCase } from './fileTransfer'
 import { t } from '../i18n'
 import type {
   CimHeader,
@@ -14,6 +14,7 @@ import type {
   ImportReport,
   PscadAnalysis,
   PscadAnswers,
+  PscadCaseEntry,
   PscadOpenEnd,
   PscadReportItem,
   UnmatchedVoltage,
@@ -32,6 +33,8 @@ export interface PreparedImport {
   completeness?: PscadReportItem[]
   // A .pscx import's open ends, when they are to be shown after it.
   openEnds?: PscadOpenEnd[]
+  // For a case taken from a zip, its own file name, which names the diagram instead of the zip's.
+  caseName?: string
 }
 
 export interface PreparedFile {
@@ -54,6 +57,9 @@ export type ChooseCimLayout = (
  * by its end's mRID, only those to change ({} keeps the model's). */
 export type ChooseCimWindings = (fileName: string, transformers: CimSameVoltageTransformer[]) => Promise<Record<string, number>>
 
+/** Asked for a zip holding several PSCAD cases: the one to import, or null for none. */
+export type ChoosePscadCase = (fileName: string, cases: PscadCaseEntry[]) => Promise<string | null>
+
 /** Asked for every PSCAD case: its answers, or null to import nothing. */
 export type ChoosePscad = (
   fileName: string,
@@ -71,6 +77,7 @@ export async function prepareImport(
   chooseLayout?: ChooseCimLayout,
   chooseWindings?: ChooseCimWindings,
   choosePscad?: ChoosePscad,
+  chooseCase?: ChoosePscadCase,
 ): Promise<PreparedFile> {
   const kind = diagramFileKind(file.name)
   if (!kind) throw new Error(t('file.invalidDiagramFile', { name: file.name }))
@@ -83,13 +90,25 @@ export async function prepareImport(
     return { pages: [{ diagram, report, nameSuffix: '', messages: null }], unmatchedVoltages: [] }
   }
   const bytes = await file.arrayBuffer()
-  if (kind === 'pscx') {
-    const choice = choosePscad
-      ? await choosePscad(file.name, await api.analyseDiagramPSCAD(bytes))
-      : { answers: {}, showOpenEnds: false }
-    // Cancelled: no pages.
-    if (!choice) return { pages: [], unmatchedVoltages: [] }
-    const { pages, messages, unmatchedVoltages, completeness, openEnds } = await api.importDiagramPSCAD(bytes, choice.answers)
+  if (kind === 'pscx' || (/\.zip$/i.test(file.name) && zipHasPscadCase(bytes))) {
+    // Cancelled anywhere: no pages.
+    const none = { pages: [], unmatchedVoltages: [] }
+    let analysis = await api.analyseDiagramPSCAD(bytes)
+    if ('cases' in analysis) {
+      const picked = chooseCase ? await chooseCase(file.name, analysis.cases) : null
+      if (!picked) return none
+      analysis = await api.analyseDiagramPSCAD(bytes, picked)
+      if ('cases' in analysis) return none
+    }
+    const entry = analysis.entry
+    const name = entry ? `${file.name}: ${entry}` : file.name
+    const choice = choosePscad ? await choosePscad(name, analysis) : { answers: {}, showOpenEnds: false }
+    if (!choice) return none
+    const { pages, messages, unmatchedVoltages, completeness, openEnds } = await api.importDiagramPSCAD(
+      bytes,
+      choice.answers,
+      entry,
+    )
     return {
       pages: pages.map(p => ({
         diagram: p.diagram,
@@ -98,6 +117,7 @@ export async function prepareImport(
         messages,
         completeness,
         openEnds: choice.showOpenEnds ? openEnds : undefined,
+        caseName: entry?.slice(entry.lastIndexOf('/') + 1),
       })),
       unmatchedVoltages,
     }
