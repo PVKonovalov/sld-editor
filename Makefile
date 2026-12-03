@@ -154,7 +154,7 @@ docker-build:
 # build/sld-editor-<VERSION>.tar.gz, under one top-level
 # sld-editor-<VERSION>/ folder, together with what they need at runtime:
 # config/sld-editor.yaml (a copy of config/sld-editor.example.yaml, never the local config), assets/elements/, the assets/USER_GUIDE*.md guides and their assets/images/, the .xsde converter's
-# assets/xsde2svg.yml + assets/workplace.xml fresh from backend/ (the
+# assets/xsde2svg.yml + assets/workplace.xml + assets/pscx_ports.yaml fresh from backend/ (the
 # config's diagrams dir rewritten from "../diagrams" — relative to
 # backend/ during development — to "diagrams", next to the binaries) and
 # an empty diagrams/ folder, plus custom-elements/ (the repo's own .xsld
@@ -173,7 +173,7 @@ package:
 	cp -R $(BACKEND_DIR)/assets/images $(PACKAGE_DIR)/$(PACKAGE_NAME)/assets/
 	mkdir -p $(PACKAGE_DIR)/$(PACKAGE_NAME)/custom-elements
 	cp custom-elements/*.xsld $(PACKAGE_DIR)/$(PACKAGE_NAME)/custom-elements/ 2>/dev/null || true
-	cp $(BACKEND_DIR)/assets/xsde2svg.yml $(BACKEND_DIR)/assets/workplace.xml $(PACKAGE_DIR)/$(PACKAGE_NAME)/assets/
+	cp $(BACKEND_DIR)/assets/xsde2svg.yml $(BACKEND_DIR)/assets/workplace.xml $(BACKEND_DIR)/assets/pscx_ports.yaml $(PACKAGE_DIR)/$(PACKAGE_NAME)/assets/
 	sed -e 's|dir: "\.\./diagrams"|dir: "diagrams"|' -e 's|dir: "\.\./custom-elements"|dir: "custom-elements"|' $(BACKEND_DIR)/config/sld-editor.example.yaml > $(PACKAGE_DIR)/$(PACKAGE_NAME)/config/sld-editor.yaml
 	COPYFILE_DISABLE=1 tar --no-xattrs -czf $(BUILD_DIR)/$(PACKAGE_NAME).tar.gz -C $(PACKAGE_DIR) $(PACKAGE_NAME)
 	rm -rf $(PACKAGE_DIR)

@@ -28,3 +28,13 @@ TODO.md) and remove it here.
    (a Modus path) under the diagrams directory, or always use the folder open in the File panel?
    *Implemented 2026-11-18 with the default: with `full_path: true` the folder of `FILE_NAME` (drive letter dropped),
    else the current folder; both editable, an existing diagram never overwritten.*
+
+## Power-flow data in the exports
+
+1. **CIM export ignores the power-flow fields.** `sourceMode`, `uSet`, `uAngle`, `targetU`, a source's `p`/`q`,
+   `r`/`x`/`r0`/`x0`, `ideal`, `b0PerSection`, load `pExponent`/`qExponent`, winding `tapRatio` and the diagram
+   `frequency` are not exported (nor read by CIM import). Which CIM classes and attributes should carry them? Sign:
+   `electrical.p`/`q` are already in CIM's load convention (positive = drawn from the network), so they map to
+   `RotatingMachine.p`/`q` and the like unchanged; a PGM export must negate them for generators.
+2. **A page per PSCAD module** (possible later step). Modules with equipment are flattened into one diagram. One page
+   each would lose the connections between pages, as diagrams have nothing that links them. Wanted?

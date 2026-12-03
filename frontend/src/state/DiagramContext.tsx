@@ -47,6 +47,8 @@ import {
   type VoltageColorsPrompt,
   type CimLayoutPrompt,
   type CimWindingsPrompt,
+  type PscadChoice,
+  type PscadPrompt,
 } from './useDiagramContext'
 
 // importTargetName is the server path a dropped/picked file is imported
@@ -132,6 +134,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
   // A CIM import's transformers whose windings all have one voltage, asked about by CimWindingsDialog (see
   // chooseCimWindings).
   const [cimWindingsPrompt, setCimWindingsPrompt] = useState<CimWindingsPrompt | null>(null)
+  const [pscadPrompt, setPscadPrompt] = useState<PscadPrompt | null>(null)
+  const pscadResolverRef = useRef<((choice: PscadChoice) => void) | null>(null)
   const cimWindingsResolverRef = useRef<((windings: Record<string, number>) => void) | null>(null)
 
   // The diagram exactly as openDiagram loaded it. Opening can already mark
@@ -806,6 +810,23 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     resolve?.(windings)
   }, [])
 
+  // Resolves to PscadImportDialog's answer (prepareImport's choosePscad).
+  const choosePscad = useCallback(
+    (fileName: string, analysis: PscadPrompt['analysis']) =>
+      new Promise<PscadChoice>(resolve => {
+        pscadResolverRef.current = resolve
+        setPscadPrompt({ fileName, analysis })
+      }),
+    [],
+  )
+
+  const resolvePscadPrompt = useCallback((choice: PscadChoice) => {
+    setPscadPrompt(null)
+    const resolve = pscadResolverRef.current
+    pscadResolverRef.current = null
+    resolve?.(choice)
+  }, [])
+
   // VoltageColorsDialog's answer: class name → color (empty keeps the suggested ones).
   const resolveVoltageColorsPrompt = useCallback((colors: Map<string, string>) => {
     setVoltageColorsPrompt(null)
@@ -828,14 +849,14 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
   // also records its own report as importLog (and opens the import log dialog).
   const loadDiagramFromFile = useCallback(
     async (prepared: PreparedImport, fileName: string, name: string, save = false) => {
-      const { report, messages } = prepared
+      const { report, messages, completeness, openEnds } = prepared
       let d = prepared.diagram
       let warning: string | undefined
       if (save) {
         ;({ diagram: d, warning } = await api.saveDiagram(name, d))
         void deleteDraft(name)
       }
-      const log: ImportLog | null = report ? { fileName, report, messages } : null
+      const log: ImportLog | null = report ? { fileName, report, messages, completeness, openEnds } : null
       startLoading(name)
       openedRef.current = null
       setDiagramName(name)
@@ -910,7 +931,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
         }
         let pages: PreparedImport[]
         try {
-          pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings))
+          pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings, choosePscad))
         } catch (e) {
           items.push({ fileName: file.name, name, status: 'failed', message: (e as Error).message })
           continue
@@ -919,7 +940,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       }
       return items
     },
-    [config, elements, saveImportedPages, choosePageVoltageColors, chooseCimLayout, chooseCimWindings],
+    [config, elements, saveImportedPages, choosePageVoltageColors, chooseCimLayout, chooseCimWindings, choosePscad],
   )
 
   // importDiagramFile is what a single-file drop/pick calls. A multi-page
@@ -964,7 +985,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     async (file: File) => {
       if (!diagramFileKind(file.name)) throw new Error(t('file.invalidDiagramFile', { name: file.name }))
       await whileImporting(file.name, async () => {
-        const pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings))
+        const pages = await choosePageVoltageColors(file.name, await prepareImport(file, chooseCimLayout, chooseCimWindings, choosePscad))
+        if (pages.length === 0) return
         if (pages.length > 1) {
           const dir = currentDir
           const items = await saveImportedPages(file, pages, dir, new ExistingNames(false))
@@ -994,6 +1016,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       choosePageVoltageColors,
       chooseCimLayout,
       chooseCimWindings,
+      choosePscad,
       whileImporting,
       browseDir,
       currentDir,
@@ -1404,7 +1427,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       diagramName,
       diagram,
       loading: loadingState?.name ?? null,
-      importing: voltageColorsPrompt || cimLayoutPrompt || cimWindingsPrompt || unsavedPrompt ? null : importingName,
+      importing: voltageColorsPrompt || cimLayoutPrompt || cimWindingsPrompt || pscadPrompt || unsavedPrompt ? null : importingName,
       documentVersion,
       preRendered,
       diagramShown,
@@ -1520,6 +1543,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       resolveCimLayoutPrompt,
       cimWindingsPrompt,
       resolveCimWindingsPrompt,
+      pscadPrompt,
+      resolvePscadPrompt,
       addVoltagePresets,
       recoverableDrafts,
       restoreDraft,
@@ -1645,6 +1670,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       resolveCimLayoutPrompt,
       cimWindingsPrompt,
       resolveCimWindingsPrompt,
+      pscadPrompt,
+      resolvePscadPrompt,
       addVoltagePresets,
       recoverableDrafts,
       restoreDraft,

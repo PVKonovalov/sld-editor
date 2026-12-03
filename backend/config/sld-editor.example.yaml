@@ -29,6 +29,19 @@ xsde:
   # document's own colors only.
   workplace: "assets/workplace.xml"
 
+pscx:
+  # Connection points of PSCAD library components, used by the .pscx import; checked at startup.
+  ports: "assets/pscx_ports.yaml"
+  # What each PSCAD library component becomes: kind (transformer, source, load, capacitor), which decides how its
+  # parameters are read, and the symbol's code. Kind placed draws the symbol alone, unconnected (the import dialog's
+  # "Remember" adds such entries). Components not listed here are not drawn; their data is kept.
+  import:
+    "master:xfmr-3p2w": { kind: transformer, shape: "47" }
+    "master:source3": { kind: source, shape: "173" }
+    "master:source_3": { kind: source, shape: "173" }
+    "master:fixed_load": { kind: load, shape: "330001" }
+    "master:capacitor": { kind: capacitor, shape: "388" }
+
 elements:
   # Element-library XML files, merged in order (a later file's definition of
   # a shape overrides an earlier one's). Add your own library file and list

@@ -82,6 +82,8 @@ func newCIMTestServer(t *testing.T) (*Server, *elements.Library) {
 	cfg := &config.Config{}
 	cfg.Editor.GridSpacing = 10
 	cfg.CIM = shipped.CIM
+	cfg.Pscx = shipped.Pscx
+	cfg.Palette = shipped.Palette
 	return NewServer(store, store, lib, cfg, nil), lib
 }
 

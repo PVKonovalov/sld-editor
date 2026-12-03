@@ -175,7 +175,13 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
 
 ### Importing {#import}
 
-- Drop `.xsld`, `.svg`, `.xsde` or CIM (`.zip`, `.xml`) files anywhere on the window, or use **File → Load from file…**.
+- A PSCAD case (`.pscx`) is drawn where PSCAD has it: buses, transformers, sources, loads, capacitors and lines
+  (as overhead lines), with their electrical parameters and the complete [PSCAD parameters](#source-parameters).
+  One PSCAD grid step (18 units) becomes one grid step of the editor.
+  Transformers are drawn at half size, so they fit between their PSCAD connection points. The import log lists the assumptions made, open
+  ends and what was skipped, and **Download completeness report** saves, per item, which PSCAD parameter went into
+  which field and which are only kept as written.
+- Drop `.xsld`, `.svg`, `.xsde`, `.pscx` or CIM (`.zip`, `.xml`) files anywhere on the window, or use **File → Load from file…**.
   While a file is uploaded and converted (a big CIM model takes a few seconds), the canvas shows **Importing
   <name>…** and the File panel waits.
 - A Modus `.xsde` diagram is converted with xsde2svg first, then imported like its `.svg`. A single-page `.xsde`
@@ -217,6 +223,74 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
   dot stay separate.
 - Diagrams imported before these two rules were added get them with **Repair diagram** (see
   [Repairing a diagram](#repair)).
+
+### PSCAD import {#pscad-import}
+
+A PSCAD case (`.pscx`) is loaded like any other file. It is drawn where PSCAD has it: at scale 1, one PSCAD grid cell
+becomes one grid step of the editor. Nothing is written back to PSCAD.
+
+**The questions.** Loading first shows what needs your decision. Only the questions that apply appear, each with a
+default already chosen, so **Import** without changes always works; **Cancel** imports nothing.
+
+- **Unknown component types**: skip them (default) or choose an equipment symbol, which is placed unconnected.
+  **Remember** adds the choice to `pscx.import` in the configuration.
+- **Sources**: generator (default) or network infeed, for all at once or one by one.
+- **Voltage classes**: those found; for a bus without a voltage, enter one or leave it empty. Classes that no standard
+  voltage names are offered to be added after the import.
+- **Name and connection conflicts**: see the rules below.
+- **Open ends**: listed. With **Show them after the import**, the import log lists them and clicking one selects it.
+- **Modules** holding equipment are drawn flattened, each in a block of its own to the right.
+- **Scale**: 1, 2 or 3 grid steps per PSCAD grid cell, with the page size of each. At 2 and 3 only the layout spreads
+  out: symbols keep their size, except transformers, which grow with the spacing.
+- **Not drawn**: what is left out, and whether sticky notes become labels.
+
+**What is imported**
+
+- Buses (busbar sections), two-winding transformers, three-phase sources, fixed loads, capacitors and lines (as
+  overhead lines), with their names and connections. Sticky notes become labels.
+- Transformers are drawn at half size at scale 1, so they fit between their PSCAD connection points.
+- Their electrical parameters, shown in **Electrical parameters**, and the case frequency (diagram properties).
+- Every PSCAD parameter as written, in [PSCAD parameters](#source-parameters): on its item, and the case settings and
+  everything without an item on the diagram.
+
+**What is not imported**
+
+- Control blocks, meters, signal wires and annotations are not drawn. A meter in series just passes the connection on;
+  its parameters, like those of grounds and tap constants, are kept on the equipment it belongs to. Signal wires carry
+  no parameters.
+- A constant that stands beside a transformer without touching its tap input is **not applied**, as PSCAD ignores it
+  too. It is listed with the open ends.
+- Component types the editor doesn't know (breakers or three-winding transformers, for example), unless you choose a
+  symbol for them.
+
+**How values are converted.** Per-unit values are converted with the base PSCAD gives next to them, per-metre values
+are multiplied by the line length, per-phase load values are tripled, and capacitances become susceptances at the case
+frequency. Nothing is rounded. A value that isn't a plain number is kept as written, its field left empty and logged.
+**Download completeness report** in the import log lists, per item, which parameter went into which field. The exact
+formulas are in `docs/PSCX_FORMAT.md`, section 6.
+
+**Rules to know**
+
+- **Sign of P and Q**: positive means drawn from the network, as in CIM. A generator that produces power therefore
+  shows a **negative P**.
+- **Source values apply**: a source is specified either *at the terminal* (voltage, angle, P and Q are what the source
+  holds at its connection point) or *behind its impedance* (voltage and angle of the ideal source behind R and X).
+  The two are not interchangeable.
+- **Name and connection conflicts**: a line whose name gives other buses than it is drawn between is connected **as
+  drawn**, because that is what PSCAD simulates. If you choose to follow the name instead, the moved end is logged and
+  recorded in the line's PSCAD parameters.
+
+**Known limits**
+
+- Voltage Source Model 2: only the **Resistive** impedance type is confirmed; for the other types the impedance is left
+  empty.
+- Voltage Source Model 1: with impedance entered as lumped R and L the type's meaning is unknown, so the impedance is
+  left empty. With polar entry the given magnitude and angle are used.
+- A star–delta transformer's clock number is left empty.
+- Line data entered as Y and Z data files is not converted.
+- The CIM export does not yet carry the source, load-model, tap-ratio or frequency values.
+
+The import log lists every assumption it relied on.
 
 ### CIM files: profiles and names {#cim-files}
 
@@ -1541,6 +1615,18 @@ export. Every field is optional: leave it empty when the value is unknown. Names
 Copying a device copies its parameters. When a line is split (a tap, or a busbar laid across it), the original
 piece keeps the parameters and the new piece starts empty.
 
+Sources (generators, synchronous machines, network infeeds) also carry what a power flow needs: whether the voltage
+values apply at the terminal or behind the internal impedance, voltage and angle, the voltage setpoint, P and Q
+(positive is consumed, as for a load: a producing source has negative values) and the impedance R, X, R0, X0, or **Ideal** for a source without any. Loads have a nominal
+voltage and voltage exponents, shunts a zero-sequence B, transformer windings a **tap ratio**. The diagram's
+**Frequency** is in Properties when nothing is selected. The CIM export does not use these yet.
+
+### PSCAD parameters {#source-parameters}
+
+An item (or the diagram) that was imported with its original data shows it in Properties, in the collapsed group
+**PSCAD parameters**: every parameter as the source file wrote it, with its unit. It is read-only, is kept when the item
+is copied and saved, and stays with the piece keeping the id when a line is split.
+
 ### Bindings {#properties-bindings}
 
 A device, digital device, text label or wire can be bound to objects of a SCADA system (for example RSDU), as RSDU's
@@ -1800,6 +1886,8 @@ exceptions are `user_guide` and the two `xsde` files, which are read again on ev
 | `logging.level` | Server log detail: `trace`, `debug`, `info`, `warn` or `error`. |
 | `diagrams.dir` | Folder where diagrams are stored (the File panel's root), with their rendered `.svg` and [tracing images](#tracing-image). |
 | `custom_elements.dir` | Folder whose `.xsld` files make the palette's **Custom elements** group. |
+| `pscx.ports` | Port table of the PSCAD `.pscx` import: where each PSCAD library component connects. Checked at startup; empty = no table. |
+| `pscx.import` | What each PSCAD component (`library:name`) becomes: `kind` (`transformer`, `source`, `load`, `capacitor`, or `placed`: the symbol alone, unconnected) and `shape`, the symbol's code. Checked at startup against the port table and the symbols. Components not listed aren't drawn. |
 | `user_guide` | This guide's Markdown file; the Russian build shows `USER_GUIDE.ru.md` next to it. Empty hides **Help**. Pictures live in the `images/` folder next to it and are written `![alt](images/x.png "Caption")` (png, jpg, gif, webp or svg); the caption is optional. A translated guide shows `x.ru.png` in place of `x.png` when it exists, otherwise the shared picture. |
 | `xsde.config` | `xsde2svg.yml` used by `.xsde` import (see below). Empty uses the converter's built-in copy. |
 | `xsde.workplace` | `workplace.xml` used by `.xsde` import (see below). Empty: each file's own colors only. |

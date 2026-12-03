@@ -13,6 +13,7 @@ import { ConnectionsSection } from './ConnectionsSection'
 import { MridRow } from './MridRow'
 import { FunctionSection } from './FunctionSection'
 import { ElectricalSection } from './ElectricalSection'
+import { SourceParamsSection } from './SourceParamsSection'
 import { BindingsSection, DiagramBindingsSection, ItemBindingRow } from './BindingsSection'
 import { ImportedBindings } from './ImportedBindings'
 import { Table2Editor } from './Table2Editor'
@@ -903,6 +904,20 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               className="w-full h-8 bg-surface-800 border border-surface-600 rounded"
             />
           </label>
+          <label className="block text-xs">
+            <span className="block text-gray-400 mb-1">{t('diagram.frequency')}</span>
+            <input
+              type="number"
+              step="any"
+              className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
+              value={diagram.frequency ?? ''}
+              onChange={e => {
+                const n = Number(e.target.value)
+                updateDiagram(d => ({ ...d, frequency: e.target.value === '' || !Number.isFinite(n) ? undefined : n }))
+              }}
+            />
+          </label>
+          <SourceParamsSection params={diagram.sourceParams} />
           <SnapToGridSection />
           <TracingImageSection />
           <DiagramFileSection />
@@ -1097,6 +1112,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               }))
             }
           />
+          <SourceParamsSection params={connector.sourceParams} />
           <ConnectionsSection connector={connector} />
           <LayerSelect layers={diagram.layers} value={connector.layer} onChange={layer => moveItemToLayer(connector.id, 'connector', layer)} />
           <BindingsSection
@@ -1250,6 +1266,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
                 ))}
             </select>
           </label>
+          <SourceParamsSection params={label.sourceParams} />
           <LayerSelect layers={diagram.layers} value={label.layer} onChange={layer => moveItemToLayer(label.id, 'label', layer)} />
           <BindingsSection
             provider={bindingProvider}
@@ -3341,6 +3358,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               : patch({ electrical: withElectricalValue(el.electrical, field as ElectricalField, value) })
           }
         />
+        <SourceParamsSection params={el.sourceParams} />
         <ConnectionsSection element={el} />
         <LayerSelect layers={diagram.layers} value={el.layer} onChange={layer => moveItemToLayer(el.id, 'element', layer)} />
         <p className="text-[10px] text-gray-500">{t('common.idLabel', { id: el.id })}</p>

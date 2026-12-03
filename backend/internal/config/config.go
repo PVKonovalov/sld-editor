@@ -5,6 +5,8 @@ package config
 import (
 	"fmt"
 	"strings"
+
+	"github.com/PVKonovalov/slddoc"
 )
 
 // Config is sld-editor's top-level configuration, read from a YAML file
@@ -40,6 +42,13 @@ type Config struct {
 		// Workplace is a workplace.xml whose colors .xsde imports use; empty = each document's own colors.
 		Workplace string `yaml:"workplace" env:"true"`
 	} `yaml:"xsde"`
+
+	Pscx struct {
+		// Ports is the component port table of the PSCAD .pscx import, read at startup; empty = no table.
+		Ports string `yaml:"ports" env:"true"`
+		// Import says what a PSCAD library component (its defn) becomes: a kind and a symbol.
+		Import map[string]slddoc.PSCADMapping `yaml:"import"`
+	} `yaml:"pscx"`
 
 	// UserGuide is the Markdown file the sidebar's Help button shows,
 	// converted to HTML on every request (GET /api/user-guide). Empty

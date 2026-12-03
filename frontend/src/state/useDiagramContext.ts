@@ -1,5 +1,9 @@
 import { createContext, useContext } from 'react'
 import type {
+  PscadAnalysis,
+  PscadAnswers,
+  PscadOpenEnd,
+  PscadReportItem,
   CimHeader,
   CimSameVoltageTransformer,
   Diagram,
@@ -61,6 +65,8 @@ export interface ImportLog {
   fileName: string
   report: ImportReport
   messages: ConverterMessage[] | null
+  completeness?: PscadReportItem[]
+  openEnds?: PscadOpenEnd[]
 }
 
 // A CIM import's voltage classes that no server preset names (fileName: the imported file).
@@ -84,6 +90,14 @@ export interface CimWindingsPrompt {
   fileName: string
   transformers: CimSameVoltageTransformer[]
 }
+
+// A PSCAD case being imported, asked about by PscadImportDialog.
+export interface PscadPrompt {
+  fileName: string
+  analysis: PscadAnalysis
+}
+
+export type PscadChoice = { answers: PscadAnswers; showOpenEnds: boolean } | null
 
 // A recovery draft (lib/drafts.ts) offered by DraftRecoveryDialog.
 export interface DraftInfo {
@@ -396,6 +410,9 @@ export interface DiagramContextValue {
   resolveCimLayoutPrompt: (choice: 'model' | 'auto') => void
   // Set while CimWindingsDialog asks the voltages of transformers whose windings all have one voltage (the import
   // waits for it, before anything is laid out); resolveCimWindingsPrompt answers with end mRID → kV ({} keeps them).
+  // The questions of a PSCAD import (the import waits for the answer); null imports nothing.
+  pscadPrompt: PscadPrompt | null
+  resolvePscadPrompt: (choice: PscadChoice) => void
   cimWindingsPrompt: CimWindingsPrompt | null
   resolveCimWindingsPrompt: (windings: Record<string, number>) => void
   addVoltagePresets: (colors: VoltageColor[]) => Promise<void>

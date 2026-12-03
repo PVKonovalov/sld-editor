@@ -222,6 +222,8 @@ export interface TransformerWinding {
   g?: number
   b?: number
   phaseAngleClock?: number
+  // Per-unit ratio on this winding's rated voltage, on the tapped winding.
+  tapRatio?: number
 }
 
 // Matches slddoc.Electrical: an element's or line's nameplate data, in CIM
@@ -255,6 +257,27 @@ export interface Electrical {
   capacitiveRating?: number
   inductiveRating?: number
   slope?: number
+  b0PerSection?: number
+  pExponent?: number
+  qExponent?: number
+  // 'terminal' or 'behindImpedance': where a source's uSet and uAngle apply.
+  sourceMode?: string
+  uSet?: number
+  uAngle?: number
+  targetU?: number
+  // A source known to have no internal impedance.
+  ideal?: boolean
+}
+
+// Matches slddoc.SourceParams: the parameter data an item was imported from, verbatim and read-only.
+export interface SourceParams {
+  source: string
+  sets: {
+    role: string
+    defn?: string
+    params?: { name: string; value: string }[]
+    texts?: { name: string; text: string }[]
+  }[]
 }
 
 // Matches slddoc.BindingKind: what a binding supplies to its item.
@@ -531,6 +554,7 @@ export interface DiagramElement {
   // precision, features or componentType changed since the last export.
   componentEdited?: boolean
   bindings?: Binding[]
+  sourceParams?: SourceParams
 }
 
 // Matches slddoc.TableCell: one cell of a Table2 (shape 313) grid at its top-left position row/col. A merged cell spans
@@ -595,6 +619,7 @@ export interface Connector {
   // precision, features or componentType changed since the last export.
   componentEdited?: boolean
   bindings?: Binding[]
+  sourceParams?: SourceParams
 }
 
 export interface Label {
@@ -623,6 +648,7 @@ export interface Label {
   // precision, features or componentType changed since the last export.
   componentEdited?: boolean
   bindings?: Binding[]
+  sourceParams?: SourceParams
 }
 
 // A shape-134 SCADA-style analog readout — shares Label's own text-styling
@@ -730,6 +756,51 @@ export interface ConverterMessage {
   text: string
 }
 
+// Which PSCAD parameters of one imported item went into which field, and which are kept only as written
+// (POST /api/import/pscx's completeness). id 0 is the diagram itself.
+export interface PscadReportItem {
+  id: number
+  kind: string
+  name?: string
+  mapped: { role: string; defn: string; param: string; field: string; value: unknown; derived?: boolean; assumption?: boolean }[]
+  rawOnly: { role: string; defn: string; param: string; value: string }[]
+  empty?: string[]
+}
+
+export interface PscadOpenEnd {
+  id: number // the item to show; 0 when it is not drawn
+  text: string
+}
+
+// What a .pscx import can ask about (POST /api/import/pscx/analyse; mirrors slddoc's PSCADAnalysis).
+export interface PscadAnalysis {
+  name: string
+  frequency?: number
+  counts: Record<string, number>
+  sizes: { width: number; height: number }[] // at scales 1, 2 and 3
+  buses: { key: string; name: string; voltage: number }[]
+  unknown: { defn: string; count: number; shape?: string }[]
+  sources: { key: string; name: string; bus: string; shape: string }[]
+  conflicts: { key: string; line: string; nameBuses: number[]; drawnBuses: number[]; canFollow: boolean }[]
+  openEnds: PscadOpenEnd[]
+  modules: { key: string; defn: string }[]
+  notDrawn: Record<string, number>
+  notes: number
+  shapes: string[] // the equipment an unknown component can be placed as
+}
+
+// The choices that differ from the defaults (POST /api/import/pscx?answers=).
+export interface PscadAnswers {
+  unknown?: Record<string, string>
+  remember?: string[]
+  sourceShape?: string
+  sources?: Record<string, string>
+  voltages?: Record<string, number>
+  followName?: string[]
+  scale?: number
+  noNotes?: boolean
+}
+
 export interface ImportReport {
   elements: number
   connectors: number
@@ -789,6 +860,8 @@ export interface Diagram {
   width: number
   height: number
   source?: string
+  // The power system's frequency, Hz.
+  frequency?: number
   // Highest auto-assigned integer id this editor has ever handed out for
   // an element/node/connector/voltage class in this diagram (see
   // lib/diagramOps.ts's IdSequence). Absent/0 on a diagram this editor has
@@ -815,6 +888,7 @@ export interface Diagram {
   // Save history, oldest first. Appended by the server on every save
   // (backend storage.SaveRevision); the editor never changes it.
   history?: Revision[]
+  sourceParams?: SourceParams
 }
 
 // Matches slddoc.Revision: one save of a diagram (time is RFC 3339).

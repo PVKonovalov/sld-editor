@@ -3,6 +3,7 @@ import { useDiagramContext } from '../state/useDiagramContext'
 import * as diagramOps from '../lib/diagramOps'
 import { sortByVoltage, voltageOrder } from '../lib/voltage'
 import { t } from '../i18n'
+import { downloadText, stripDiagramExtension } from '../lib/fileTransfer'
 import { GuideButton } from './GuideButton'
 import { ConverterMessages } from './ConverterMessages'
 
@@ -16,7 +17,7 @@ import { ConverterMessages } from './ConverterMessages'
  * by loadDiagramFromFile to the most-used one. Opened automatically after
  * each .svg import, and again from the File panel's "Show import log". */
 export function ImportLogDialog({ onClose }: { onClose: () => void }) {
-  const { importLog, diagram, config, updateDiagram, setDefaultVoltage } = useDiagramContext()
+  const { importLog, diagram, config, updateDiagram, setDefaultVoltage, selectMany, focusItem } = useDiagramContext()
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -27,7 +28,7 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
   }, [onClose])
 
   if (!importLog) return null
-  const { report, fileName, messages } = importLog
+  const { report, fileName, messages, completeness, openEnds } = importLog
   const usage = diagram ? diagramOps.voltageUsage(diagram) : new Map<number, number>()
   const voltageClasses = sortByVoltage(diagram?.voltageClasses ?? [], vc => vc.name, voltageOrder(config))
 
@@ -35,6 +36,13 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
     const voltage = raw ? Number(raw) : undefined
     updateDiagram(d => ({ ...d, editor: { ...d.editor, defaultVoltage: voltage } }))
     setDefaultVoltage(voltage)
+  }
+
+  function show(id: number) {
+    onClose()
+    const kind: 'connector' | 'element' = diagram?.connectors.some(c => c.id === id) ? 'connector' : 'element'
+    selectMany(new Map([[id, kind]]))
+    focusItem(id, kind)
   }
 
   const counts: [string, number][] = [
@@ -58,6 +66,25 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
             </h2>
             <p className="text-[11px] text-gray-500 break-all">{fileName}</p>
           </div>
+
+          {openEnds && openEnds.length > 0 && (
+            <section>
+              <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('pscad.openEnds')}</h3>
+              <ul className="space-y-0.5">
+                {openEnds.map(o => (
+                  <li key={o.text}>
+                    {o.id ? (
+                      <button type="button" className="text-left text-yellow-300 underline" onClick={() => show(o.id)}>
+                        {o.text}
+                      </button>
+                    ) : (
+                      <span className="text-yellow-300">{o.text}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {messages && (
             <section>
@@ -143,7 +170,22 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
             )}
           </section>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            {completeness && (
+              <button
+                type="button"
+                className="px-3 py-1 rounded border border-surface-600 text-gray-100 hover:bg-surface-600"
+                onClick={() =>
+                  downloadText(
+                    `${stripDiagramExtension(fileName)}.completeness.json`,
+                    JSON.stringify(completeness, null, 2),
+                    'application/json',
+                  )
+                }
+              >
+                {t('importLog.completeness')}
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

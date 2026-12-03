@@ -1,0 +1,14 @@
+# Connection points of PSCAD library components for the .pscx import (docs/PSCX_FORMAT.md §2): PSCAD's master library
+# is not part of a case, so the ports are listed here. Positions are [x, y] in PSCAD units at orient 0, y down.
+# ports: electrical; signals: control ports, whose wires carry no electricity; passThrough: a meter in series;
+# ground: the node at the port is grounded; {}: a known component that connects to nothing.
+# Read at startup: add an entry to connect a component type this list lacks.
+"master:xfmr-3p2w":  { ports: { W1: [-54, 0], W2: [36, 0], N: [0, 36] }, signals: { Tap: [-54, -54] } }
+"master:source3":    { ports: { P: [36, 0], N: [-36, 0] } }
+"master:source_3":   { ports: { P: [36, 0] } }
+"master:fixed_load": { ports: { P: [0, -18] } }
+"master:capacitor":  { ports: { A: [36, 0], B: [-18, 0] } }
+"master:ground":     { ports: { G: [0, 0] }, ground: true }
+"master:multimeter": { ports: { A: [-18, 0], B: [18, 0] }, passThrough: true }
+"master:const":      { signals: { Out: [0, 0] } }
+"master:annotation": {}

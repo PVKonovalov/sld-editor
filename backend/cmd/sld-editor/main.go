@@ -14,6 +14,7 @@ import (
 	"sld-editor/internal/binding"
 	"sld-editor/internal/config"
 	"sld-editor/internal/elements"
+	"sld-editor/internal/pscximport"
 	_ "sld-editor/internal/rsdu"
 	"sld-editor/internal/storage"
 	"sld-editor/pkg/configuration"
@@ -57,6 +58,16 @@ func main() {
 		llog.Logger.Fatalf("loading element libraries: %v", err)
 	}
 	llog.Logger.Infof("loaded %d element symbol(s) from %d configured element library file(s)", len(lib.Symbols), len(cfg.Elements.Libraries))
+
+	var pscadPorts slddoc.PSCADPortTable
+	if cfg.Pscx.Ports != "" {
+		if pscadPorts, err = pscximport.LoadPorts(cfg.Pscx.Ports); err != nil {
+			llog.Logger.Fatalf("loading the PSCAD port table: %v", err)
+		}
+	}
+	if err := pscximport.ValidateMapping(cfg.Pscx.Import, pscadPorts, lib.Classes()); err != nil {
+		llog.Logger.Fatalf("validating pscx configuration: %v", err)
+	}
 
 	if err := lib.ValidatePalette(cfg.Palette); err != nil {
 		llog.Logger.Fatalf("validating palette configuration: %v", err)
@@ -136,6 +147,7 @@ func main() {
 
 	srv := api.NewServer(store, custom, lib, &cfg, bindings)
 	srv.SetConfigFile(*configFile)
+	srv.SetPSCADPorts(pscadPorts)
 	llog.Logger.Infof("sld-editor %s listening on %s", version, cfg.Server.Bind)
 
 	if *openBrowser {

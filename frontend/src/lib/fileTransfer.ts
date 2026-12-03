@@ -24,22 +24,23 @@ export function downloadBlob(filename: string, blob: Blob): void {
  * diagram's own source .xsld, or an xsde2svg-style rendered .svg to
  * reconstruct a diagram from (see the backend's POST /api/import/svg), or a
  * Modus .xsde converted by xsde2svg first (POST /api/import/xsde), or a CIM model: a zip of CGMES profiles or one
- * RDF/XML document (POST /api/import/cim).
+ * RDF/XML document (POST /api/import/cim), or a PSCAD case (POST /api/import/pscx).
  * null for anything else. */
-export type DiagramFileKind = 'xsld' | 'svg' | 'xsde' | 'cim'
+export type DiagramFileKind = 'xsld' | 'svg' | 'xsde' | 'cim' | 'pscx'
 
 export function diagramFileKind(filename: string): DiagramFileKind | null {
   if (/\.xsld$/i.test(filename)) return 'xsld'
   if (/\.svg$/i.test(filename)) return 'svg'
   if (/\.xsde$/i.test(filename)) return 'xsde'
   if (/\.(zip|xml|rdf)$/i.test(filename)) return 'cim'
+  if (/\.pscx$/i.test(filename)) return 'pscx'
   return null
 }
 
 /** Strips a trailing ".xsld"/".svg"/".xsde" (case-insensitive) from a picked/dropped
  * file's own name, for use as the diagram's own name. */
 export function stripDiagramExtension(filename: string): string {
-  return filename.replace(/\.(xsld|svg|xsde|zip|xml|rdf)$/i, '')
+  return filename.replace(/\.(xsld|svg|xsde|pscx|zip|xml|rdf)$/i, '')
 }
 
 export function readFileAsText(file: File): Promise<string> {

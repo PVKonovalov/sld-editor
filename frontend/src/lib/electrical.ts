@@ -4,13 +4,18 @@ import type { Connector, DiagramElement, Electrical } from '../types'
 // order the Properties panel lists them. Integer fields take whole numbers.
 
 export type ElectricalField = keyof Electrical
-export type WindingField = 'ratedU' | 'ratedS' | 'r' | 'x' | 'g' | 'b' | 'phaseAngleClock'
+export type WindingField = 'ratedU' | 'ratedS' | 'r' | 'x' | 'g' | 'b' | 'phaseAngleClock' | 'tapRatio'
 
 export const INTEGER_FIELDS = new Set<string>(['maximumSections', 'normalSections', 'phaseAngleClock'])
+// Fields that are a yes/no, and fields chosen from a list (an empty choice means unset).
+export const BOOLEAN_FIELDS = new Set<string>(['ideal'])
+export const CHOICE_FIELDS: Record<string, string[]> = { sourceMode: ['terminal', 'behindImpedance'] }
 
 const LINE: ElectricalField[] = ['length', 'r', 'x', 'bch', 'gch', 'r0', 'x0', 'b0ch', 'g0ch']
-const MACHINE: ElectricalField[] = ['ratedS', 'ratedU', 'maxP', 'minP', 'maxQ', 'minQ']
-const SHUNT: ElectricalField[] = ['nomU', 'bPerSection', 'gPerSection', 'maximumSections', 'normalSections']
+// A source as a power flow takes it.
+const SOURCE: ElectricalField[] = ['sourceMode', 'uSet', 'uAngle', 'targetU', 'p', 'q', 'r', 'x', 'r0', 'x0', 'ideal']
+const MACHINE: ElectricalField[] = ['ratedS', 'ratedU', 'maxP', 'minP', 'maxQ', 'minQ', ...SOURCE]
+const SHUNT: ElectricalField[] = ['nomU', 'bPerSection', 'b0PerSection', 'gPerSection', 'maximumSections', 'normalSections']
 const SWITCH: ElectricalField[] = ['ratedCurrent']
 
 const ELEMENT_FIELDS: Record<string, ElectricalField[]> = {
@@ -24,8 +29,8 @@ const ELEMENT_FIELDS: Record<string, ElectricalField[]> = {
   CapacitorBank: SHUNT,
   ReactorShunt: SHUNT,
   BusBarSection: ['ipMax'],
-  Load: ['p', 'q'],
-  NetworkInfeed: ['minP', 'maxP', 'minQ', 'maxQ'],
+  Load: ['p', 'q', 'nomU', 'pExponent', 'qExponent'],
+  NetworkInfeed: ['ratedS', 'ratedU', 'minP', 'maxP', 'minQ', 'maxQ', ...SOURCE],
   StaticVarCompensator: ['capacitiveRating', 'inductiveRating', 'slope'],
   ...Object.fromEntries(
     [
@@ -48,7 +53,7 @@ const ELEMENT_FIELDS: Record<string, ElectricalField[]> = {
   ),
 }
 
-export const WINDING_FIELDS: WindingField[] = ['ratedU', 'ratedS', 'r', 'x', 'g', 'b', 'phaseAngleClock']
+export const WINDING_FIELDS: WindingField[] = ['ratedU', 'ratedS', 'r', 'x', 'g', 'b', 'phaseAngleClock', 'tapRatio']
 
 // A chosen CIM class that uses other parameters than its element class's default.
 const CIM_FIELDS: Record<string, ElectricalField[]> = {
@@ -78,7 +83,7 @@ export function connectorElectricalFields(c: Connector): ElectricalField[] {
 export function withElectricalValue(
   current: Electrical | undefined,
   field: ElectricalField,
-  value: number | undefined,
+  value: number | string | boolean | undefined,
 ): Electrical | undefined {
   const next: Electrical = { ...current, [field]: value }
   if (value === undefined) delete next[field]

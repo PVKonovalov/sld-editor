@@ -50,6 +50,8 @@ type Server struct {
 	cimClasses slddoc.CIMClassTable
 	// bindings is the configured SCADA binding provider; nil when bindings are off.
 	bindings binding.Provider
+	// pscadPorts is the component port table of the .pscx import (SetPSCADPorts).
+	pscadPorts slddoc.PSCADPortTable
 	// exportMu runs exports to the provider one at a time.
 	exportMu sync.Mutex
 }
@@ -145,6 +147,8 @@ func (s *Server) routes() {
 	grp.POST("/import/svg", s.importDiagramSVG)
 	grp.POST("/import/xsde", s.importDiagramXSDE)
 	grp.POST("/import/cim", s.importDiagramCIM)
+	grp.POST("/import/pscx", s.importDiagramPSCAD)
+	grp.POST("/import/pscx/analyse", s.analyseDiagramPSCAD)
 	grp.GET("/elements", s.listElements)
 	grp.GET("/custom-elements", s.listCustomElements)
 	grp.PUT("/custom-elements", s.saveCustomElement)

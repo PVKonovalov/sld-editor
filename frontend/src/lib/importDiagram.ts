@@ -12,6 +12,10 @@ import type {
   ConverterMessage,
   Diagram,
   ImportReport,
+  PscadAnalysis,
+  PscadAnswers,
+  PscadOpenEnd,
+  PscadReportItem,
   UnmatchedVoltage,
 } from '../types'
 
@@ -24,6 +28,10 @@ export interface PreparedImport {
   nameSuffix: string
   // xsde2svg's diagnostics, or the CIM import's notes, for this page.
   messages: ConverterMessage[] | null
+  // A .pscx import's completeness report.
+  completeness?: PscadReportItem[]
+  // A .pscx import's open ends, when they are to be shown after it.
+  openEnds?: PscadOpenEnd[]
 }
 
 export interface PreparedFile {
@@ -46,6 +54,12 @@ export type ChooseCimLayout = (
  * by its end's mRID, only those to change ({} keeps the model's). */
 export type ChooseCimWindings = (fileName: string, transformers: CimSameVoltageTransformer[]) => Promise<Record<string, number>>
 
+/** Asked for every PSCAD case: its answers, or null to import nothing. */
+export type ChoosePscad = (
+  fileName: string,
+  analysis: PscadAnalysis,
+) => Promise<{ answers: PscadAnswers; showOpenEnds: boolean } | null>
+
 /** Turns a picked/dropped file into one diagram per page: an .xsld as-is, an xsde2svg-style .svg through
  * slddoc.Extract, an .xsde through xsde2svg and then Extract, a CIM model through slddoc.ImportCIM (a page per DL
  * diagram, or per substation when chooseLayout picks the automatic layout over the file's own; transformers whose
@@ -56,6 +70,7 @@ export async function prepareImport(
   file: File,
   chooseLayout?: ChooseCimLayout,
   chooseWindings?: ChooseCimWindings,
+  choosePscad?: ChoosePscad,
 ): Promise<PreparedFile> {
   const kind = diagramFileKind(file.name)
   if (!kind) throw new Error(t('file.invalidDiagramFile', { name: file.name }))
@@ -68,6 +83,25 @@ export async function prepareImport(
     return { pages: [{ diagram, report, nameSuffix: '', messages: null }], unmatchedVoltages: [] }
   }
   const bytes = await file.arrayBuffer()
+  if (kind === 'pscx') {
+    const choice = choosePscad
+      ? await choosePscad(file.name, await api.analyseDiagramPSCAD(bytes))
+      : { answers: {}, showOpenEnds: false }
+    // Cancelled: no pages.
+    if (!choice) return { pages: [], unmatchedVoltages: [] }
+    const { pages, messages, unmatchedVoltages, completeness, openEnds } = await api.importDiagramPSCAD(bytes, choice.answers)
+    return {
+      pages: pages.map(p => ({
+        diagram: p.diagram,
+        report: p.report,
+        nameSuffix: '',
+        messages,
+        completeness,
+        openEnds: choice.showOpenEnds ? openEnds : undefined,
+      })),
+      unmatchedVoltages,
+    }
+  }
   let answer =
     kind === 'xsde'
       ? { ...(await api.importDiagramXSDE(bytes)), unmatchedVoltages: [], layout: '' as const, source: null, sameVoltageTransformers: [] }

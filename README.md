@@ -52,6 +52,9 @@ npm install   # once
 npm run dev
 ```
 
+The Vite dev proxy rejects request headers over about 16 KB, so a `.pscx` import with a very long list of changed
+answers fails under `npm run dev` although the built editor accepts it (up to 64 KB): not a bug of the import.
+
 # Configuration
 
 The editor reads one YAML file, given by `-config` (default `config/sld-editor.yaml`, relative to the folder the
@@ -78,7 +81,7 @@ section describes the same keys for whoever runs the editor.
   `user_guide` and the files named by `xsde.config` / `xsde.workplace`, which are read again on every use. The editor
   itself rewrites the file only to append entries to `voltage_colors` (see below), keeping its comments.
 - **Validation.** A mistake in `elements.libraries`, `palette`, `hot_keys`, `letter_codes`, `designations`,
-  `editor.voltage_order`, `line_halos`, `bar_instrument`, `cim` or `bindings`, or a diagrams/custom elements folder that can't be opened, stops the editor at startup with a
+  `editor.voltage_order`, `line_halos`, `bar_instrument`, `cim`, `pscx.ports` or `bindings`, or a diagrams/custom elements folder that can't be opened, stops the editor at startup with a
   message naming the key. An invalid `logging.level` only logs a warning and uses `info`.
 
 ## Keys
@@ -99,6 +102,13 @@ The **Env** column says whether a key can be overridden by an environment variab
 | `diagrams.dir` | path | yes | none | Root folder of the diagrams (the File panel's root); `.xsld`, rendered `.svg`, history and tracing images (`<diagram>.tracing.<ext>`) live here. Shipped: `../diagrams` (`diagrams` in the release archive). |
 | `custom_elements.dir` | path | yes | none | Folder whose `.xsld` files (directly inside it, not in subfolders) make the palette's **Custom elements** group, each placed as a copy of its whole contents. Shipped: `../custom-elements`. |
 | `user_guide` | path | yes | empty | Markdown file shown by **Help**, converted on every request. The Russian build shows `USER_GUIDE.ru.md` next to it. Pictures come from `images/` next to it; a translated guide shows `x.ru.png` in place of `x.png` when it exists. Empty hides **Help**. |
+
+### pscx
+
+| Key | Type | Env | Default | Meaning |
+|---|---|---|---|---|
+| `pscx.ports` | path | yes | empty | Port table of the PSCAD `.pscx` import (`assets/pscx_ports.yaml`): where each library component connects, by `library:name`, with `ports` / `signals` as `[x, y]` at orient 0, and `passThrough` / `ground`. Read and checked at startup; an unknown key or an invalid entry stops the editor. Empty: no table. |
+| `pscx.import` | map | no | empty (the shipped config maps the transformer, both sources, fixed load and capacitor) | PSCAD `defn` → `{ kind, shape }`: `kind` is `transformer`, `source`, `load`, `capacitor` (how the parameters are read) or `placed` (the symbol alone, unconnected; added by the import dialog's **Remember**); `shape` is the symbol drawn. Checked at startup: known kind, shape in the element library, and the port table lists the component with that kind's ports (`W1`, `W2`, `N`; `P`; `A`, `B`). Components not listed aren't drawn; their parameters are kept on the diagram. |
 
 ### xsde
 
@@ -404,6 +414,11 @@ server {
 Keep `proxy_pass` on `127.0.0.1`: the editor trusts `X-Forwarded-For` (it knows users by their IP) only from
 loopback. Then check and reload: `sudo nginx -t && sudo nginx -s reload`. Use `client_max_body_size 0;` to switch
 the check off when nginx serves only the editor.
+
+The `.pscx` import sends the dialog's changed answers in the query string (`/api/import/pscx?answers=…`). A very long
+list of them (hundreds of single sources or buses changed) exceeds nginx's default header buffers, and nginx answers
+`414 Request-URI Too Large`; add `large_client_header_buffers 4 96k;` to the `server` block. The editor itself accepts
+answers up to 64 KB.
 
 To send `http://` addresses on to `https://`, add a redirect. With HTTP and HTTPS on separate ports (80 and 443),
 a second `server` block does it:

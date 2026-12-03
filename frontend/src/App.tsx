@@ -27,6 +27,7 @@ import { VoltageColorsDialog } from './components/VoltageColorsDialog'
 import { EnumerateDialog } from './components/EnumerateDialog'
 import { CimLayoutDialog } from './components/CimLayoutDialog'
 import { CimWindingsDialog } from './components/CimWindingsDialog'
+import { PscadImportDialog } from './components/PscadImportDialog'
 import { diagramFileKind } from './lib/fileTransfer'
 import { t } from './i18n'
 import { GuideContext, type GuideApi } from './lib/guide'
@@ -246,6 +247,7 @@ function Shell() {
         {enumeratePrompt && <EnumerateDialog />}
         <CimLayoutDialog />
         <CimWindingsDialog />
+        <PscadImportDialog />
         <SchemeOfferBanner />
         <ExportNudgeBanner />
         <ExportDialogHost />

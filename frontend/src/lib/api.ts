@@ -33,6 +33,10 @@ import type {
   OpenedDiagram,
   PresenceStatus,
   OpenTab,
+  PscadAnalysis,
+  PscadAnswers,
+  PscadOpenEnd,
+  PscadReportItem,
   UnmatchedVoltage,
   CimHeader,
   CimLayoutKind,
@@ -313,6 +317,41 @@ export async function addVoltageColors(colors: VoltageColor[]): Promise<VoltageC
   const res = await fetch(`${BASE}/config/voltage-colors`, await jsonBody('POST', colors))
   const data = await asJSON<{ voltageColors: VoltageColor[] | null }>(res)
   return data.voltageColors ?? []
+}
+
+/** Reads a PSCAD case and answers what its import can ask about (POST /api/import/pscx/analyse). */
+export async function analyseDiagramPSCAD(bytes: ArrayBuffer): Promise<PscadAnalysis> {
+  const res = await fetch(`${BASE}/import/pscx/analyse`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: bytes,
+  })
+  return asJSON<PscadAnalysis>(res)
+}
+
+/** Draws a PSCAD case (POST /api/import/pscx): its one page in the shape of importDiagramCIM's, with the
+ * completeness report. */
+export async function importDiagramPSCAD(bytes: ArrayBuffer, answers: PscadAnswers = {}): Promise<{
+  pages: { page: number; title: string; diagram: Diagram; report: ImportReport }[]
+  messages: ConverterMessage[]
+  unmatchedVoltages: UnmatchedVoltage[]
+  completeness: PscadReportItem[]
+  openEnds: PscadOpenEnd[]
+}> {
+  const query = Object.keys(answers).length > 0 ? `?${new URLSearchParams({ answers: JSON.stringify(answers) })}` : ''
+  const res = await fetch(`${BASE}/import/pscx${query}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: bytes,
+  })
+  const data = await asJSON<{
+    pages: { page: number; title: string; diagram: DiagramWire; report: ImportReport }[]
+    messages: ConverterMessage[]
+    unmatchedVoltages: UnmatchedVoltage[]
+    completeness: PscadReportItem[]
+    openEnds: PscadOpenEnd[]
+  }>(res)
+  return { ...data, pages: data.pages.map(p => ({ ...p, diagram: normalizeDiagram(p.diagram) })) }
 }
 
 /** Converts a CIM model (a zip of CGMES profiles, or one RDF/XML document) to a diagram per Diagram Layout diagram,
