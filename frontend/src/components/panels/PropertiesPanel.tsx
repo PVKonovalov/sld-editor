@@ -873,6 +873,14 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               readOnly
             />
           </label>
+          <label className="block text-xs">
+            <span className="block text-gray-400 mb-1">{t('diagram.title')}</span>
+            <input
+              className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
+              value={diagram.title ?? ''}
+              onChange={e => updateDiagram(d => ({ ...d, title: e.target.value || undefined }))}
+            />
+          </label>
           <div className="flex gap-2">
             <label className="block text-xs flex-1">
               <span className="block text-gray-400 mb-1">{t('properties.width')}</span>

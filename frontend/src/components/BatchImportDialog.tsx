@@ -55,13 +55,13 @@ export function BatchImportDialog() {
     <>
       <div className="fixed inset-0 z-30 bg-black/50" onClick={closeBatchImport} />
       <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
-        <div className="pointer-events-auto w-[30rem] max-h-[80vh] flex flex-col rounded border border-surface-600 bg-surface-700 p-4 shadow-lg text-xs space-y-3">
-          <div>
+        <div className="pointer-events-auto w-max min-w-[min(30rem,90vw)] max-w-[min(56rem,90vw)] max-h-[80vh] flex flex-col rounded border border-surface-600 bg-surface-700 p-4 shadow-lg text-xs space-y-3">
+          <div className="w-0 min-w-full">
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-100">
               {t('batchImport.title')}
               <GuideButton topic="import" />
             </h2>
-            <p className="text-[11px] text-gray-500 break-all">{t('batchImport.folder', { dir: dir || '/' })}</p>
+            <p className="text-[11px] text-gray-500 break-words">{t('batchImport.folder', { dir: dir || '/' })}</p>
             {severalDiagrams && (
               <p className="text-amber-300 mt-1">
                 {t('batchImport.severalDiagrams', { file: files[0].name, count: items.length })}{' '}
@@ -83,11 +83,16 @@ export function BatchImportDialog() {
                 <li key={item.name} className="flex gap-2">
                   <span className={`w-20 shrink-0 ${STATUS_CLASS[item.status]}`}>{t(`batchImport.${item.status}`)}</span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-gray-100 break-all">
+                    <span className="block text-gray-100 break-words">
                       {item.fileName}
-                      {target !== stripDiagramExtension(item.fileName) && <span className="text-gray-400"> → {target}</span>}
+                      {target !== stripDiagramExtension(item.fileName) && (
+                        <>
+                          {' '}
+                          <span className="inline-block max-w-full text-gray-400">→ {target}</span>
+                        </>
+                      )}
                     </span>
-                    {item.message && <span className="block text-gray-500 break-words">{item.message}</span>}
+                    {item.message && <span className="block w-0 min-w-full text-gray-500 break-words">{item.message}</span>}
                     {item.messages && item.messages.length > 0 && (
                       <button
                         type="button"
@@ -98,7 +103,7 @@ export function BatchImportDialog() {
                       </button>
                     )}
                     {openMessages === item.name && item.messages && (
-                      <div className="mt-1 pl-2 border-l border-surface-600">
+                      <div className="mt-1 w-0 min-w-full pl-2 border-l border-surface-600">
                         <ConverterMessages messages={item.messages} />
                       </div>
                     )}
@@ -108,7 +113,7 @@ export function BatchImportDialog() {
             })}
           </ul>
 
-          {error && <p className="text-red-400">{error}</p>}
+          {error && <p className="w-0 min-w-full text-red-400 break-words">{error}</p>}
 
           <div className="flex justify-end gap-2">
             {skipped > 0 && (

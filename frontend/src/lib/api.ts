@@ -619,6 +619,31 @@ export async function exportDiagram(name: string, req: ExportRequest): Promise<E
   return { ...r, skipped: r.skipped ?? [] }
 }
 
+/** Creates a scheme folder in parent ("" = top level), in the provider at once. */
+export async function createSchemeGroup(parent: string, name: string): Promise<SchemeGroup> {
+  return asJSON(await fetch(`${BASE}/bindings/scheme-groups`, await jsonBody('POST', { parent, name })))
+}
+
+export async function renameSchemeGroup(id: string, name: string): Promise<SchemeGroup> {
+  return asJSON(await fetch(`${BASE}/bindings/scheme-groups?id=${encodeURIComponent(id)}`, await jsonBody('PUT', { name })))
+}
+
+/** Deletes an empty scheme folder. */
+export async function deleteSchemeGroup(id: string): Promise<void> {
+  await asJSON(await fetch(`${BASE}/bindings/scheme-groups?id=${encodeURIComponent(id)}`, { method: 'DELETE' }))
+}
+
+/** Registers a new scheme in the folder group for the saved diagram diagramName; the server saves the diagram linked
+ * to it. */
+export async function createScheme(
+  diagramName: string,
+  req: { name: string; alias: string; group: string },
+): Promise<ProviderScheme> {
+  return asJSON(
+    await fetch(`${BASE}/bindings/schemes?name=${encodeURIComponent(diagramName)}`, await jsonBody('POST', req)),
+  )
+}
+
 /** The groups a new scheme can go into. */
 export async function listSchemeGroups(): Promise<SchemeGroup[]> {
   return (await asJSON(await fetch(`${BASE}/bindings/scheme-groups`))) ?? []

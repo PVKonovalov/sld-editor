@@ -521,6 +521,8 @@ With nothing selected, the Properties panel shows the diagram itself:
   its normal position, **Open** or **Close**: rdss-dms draws a device's live state from the position it was exported
   in. After an SVG export, any device that is Intermediate, Faulty or has no State is listed under **Download**
   (click a name to find it on the canvas) — set each one and export again.
+- **Title**: the page title. An `.xsde` import fills it from the page's title, an `.svg` import from its `<title>`;
+  it is saved in the `.xsld` and written as the `<title>` of the saved and downloaded SVG.
 - **Width**, **Height** and **Background color** of the page, and the **Layers** and **Voltage classes** of the
   diagram (see [Layers and voltage classes](#layers)).
 - **History**: when the diagram was saved and from which IP address (see [Several people on one diagram](#history)).
@@ -722,7 +724,19 @@ diagram. Renaming or moving a diagram, or its folder, keeps its link. Step-by-st
 A scheme linked to another diagram is shown with that diagram's name and can't be chosen. **Link** links the open
 diagram; **Unlink** removes the link. Both are edits like any other: undo reverts them, and they take effect when the
 diagram is saved. A save that would link a scheme another diagram already holds is refused with that diagram's name.
-RSDU itself is not changed. Registering a new scheme in RSDU comes with export to RSDU.
+Linking itself does not change RSDU.
+
+**Folders and new schemes.** With export to RSDU on (`bindings.rsdu.export`), the window also changes RSDU. Click a
+folder to choose it; the cross beside its name clears the choice.
+
+- **New folder** creates a folder in the chosen one, or at the top level. A folder can't have the name of a sibling.
+- **Rename** and **Delete** change the chosen folder. Only an empty folder (no folders, no schemes) can be deleted.
+- **New scheme** registers a scheme (`VS_FORM`) in the chosen folder, with the name and alias you give, the configured
+  scheme type and the diagram's path with `.svg` as its file name. It is refused when another scheme already uses that
+  picture. The diagram must be saved first; it is saved again, linked to the new scheme. No components or bindings are
+  written and no picture is delivered: **Export to RSDU** does that.
+
+Each of these is written at once; closing the window does not undo it.
 
 After importing an `.xsde` file, if any free scheme matches its name, a note at the bottom of the canvas offers to
 link one: **Choose…** opens the same window.
@@ -2008,7 +2022,7 @@ bindings:
 | `rsdu.driver` | with `rsdu` | The RSDU database: `oracle` or `postgres`. |
 | `rsdu.schema` | no | The schema (owner) of RSDU's tables, not the database; default `rsduadmin`. On PostgreSQL it is a schema inside the database named in `database`. Letters, digits, `_` and `$` only. |
 | `rsdu.dsn` | with `rsdu` | The connection to the RSDU database (keys below), for reading objects and for export. |
-| `rsdu.export` | no | `true` enables export to RSDU; the `dsn` account must then be allowed to write. Default `false`. |
+| `rsdu.export` | no | `true` enables export to RSDU and the [folder and new scheme actions](#rsdu-schemes); the `dsn` account must then be allowed to write (`VS_GROUP` included). Default `false`. |
 | `rsdu.component_types` | no | The RSDU component type (`VS_TCOMP.ID`) an item of a shape is exported as when the scheme type has no type with that `MODUS_TYPE` and the item has no component type of its own (see [Bindings](#properties-bindings)): a map of shape code to a positive id, e.g. `"385": 2000023`. Default: none. |
 | `rsdu.wire_types` | no | The RSDU component type (`VS_TCOMP.ID`) a bound wire of each kind is exported as, since wires have no Modus shape: a map of `BusWork`, `OverheadLine`, `CableLine`, `LinkToObject`, `BusbarWire` to a positive id. Absent: RSDU's standard types `BusWork: 1489`, `OverheadLine: 112`, `CableLine: 115`, `LinkToObject: 1014`, `BusbarWire: 113`; a configured map replaces them all, and a bound wire of a kind it lacks is skipped by the export. A text label is exported as the component type of shape 5. |
 | `rsdu.sections` | no | The [Objects](#objects) tree is limited to these `SYS_TREE21` branches: a list of paths, each the node ids from a top node (`ID_PARENT` empty) down to the node wanted, e.g. `[ 1, 12, 120 ]`. Paths with a common beginning share it; a path's last node is shown with its whole subtree (nodes added in RSDU later included), a node on the way only with its children on a listed path; of `[1, 12]` and `[1, 12, 120]` the shorter wins. Checked at startup: every path non-empty, positive ids, no id twice in a path, no path twice. A path that does not match the database (an id missing, or not a child of the one before) is shown up to the break, without the subtree, with a warning in the log; no valid path gives an empty tree. Catalogs, lists, search inside a shown section and bindings to objects of hidden sections are not affected. Absent or empty: the tree from node 1. |

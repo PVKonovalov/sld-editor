@@ -98,6 +98,24 @@ const (
 	sqlComponentTypes = "SELECT ID, NAME, MODUS_TYPE FROM {s}.VS_TCOMP WHERE ID_DTYP = ? ORDER BY ID"
 )
 
+// Scheme folders (create.go).
+const (
+	// sqlInsertGroup creates a folder in VS_GROUP. Parameters: ID (from seqGroup), ID_PARENT, ID_TYPE, NAME, ALIAS.
+	sqlInsertGroup = "INSERT INTO {s}.VS_GROUP (ID, ID_PARENT, ID_TYPE, NAME, ALIAS) VALUES (?, ?, ?, ?, ?)"
+
+	// sqlRenameGroupAlias renames the alias of a folder where it repeats the name. Parameters: the new name, the id.
+	sqlRenameGroupAlias = "UPDATE {s}.VS_GROUP SET ALIAS = ? WHERE ID = ? AND (ALIAS IS NULL OR ALIAS = NAME)"
+
+	// sqlRenameGroup renames a folder. Parameters: the new name, the id.
+	sqlRenameGroup = "UPDATE {s}.VS_GROUP SET NAME = ? WHERE ID = ?"
+
+	// sqlCountGroupForms counts the schemes in a folder. Parameter: the folder id.
+	sqlCountGroupForms = "SELECT COUNT(*) FROM {s}.VS_FORM WHERE ID_NODE = ?"
+
+	// sqlDeleteGroup removes a folder. Parameter: the folder id.
+	sqlDeleteGroup = "DELETE FROM {s}.VS_GROUP WHERE ID = ?"
+)
+
 // Export writes (export.go). Every statement runs in the export's transaction.
 const (
 	// sqlInsertForm creates a scheme in VS_FORM. Parameters: ID (from seqForm), ID_NODE (folder), ID_TYPE (scheme

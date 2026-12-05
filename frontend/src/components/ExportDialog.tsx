@@ -520,7 +520,20 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         </div>
       </div>
       {picking && diagram && (
-        <SchemePicker name={name} source={diagram.source} onPick={link} onClose={() => setPicking(false)} />
+        <SchemePicker
+          name={name}
+          source={diagram.source}
+          onPick={link}
+          onCreated={() => {
+            setTarget(null)
+            setSeq(n => n + 1)
+          }}
+          onClose={() => {
+            setPicking(false)
+            // The picker may have changed the folders.
+            setGroups(null)
+          }}
+        />
       )}
     </>
   )

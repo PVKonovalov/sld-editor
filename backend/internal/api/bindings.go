@@ -62,6 +62,9 @@ func (s *Server) bindingRoutes(grp *gin.RouterGroup) {
 	if im, ok := s.bindings.(binding.Importer); ok {
 		b.POST("/import", func(c *gin.Context) { s.importBindings(c, im) })
 	}
+	if cr, ok := s.bindings.(binding.SchemeCreator); ok {
+		s.createRoutes(b, cr)
+	}
 	if x, ok := s.bindings.(binding.ExportChecker); ok {
 		s.exportCheckRoutes(b, x)
 	}
@@ -219,13 +222,15 @@ func (s *Server) getBindingDictionaries(c *gin.Context) {
 }
 
 // bindingError answers a provider error: 400 for a bad argument, 404 for an unknown section, node or object, 501 for
-// a method the provider lacks, else 502 (its data source failed).
+// a method the provider lacks, 409 for a change its data refuses, else 502 (its data source failed).
 func bindingError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, binding.ErrInvalid):
 		errJSON(c, http.StatusBadRequest, err)
 	case errors.Is(err, binding.ErrNotFound):
 		errJSON(c, http.StatusNotFound, err)
+	case errors.Is(err, binding.ErrConflict):
+		errJSON(c, http.StatusConflict, err)
 	case errors.Is(err, binding.ErrNotImplemented):
 		errJSON(c, http.StatusNotImplemented, err)
 	case errors.Is(err, binding.ErrNotConfigured):

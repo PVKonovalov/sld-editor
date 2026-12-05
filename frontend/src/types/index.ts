@@ -867,6 +867,8 @@ export interface Diagram {
   width: number
   height: number
   source?: string
+  // The page title; the saved SVG's <title>.
+  title?: string
   // The power system's frequency, Hz.
   frequency?: number
   // Highest auto-assigned integer id this editor has ever handed out for

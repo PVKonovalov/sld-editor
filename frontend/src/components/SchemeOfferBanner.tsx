@@ -52,6 +52,7 @@ export function SchemeOfferBanner() {
             dismissSchemeOffer()
           }}
           onClose={() => setPicking(false)}
+          onCreated={dismissSchemeOffer}
         />
       )}
     </>

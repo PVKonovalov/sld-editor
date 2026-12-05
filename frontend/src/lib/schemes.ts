@@ -53,7 +53,7 @@ export function schemeText(s: ProviderScheme): string {
   return `${s.name}\n${s.fileName ?? ''}\n${s.ref}\n${s.diagram ?? ''}`.toLowerCase()
 }
 
-/** Loads the scheme tree when enabled; reload asks again. */
+/** Loads the scheme tree when enabled; reload asks again, refresh does so keeping the shown tree meanwhile. */
 export function useSchemeTree(enabled: boolean) {
   const [tree, setTree] = useState<SchemeTree | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -74,5 +74,6 @@ export function useSchemeTree(enabled: boolean) {
     setError(null)
     setSeq(n => n + 1)
   }, [])
-  return { tree, error, reload }
+  const refresh = useCallback(() => setSeq(n => n + 1), [])
+  return { tree, error, reload, refresh }
 }

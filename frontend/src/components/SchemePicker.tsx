@@ -4,27 +4,34 @@ import { t } from '../i18n'
 import * as api from '../lib/api'
 import { useSchemeTree } from '../lib/schemes'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useDiagramContext } from '../state/useDiagramContext'
 import { GuideButton } from './GuideButton'
+import { SchemeFolderBar } from './SchemeFolderBar'
 import { SchemeTreeList } from './SchemeTreeList'
 import type { ProviderScheme, SchemeCandidate } from '../types'
 
 /** Link to a scheme: the provider's scheme tree with the schemes proposed for the diagram name (its path; source is
  * the file it was imported from) on top, none chosen unless exactly one matches by path. A scheme linked to another
- * diagram can't be chosen. onPick gets the chosen scheme. */
+ * diagram can't be chosen. onPick gets the chosen scheme. With export on, folders can be changed and a new scheme
+ * registered (SchemeFolderBar); onCreated is then called, before onClose. */
 export function SchemePicker({
   name,
   source,
   current,
   onPick,
   onClose,
+  onCreated,
 }: {
   name: string
   source?: string
   current?: string
   onPick: (s: ProviderScheme) => void
   onClose: () => void
+  onCreated?: () => void
 }) {
-  const { tree, error, reload } = useSchemeTree(true)
+  const { tree, error, reload, refresh } = useSchemeTree(true)
+  const canWrite = !!useDiagramContext().config?.bindings?.canExport
+  const [folder, setFolder] = useState('')
   const [candidates, setCandidates] = useState<SchemeCandidate[] | null>(null)
   const [chosen, setChosen] = useState<ProviderScheme | null>(null)
   const [query, setQuery] = useState('')
@@ -135,10 +142,28 @@ export function SchemePicker({
               ) : !tree ? (
                 <Loader2 size={12} className="animate-spin text-gray-400" />
               ) : (
-                <SchemeTreeList tree={tree} query={query} renderScheme={s => row(s)} />
+                <SchemeTreeList
+                  tree={tree}
+                  query={query}
+                  renderScheme={s => row(s)}
+                  selected={folder}
+                  onSelectGroup={canWrite ? setFolder : undefined}
+                />
               )}
             </div>
           </section>
+          {canWrite && tree && (
+            <SchemeFolderBar
+              name={name}
+              folder={tree.groups.find(g => g.id === folder)}
+              onFolder={setFolder}
+              onChanged={refresh}
+              onScheme={() => {
+                onCreated?.()
+                onClose()
+              }}
+            />
+          )}
           <p className="text-[11px] text-gray-500">{t('schemes.pickHint')}</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onClose} className="px-2 py-1 text-gray-300 hover:text-white">
