@@ -1642,7 +1642,10 @@ voltage and voltage exponents, shunts a zero-sequence B, transformer windings a 
 ### PSCAD parameters {#source-parameters}
 
 An item (or the diagram) that was imported with its original data shows it in Properties, in the collapsed group
-**PSCAD parameters**: every parameter as the source file wrote it, with its unit. It is read-only, is kept when the item
+**PSCAD parameters**: every parameter as the source file wrote it, with its value and its unit in two fields (a value
+that is no plain number, such as an expression, stays whole in the value field). The values, units and script texts can
+be edited, and undo covers it. They are the imported record only: they change nothing in the drawing, and the item's
+own fields (rating, voltage, impedance, ...) are edited in their own groups, not here. The group is kept when the item
 is copied and saved, and stays with the piece keeping the id when a line is split.
 
 ### Bindings {#properties-bindings}

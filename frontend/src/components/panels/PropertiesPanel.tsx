@@ -925,7 +925,10 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               }}
             />
           </label>
-          <SourceParamsSection params={diagram.sourceParams} />
+          <SourceParamsSection
+            params={diagram.sourceParams}
+            onChange={sourceParams => updateDiagram(d => ({ ...d, sourceParams }))}
+          />
           <SnapToGridSection />
           <TracingImageSection />
           <DiagramFileSection />
@@ -1120,7 +1123,12 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               }))
             }
           />
-          <SourceParamsSection params={connector.sourceParams} />
+          <SourceParamsSection
+            params={connector.sourceParams}
+            onChange={sourceParams =>
+              updateDiagram(d => ({ ...d, connectors: d.connectors.map(c => (c.id === connector.id ? { ...c, sourceParams } : c)) }))
+            }
+          />
           <ConnectionsSection connector={connector} />
           <LayerSelect layers={diagram.layers} value={connector.layer} onChange={layer => moveItemToLayer(connector.id, 'connector', layer)} />
           <BindingsSection
@@ -1274,7 +1282,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
                 ))}
             </select>
           </label>
-          <SourceParamsSection params={label.sourceParams} />
+          <SourceParamsSection params={label.sourceParams} onChange={sourceParams => patchLabel({ sourceParams })} />
           <LayerSelect layers={diagram.layers} value={label.layer} onChange={layer => moveItemToLayer(label.id, 'label', layer)} />
           <BindingsSection
             provider={bindingProvider}
@@ -3366,7 +3374,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               : patch({ electrical: withElectricalValue(el.electrical, field as ElectricalField, value) })
           }
         />
-        <SourceParamsSection params={el.sourceParams} />
+        <SourceParamsSection params={el.sourceParams} onChange={sourceParams => patch({ sourceParams })} />
         <ConnectionsSection element={el} />
         <LayerSelect layers={diagram.layers} value={el.layer} onChange={layer => moveItemToLayer(el.id, 'element', layer)} />
         <p className="text-[10px] text-gray-500">{t('common.idLabel', { id: el.id })}</p>

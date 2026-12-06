@@ -1102,6 +1102,7 @@ export const dictionary = {
   'electrical.tapRatio': 'Tap ratio',
   'sourceParams.pscad': 'PSCAD parameters',
   'sourceParams.title': 'Source parameters',
+  'sourceParams.unit': 'Unit',
   'diagram.frequency': 'Frequency, Hz',
   'electrical.slope': 'Slope, kV/Mvar',
   'properties.cimClass': 'CIM class',

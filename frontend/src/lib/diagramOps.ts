@@ -14,6 +14,7 @@ import type {
   EditorConfig,
   VoltageColor,
   Label,
+  SourceParams,
   DigitalDevice,
   BarInstrument,
   BarInstrumentConfig,
@@ -3442,6 +3443,41 @@ export function moveLabel(diagram: Diagram, id: number, dx: number, dy: number):
   return {
     ...diagram,
     labels: diagram.labels.map(l => (l.id === id ? { ...l, x: l.x + dx, y: l.y + dy } : l)),
+  }
+}
+
+/** Returns params with the value and/or unit of one imported parameter replaced; an emptied unit is dropped. */
+export function updateSourceParam(
+  params: SourceParams,
+  setIndex: number,
+  paramIndex: number,
+  patch: { value?: string; unit?: string },
+): SourceParams {
+  return {
+    ...params,
+    sets: params.sets.map((set, i) =>
+      i !== setIndex
+        ? set
+        : {
+            ...set,
+            params: set.params?.map((p, pi) => {
+              if (pi !== paramIndex) return p
+              const { unit: _unit, ...rest } = { ...p, ...patch }
+              const unit = patch.unit ?? p.unit
+              return unit ? { ...rest, unit } : rest
+            }),
+          },
+    ),
+  }
+}
+
+/** Returns params with the text of one imported text block replaced. */
+export function updateSourceText(params: SourceParams, setIndex: number, textIndex: number, text: string): SourceParams {
+  return {
+    ...params,
+    sets: params.sets.map((set, i) =>
+      i !== setIndex ? set : { ...set, texts: set.texts?.map((x, xi) => (xi === textIndex ? { ...x, text } : x)) },
+    ),
   }
 }
 

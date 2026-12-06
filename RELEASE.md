@@ -1,104 +1,313 @@
 # Release notes
 
-2026-11-26: Bar instrument DMS agent prompt: in rdss-dms the setpoints in force are the thresholds of the instrument's own measured point (read as the live value chart of a digital device 2 does, threshold types 1–4 mapped to HW, LW, HA, LA; a type the point lacks keeps the editor's setpoint), kept current on an open diagram, with no separate setpoint bindings; the prompt no longer mentions the other SCADA system. The zone is still computed from the value with the deadband; the quality limit bits keep driving the limit alert. Tests and first-reply sections updated.
+* 2026-11-26: Bar instrument DMS agent prompt: in rdss-dms the setpoints in force are the thresholds of the instrument's
+own measured point (read as the live value chart of a digital device 2 does, threshold types 1–4 mapped to HW, LW, HA,
+LA; a type the point lacks keeps the editor's setpoint), kept current on an open diagram, with no separate setpoint
+bindings; the prompt no longer mentions the other SCADA system. The zone is still computed from the value with the
+deadband; the quality limit bits keep driving the limit alert. Tests and first-reply sections updated.
 
-2026-11-26: Canvas: **Duplicate** in the right-click menu (after Copy, when something is selected) and the hot key Ctrl/Cmd+D: Copy followed by Paste in one step. The selection replaces the clipboard, the copy is placed two grid steps down and to the right as with Ctrl/Cmd+V and becomes the selection, and a further Ctrl/Cmd+V continues the staircase; one undo step. User guides updated.
+* 2026-11-26: Canvas: **Duplicate** in the right-click menu (after Copy, when something is selected) and the hot key
+Ctrl/Cmd+D: Copy followed by Paste in one step. The selection replaces the clipboard, the copy is placed two grid steps
+down and to the right as with Ctrl/Cmd+V and becomes the selection, and a further Ctrl/Cmd+V continues the staircase;
+one undo step. User guides updated.
 
-2026-11-26: Bar instrument agent prompts: the SCADA viewer prompt is now `docs/AGENT_PROMPT_BAR_INSTRUMENT_SCADA_DMS.md` (rdss-dms), and a new `docs/AGENT_PROMPT_BAR_INSTRUMENT_SCADA_RSDU.md` covers CtrlRoom (ctrlroom_backend + ctrlroom_frontend): what the editor writes to RSDU, how CtrlRoom links points today (setpoint regimes resolved by `DEFINE_ALIAS`, value vs setpoint and quality on the `c` message, routing by the element's own data-type), the update module, database prerequisites and tests. The shared SVG contract is identical in all three prompts; the DMS prompt now names the final setpoint binding kinds.
+* 2026-11-26: Bar instrument agent prompts: the SCADA viewer prompt is now `docs/AGENT_PROMPT_BAR_INSTRUMENT_SCADA_DMS.md`
+(rdss-dms), and a new `docs/AGENT_PROMPT_BAR_INSTRUMENT_SCADA_RSDU.md` covers CtrlRoom (ctrlroom_backend +
+ctrlroom_frontend): what the editor writes to RSDU, how CtrlRoom links points today (setpoint regimes resolved by
+`DEFINE_ALIAS`, value vs setpoint and quality on the `c` message, routing by the element's own data-type), the update
+module, database prerequisites and tests. The shared SVG contract is identical in all three prompts; the DMS prompt now
+names the final setpoint binding kinds.
 
-2026-11-26: Bar instrument: the value text's font size can be changed per instrument (Properties → Look → **Value font size**, stored as `valueSize` in the `.xsld`, XSLD_FORMAT §4.7.1); the new optional config key `bar_instrument.value_size` (default 12, must be positive) is copied into an instrument when it is placed, an instrument without one uses it. Rendered as the `bar-value` text's `font-size`, read back by SVG import; a negative size is a validation warning. The shared SVG contract changes: the value text's font size is no longer fixed at 12px and the SCADA viewer must keep it as rendered (both bar instrument agent prompts updated). User guides, README and example config updated.
+* 2026-11-26: Bar instrument: the value text's font size can be changed per instrument (Properties → Look → **Value font
+size**, stored as `valueSize` in the `.xsld`, XSLD_FORMAT §4.7.1); the new optional config key
+`bar_instrument.value_size` (default 12, must be positive) is copied into an instrument when it is placed, an instrument
+without one uses it. Rendered as the `bar-value` text's `font-size`, read back by SVG import; a negative size is a
+validation warning. The shared SVG contract changes: the value text's font size is no longer fixed at 12px and the SCADA
+viewer must keep it as rendered (both bar instrument agent prompts updated). User guides, README and example config
+updated.
 
-2026-11-26: Bar instrument (type 320008, Indicators group): a bar showing one measurement against its range and setpoints. Model (slddoc `BarInstrument`, `<barInstruments>` in the `.xsld`, XSLD_FORMAT §4.7.1): position, orientation h/v, length, thickness, name, unit, min, max, optional origin and LA/LW/HW/HA setpoints, deadband, preview value, show value/scale/zones, colour overrides, precision, features, component type and bindings; `ValidateBarInstrument(s)` (min < max, setpoints and origin in range, LA ≤ LW ≤ HW ≤ HA, deadband ≥ 0, sizes > 0), whose warnings come with the diagram on open. Rendering follows the SVG contract shared with the SCADA viewer (`data-type="320008"` root with the data-* values, `bar-axis`, `bar-track`, `bar-zones`, `bar-limits`, `bar-origin`, `bar-fill`, `bar-over-max/min`, `bar-scale`, `bar-value`); SVG import reads it back, keeping only colours that differ from the configured ones. Recovery drafts are normalized when read, so restoring a draft written before bar instruments existed no longer breaks the Properties panel. New config key `bar_instrument` (length, thickness, show_value/scale/zones, colours), checked at startup and returned by `/api/config`. Canvas: a click places the defaults (0…100, value 50), press-and-drag sets length and orientation; a square handle at the max end of a selected instrument drags its length along the axis (grid-snapped, at least two grid steps, min end fixed, live redraw, one undo step via a new gesture mode of the undo history); R toggles orientation, mirror doesn't apply; select, move, copy/paste, groups, layers, delete, Find and name labels work as for other items. Properties: range, setpoints each with its own binding row, deadband, current value (under its own heading, the field without a repeated label) with a live slider (min − 5 % to max + 5 %), look with colour overrides and reset, name, unit, decimal places, layer and bindings (Parameters binds the value); an invalid entry is refused with a translated reason under the field. Bindings: new setpoint kinds `setpointLA/LW/HW/HA` (bar instruments only), mapped to the RSDU regimes `VS_REGIM.DEFINE_ALIAS` `SETPOINT_LA/LW/HW/HA` and offered only when those rows exist; the RSDU export writes bar instruments like other bound items and, without a component type, skips them with a warning. User guides, README and SCADA_BINDING updated.
+* 2026-11-26: Bar instrument (type 320008, Indicators group): a bar showing one measurement against its range and
+setpoints. Model (slddoc `BarInstrument`, `<barInstruments>` in the `.xsld`, XSLD_FORMAT §4.7.1): position, orientation
+h/v, length, thickness, name, unit, min, max, optional origin and LA/LW/HW/HA setpoints, deadband, preview value, show
+value/scale/zones, colour overrides, precision, features, component type and bindings; `ValidateBarInstrument(s)` (min <
+max, setpoints and origin in range, LA ≤ LW ≤ HW ≤ HA, deadband ≥ 0, sizes > 0), whose warnings come with the diagram on
+open. Rendering follows the SVG contract shared with the SCADA viewer (`data-type="320008"` root with the data-* values,
+`bar-axis`, `bar-track`, `bar-zones`, `bar-limits`, `bar-origin`, `bar-fill`, `bar-over-max/min`, `bar-scale`,
+`bar-value`); SVG import reads it back, keeping only colours that differ from the configured ones. Recovery drafts are
+normalized when read, so restoring a draft written before bar instruments existed no longer breaks the Properties panel.
+New config key `bar_instrument` (length, thickness, show_value/scale/zones, colours), checked at startup and returned by
+`/api/config`. Canvas: a click places the defaults (0…100, value 50), press-and-drag sets length and orientation; a
+square handle at the max end of a selected instrument drags its length along the axis (grid-snapped, at least two grid
+steps, min end fixed, live redraw, one undo step via a new gesture mode of the undo history); R toggles orientation,
+mirror doesn't apply; select, move, copy/paste, groups, layers, delete, Find and name labels work as for other items.
+Properties: range, setpoints each with its own binding row, deadband, current value (under its own heading, the field
+without a repeated label) with a live slider (min − 5 % to max + 5 %), look with colour overrides and reset, name, unit,
+decimal places, layer and bindings (Parameters binds the value); an invalid entry is refused with a translated reason
+under the field. Bindings: new setpoint kinds `setpointLA/LW/HW/HA` (bar instruments only), mapped to the RSDU regimes
+`VS_REGIM.DEFINE_ALIAS` `SETPOINT_LA/LW/HW/HA` and offered only when those rows exist; the RSDU export writes bar
+instruments like other bound items and, without a component type, skips them with a warning. User guides, README and
+SCADA_BINDING updated.
 
-2026-11-26: Device (meter, shape 130): the text inside is editable as its Label text in Properties (`{text:Wh}`, `Wh` when empty), and the symbol has one terminal at the end of a 5 px lead whose side is a separate **Terminal position** property (top by default, right, bottom, left, as seen on the diagram, stored in `Element.terminal`); Orientation turns only the square, and the text stays upright. slddoc: `{terminalSide:top|right|bottom|left}` template placeholder, `UprightTerminal`/`TerminalAngle`, `repair.SymbolTerminals` places the terminal ignoring Orient and Mirror; the frontend's `symbolTerminals` does the same, so wires follow a side change. Mirror is not offered for a meter. Existing meters keep rendering and gain a connectable top terminal. User guides and XSLD_FORMAT updated.
+* 2026-11-26: Device (meter, shape 130): the text inside is editable as its Label text in Properties (`{text:Wh}`, `Wh`
+when empty), and the symbol has one terminal at the end of a 5 px lead whose side is a separate **Terminal position**
+property (top by default, right, bottom, left, as seen on the diagram, stored in `Element.terminal`); Orientation turns
+only the square, and the text stays upright. slddoc: `{terminalSide:top|right|bottom|left}` template placeholder,
+`UprightTerminal`/`TerminalAngle`, `repair.SymbolTerminals` places the terminal ignoring Orient and Mirror; the
+frontend's `symbolTerminals` does the same, so wires follow a side change. Mirror is not offered for a meter. Existing
+meters keep rendering and gain a connectable top terminal. User guides and XSLD_FORMAT updated.
 
-2026-11-26: Objects panel: the `SYS_TREE21` tree may be limited to chosen branches with the new optional key `bindings.rsdu.sections`, a list of paths of node ids from a top node down. Paths with a common beginning merge into one tree in the usual order; a path's last node is shown with its whole subtree (a shorter prefix path wins), a node on the way only with its children on a listed path. Startup rejects an empty path, a non-positive id, an id repeated in a path and a path listed twice. A path that does not match the database (a missing id, a top node expected, or not a child of the node before) is shown up to the break without its subtree, and a warning is logged once per process; no valid path gives an empty tree. Absent or empty: the tree from node 1, unchanged. Catalogs, lists, search and every ref-based route are not limited; the API and frontend are unchanged. A local, git-ignored `backend/config/sections.yaml` lists every node of the database as a path to copy from. Example config, README, SCADA_BINDING and user guides updated.
+* 2026-11-26: Objects panel: the `SYS_TREE21` tree may be limited to chosen branches with the new optional key
+`bindings.rsdu.sections`, a list of paths of node ids from a top node down. Paths with a common beginning merge into one
+tree in the usual order; a path's last node is shown with its whole subtree (a shorter prefix path wins), a node on the
+way only with its children on a listed path. Startup rejects an empty path, a non-positive id, an id repeated in a path
+and a path listed twice. A path that does not match the database (a missing id, a top node expected, or not a child of
+the node before) is shown up to the break without its subtree, and a warning is logged once per process; no valid path
+gives an empty tree. Absent or empty: the tree from node 1, unchanged. Catalogs, lists, search and every ref-based route
+are not limited; the API and frontend are unchanged. A local, git-ignored `backend/config/sections.yaml` lists every
+node of the database as a path to copy from. Example config, README, SCADA_BINDING and user guides updated.
 
-2026-11-26: RSDU provider refactor: every SQL statement of `internal/rsdu` now lives in `internal/rsdu/query.go`, each with a comment on what it returns or changes, its parameters and its `fmt` fills. This covers the fixed queries, the templates for the dynamically joined browse/search/lookup queries, the export's IN-list statements and the dialect's Oracle/PostgreSQL SQL. The generated SQL is unchanged.
+* 2026-11-26: RSDU provider refactor: every SQL statement of `internal/rsdu` now lives in `internal/rsdu/query.go`, each
+with a comment on what it returns or changes, its parameters and its `fmt` fills. This covers the fixed queries, the
+templates for the dynamically joined browse/search/lookup queries, the export's IN-list statements and the dialect's
+Oracle/PostgreSQL SQL. The generated SQL is unchanged.
 
-2026-11-25: Bindings overview tree: units not applied yet are shown in italics only, without the "(proposed)" note. User guides updated.
+* 2026-11-25: Bindings overview tree: units not applied yet are shown in italics only, without the "(proposed)" note. User
+guides updated.
 
-2026-11-25: Objects panel search: each match shows its real type, as the tree and list do (a catalog node's type name, a list object's type alias), instead of the hit kind "catalog"/"object", which remains only for untyped matches. The RSDU search joins the types tables (LEFT JOIN, only when the table has ID_TYPE); `binding.Hit` gains `typeName`. Dragging a list match carries its type. User guides updated.
+* 2026-11-25: Objects panel search: each match shows its real type, as the tree and list do (a catalog node's type name, a
+list object's type alias), instead of the hit kind "catalog"/"object", which remains only for untyped matches. The RSDU
+search joins the types tables (LEFT JOIN, only when the table has ID_TYPE); `binding.Hit` gains `typeName`. Dragging a
+list match carries its type. User guides updated.
 
-2026-11-25: Bindings overview tree: a voltage level's row also shows its voltage class name (e.g. "=E1 Voltage level, 110 kV"). User guides updated.
+* 2026-11-25: Bindings overview tree: a voltage level's row also shows its voltage class name (e.g. "=E1 Voltage level,
+110 kV"). User guides updated.
 
-2026-11-25: Bindings overview tree: the hierarchy is now worked out from the topology, as Enumerate elements does (POST /api/designations, only-missing mode), so diagrams named by hand get a tree too; units not applied yet are shown in italics as proposed. slddoc's designation plan gains `levels` (elements in no unit, such as busbars without a letter code, and their voltage level), so they sit under their voltage level. One request at a time, repeated once after an edit made meanwhile; table view sends none. User guides updated.
+* 2026-11-25: Bindings overview tree: the hierarchy is now worked out from the topology, as Enumerate elements does (POST
+/api/designations, only-missing mode), so diagrams named by hand get a tree too; units not applied yet are shown in
+italics as proposed. slddoc's designation plan gains `levels` (elements in no unit, such as busbars without a letter
+code, and their voltage level), so they sit under their voltage level. One request at a time, repeated once after an
+edit made meanwhile; table view sends none. User guides updated.
 
-2026-11-25: Bindings overview: always available on the left rail, also with bindings off (then only id, name and type, without the binding columns and the gap/remove controls). A Table / Tree switch: the tree groups the items by the reference-designation hierarchy (voltage level, then unit; items in no unit under "Not designated"), with expand/collapse per group and for all; clicking a group selects every item in it, Ctrl/Cmd-click adds them. Filter, sorting and "Unbound only" work within groups; the view is remembered per browser. User guides updated.
+* 2026-11-25: Bindings overview: always available on the left rail, also with bindings off (then only id, name and type,
+without the binding columns and the gap/remove controls). A Table / Tree switch: the tree groups the items by the
+reference-designation hierarchy (voltage level, then unit; items in no unit under "Not designated"), with
+expand/collapse per group and for all; clicking a group selects every item in it, Ctrl/Cmd-click adds them. Filter,
+sorting and "Unbound only" work within groups; the view is remembered per browser. User guides updated.
 
-2026-11-24: Link to object (28): an "Add name label" button beside its Name in Properties, as for devices: a label with its name, For the link, placed beside its route. A label's For may now name a link to object (the For dropdown lists them): deleting the link deletes its labels, copy/paste keeps the link, and selecting either one marks the other with a dashed box. User guides updated.
+* 2026-11-24: Link to object (28): an "Add name label" button beside its Name in Properties, as for devices: a label with
+its name, For the link, placed beside its route. A label's For may now name a link to object (the For dropdown lists
+them): deleting the link deletes its labels, copy/paste keeps the link, and selecting either one marks the other with a
+dashed box. User guides updated.
 
-2026-11-24: New symbol Two-terminal box (330004, Other equipment): a generic box between two terminals. Its Terminal position in Properties is Top and bottom (default) or Left and right (`terminal="left"`); the box never turns (no Orientation), and the wires on the terminals follow them. Its Label text is empty by default. slddoc gains a `{terminalAxis:vertical|horizontal}` symbol-template placeholder and `SideTerminals` (the library terminals taken with x and y swapped, in `repair.SymbolTerminals` and `diagramOps.symbolTerminals`). It stands for no CIM equipment (slddoc `ClassTwoTerminalBox`, a pass-through in the CIM export) and expects no binding. Reading a saved `.svg` takes it back with its terminal position and label. rdss-dms-nca gets the element type row (schema, migration and patch). User guides and `XSLD_FORMAT.md` updated.
+* 2026-11-24: New symbol Two-terminal box (330004, Other equipment): a generic box between two terminals. Its Terminal
+position in Properties is Top and bottom (default) or Left and right (`terminal="left"`); the box never turns (no
+Orientation), and the wires on the terminals follow them. Its Label text is empty by default. slddoc gains a
+`{terminalAxis:vertical|horizontal}` symbol-template placeholder and `SideTerminals` (the library terminals taken with x
+and y swapped, in `repair.SymbolTerminals` and `diagramOps.symbolTerminals`). It stands for no CIM equipment (slddoc
+`ClassTwoTerminalBox`, a pass-through in the CIM export) and expects no binding. Reading a saved `.svg` takes it back
+with its terminal position and label. rdss-dms-nca gets the element type row (schema, migration and patch). User guides
+and `XSLD_FORMAT.md` updated.
 
-2026-11-23: Selecting a single text label marks the element named in its "For" property with a thin dashed box, and selecting a single element marks every text label linked to it the same way (hidden layers and drags excepted). User guides updated.
+* 2026-11-23: Selecting a single text label marks the element named in its "For" property with a thin dashed box, and
+selecting a single element marks every text label linked to it the same way (hidden layers and drags excepted). User
+guides updated.
 
-2026-11-23: Enumerate elements: clicking a row selects its element and centres the canvas on it, Ctrl/Cmd-click adds it to the selection, and selected rows are highlighted, as in the bindings overview (the checkbox only checks the row). User guides updated.
+* 2026-11-23: Enumerate elements: clicking a row selects its element and centres the canvas on it, Ctrl/Cmd-click adds it
+to the selection, and selected rows are highlighted, as in the bindings overview (the checkbox only checks the row).
+User guides updated.
 
-2026-11-23: Enumerate elements floats over the diagram instead of dimming it, and moves by dragging its title, so an element clicked in its table can be seen on the canvas. User guides updated.
+* 2026-11-23: Enumerate elements floats over the diagram instead of dimming it, and moves by dragging its title, so an
+element clicked in its table can be seen on the canvas. User guides updated.
 
-2026-11-23: Enumerate elements: with the short format the preview has a **Label** column (the old label's text → the short text it will show); the full name stays beside it. Elements whose unit reaches no busbar, in a diagram that has busbars, are warned of as "not connected to a busbar" (slddoc `DesignationRow.Isolated`): usually a wire end not joined to a terminal, which also makes the piece a voltage level of its own. User guides updated.
+* 2026-11-23: Enumerate elements: with the short format the preview has a **Label** column (the old label's text → the
+short text it will show); the full name stays beside it. Elements whose unit reaches no busbar, in a diagram that has
+busbars, are warned of as "not connected to a busbar" (slddoc `DesignationRow.Isolated`): usually a wire end not joined
+to a terminal, which also makes the piece a voltage level of its own. User guides updated.
 
-2026-11-23: Designation labels in the short format show the product part without its dash (`QA1`, was `-QA1`), and the short format numbers each letter code across the whole diagram instead of per unit (`=E1=H01-QB1`, `=E1=H02-QB2`), so a short label names one element: slddoc `DesignateOptions.UniqueNumbers`, set by `POST /api/designations`'s new `format`. Switching the format in the dialog re-runs the preview; an element whose kept number would repeat its letter code is renumbered, and the table warns of short labels that still repeat. User guides updated.
+* 2026-11-23: Designation labels in the short format show the product part without its dash (`QA1`, was `-QA1`), and the
+short format numbers each letter code across the whole diagram instead of per unit (`=E1=H01-QB1`, `=E1=H02-QB2`), so a
+short label names one element: slddoc `DesignateOptions.UniqueNumbers`, set by `POST /api/designations`'s new `format`.
+Switching the format in the dialog re-runs the preview; an element whose kept number would repeat its letter code is
+renumbered, and the table warns of short labels that still repeat. User guides updated.
 
-2026-11-23: Automatic enumeration with IEC 81346 reference designations (`=E1=T1-QA1`). **Enumerate elements…** (the diagram's Properties, and the canvas context menu) asks the server (`POST /api/designations`, slddoc `Designate`) for designations built from the topology: voltage levels from the switchgear joined without transformers or lines, units traced from each busbar connection (transformer, generator, bus section/coupler, measuring bay, incoming/outgoing feeder, other; a line feeder is a *guessed* incoming one on its network's highest voltage level, outgoing below), busbar systems of collinear sections, a transformer in its higher-voltage side's unit with a same-numbered, paired unit on the lower side; elements numbered per letter code within their unit along the energy flow, then in reading order. The dialog sets scope (diagram / selection), mode (only missing / renumber all) and label format (full / short, stored as the diagram's `designationFormat`), and previews old → new names with warnings: elements with SCADA bindings, a CIM mRID or exported bindings start unchecked; duplicates, labels that overlap and elements without a unit are listed; guessed feeders can be confirmed or flipped. Applying is one undo step: names, `functions`, element `function`, and labels on a new "Designations" layer above the others (`lib/designationLabels.ts` `designationLabelPlacement`: right of the element, else above, else sliding up to 5 steps, inside the diagram and clear of elements, wires, labels and digital devices; an existing label For the element is updated instead). Numbers are stable: existing units and numbers are kept, new ones take the next free number. Properties → Functional unit moves an element to another unit, edits a unit's kind, code and number (renaming its elements), confirms a guessed feeder and makes a new unit from the selection. New `designations` configuration section (voltage level letters by `max_kv`, `fallback_voltage_code`, every unit kind's `code` and `digits`; validated at startup, returned by `GET /api/config`); the shipped letters are a project convention (incoming `N`, outgoing `H`, generator `G`, transformer `T`, coupler `Z`, busbar `W`, measuring `Y`, other `X`). Copies, pastes and custom elements drop `function`. User guides (`#designations`, configuration) and README updated.
+* 2026-11-23: Automatic enumeration with IEC 81346 reference designations (`=E1=T1-QA1`). **Enumerate elements…** (the
+diagram's Properties, and the canvas context menu) asks the server (`POST /api/designations`, slddoc `Designate`) for
+designations built from the topology: voltage levels from the switchgear joined without transformers or lines, units
+traced from each busbar connection (transformer, generator, bus section/coupler, measuring bay, incoming/outgoing
+feeder, other; a line feeder is a *guessed* incoming one on its network's highest voltage level, outgoing below), busbar
+systems of collinear sections, a transformer in its higher-voltage side's unit with a same-numbered, paired unit on the
+lower side; elements numbered per letter code within their unit along the energy flow, then in reading order. The dialog
+sets scope (diagram / selection), mode (only missing / renumber all) and label format (full / short, stored as the
+diagram's `designationFormat`), and previews old → new names with warnings: elements with SCADA bindings, a CIM mRID or
+exported bindings start unchecked; duplicates, labels that overlap and elements without a unit are listed; guessed
+feeders can be confirmed or flipped. Applying is one undo step: names, `functions`, element `function`, and labels on a
+new "Designations" layer above the others (`lib/designationLabels.ts` `designationLabelPlacement`: right of the element,
+else above, else sliding up to 5 steps, inside the diagram and clear of elements, wires, labels and digital devices; an
+existing label For the element is updated instead). Numbers are stable: existing units and numbers are kept, new ones
+take the next free number. Properties → Functional unit moves an element to another unit, edits a unit's kind, code and
+number (renaming its elements), confirms a guessed feeder and makes a new unit from the selection. New `designations`
+configuration section (voltage level letters by `max_kv`, `fallback_voltage_code`, every unit kind's `code` and
+`digits`; validated at startup, returned by `GET /api/config`); the shipped letters are a project convention (incoming
+`N`, outgoing `H`, generator `G`, transformer `T`, coupler `Z`, busbar `W`, measuring `Y`, other `X`). Copies, pastes
+and custom elements drop `function`. User guides (`#designations`, configuration) and README updated.
 
-2026-11-23: New `letter_codes` configuration section: an equipment shape code → its IEC 81346-2 letter code for reference designations (breakers `QA`, disconnectors and load-break switches `QB`, ground switches and short-circuiters `QC`, transformers `TA`, CTs `BC`, VTs `BA`, surge arresters `FA`, fuses `FC`, reactors `RA`, capacitors `CA`, generators `GA`, motors `MA`, busbars `WC`). Checked at startup (`elements.Library.ValidateLetterCodes`: a shape in the loaded libraries, 1 to 3 capital letters other than I and O) and returned by `GET /api/config` as `letterCodes`; nothing uses it yet. User guides updated.
+* 2026-11-23: New `letter_codes` configuration section: an equipment shape code → its IEC 81346-2 letter code for
+reference designations (breakers `QA`, disconnectors and load-break switches `QB`, ground switches and short-circuiters
+`QC`, transformers `TA`, CTs `BC`, VTs `BA`, surge arresters `FA`, fuses `FC`, reactors `RA`, capacitors `CA`,
+generators `GA`, motors `MA`, busbars `WC`). Checked at startup (`elements.Library.ValidateLetterCodes`: a shape in the
+loaded libraries, 1 to 3 capital letters other than I and O) and returned by `GET /api/config` as `letterCodes`; nothing
+uses it yet. User guides updated.
 
-2026-11-21: The canvas takes its zoom/pan controls from `TransformWrapper`'s `onInit` instead of a `ref`, so React 18 no longer warns in development that "`ref` is not a prop" (react-zoom-pan-pinch 4.2 reads `props.ref`, React 19 style). No change in behavior.
+* 2026-11-21: The canvas takes its zoom/pan controls from `TransformWrapper`'s `onInit` instead of a `ref`, so React 18 no
+longer warns in development that "`ref` is not a prop" (react-zoom-pan-pinch 4.2 reads `props.ref`, React 19 style). No
+change in behavior.
 
-2026-11-21: README's "Behind nginx": redirecting `http://` to `https://` — a redirect `server` block for separate ports, `error_page 497 =301 https://$host:$server_port$request_uri;` for HTTP and HTTPS on one port, testing with 302 first, and HSTS.
+* 2026-11-21: README's "Behind nginx": redirecting `http://` to `https://` — a redirect `server` block for separate ports,
+`error_page 497 =301 https://$host:$server_port$request_uri;` for HTTP and HTTPS on one port, testing with 302 first,
+and HSTS.
 
-2026-11-21: README's "Behind nginx": serve the editor over HTTPS — Safari runs Web Workers about ten times slower on a plain-HTTP page from any address other than localhost (not a secure context), so Find similar on tracing image took minutes instead of seconds; an nginx TLS example, a self-signed certificate recipe and how Macs trust it, `client_max_body_size 64m` for tracing image uploads, and the forwarded headers (`X-Forwarded-For` trusted only from loopback).
+* 2026-11-21: README's "Behind nginx": serve the editor over HTTPS — Safari runs Web Workers about ten times slower on a
+plain-HTTP page from any address other than localhost (not a secure context), so Find similar on tracing image took
+minutes instead of seconds; an nginx TLS example, a self-signed certificate recipe and how Macs trust it,
+`client_max_body_size 64m` for tracing image uploads, and the forwarded headers (`X-Forwarded-For` trusted only from
+loopback).
 
-2026-11-21: Tracing images may be SVG again (`<diagram>.tracing.svg`, recognized by its `<svg` root, served with a sandboxing Content-Security-Policy and `nosniff`). To keep that name free, a diagram name ending in `.tracing` (any case) is refused on create, save, Save As and rename (`ErrInvalidName`, 400); the files of such a diagram saved earlier are never taken for a tracing image. User guides updated.
+* 2026-11-21: Tracing images may be SVG again (`<diagram>.tracing.svg`, recognized by its `<svg` root, served with a
+sandboxing Content-Security-Policy and `nosniff`). To keep that name free, a diagram name ending in `.tracing` (any
+case) is refused on create, save, Save As and rename (`ErrInvalidName`, 400); the files of such a diagram saved earlier
+are never taken for a tracing image. User guides updated.
 
-2026-11-21: The tracing image is stored on the server, so a diagram can be traced from any place: loading one uploads it next to the diagram as `<diagram>.tracing.<ext>` (`PUT/GET /api/diagrams/tracing-image?name=`, PNG/JPEG/GIF/WebP/BMP, up to 64 MB), and the `.xsld` records it in a new `<tracingImage file x y width height opacity hidden>` (slddoc `Diagram.TracingImage`; never rendered or exported). Placing, opacity, show/hide and Remove are now undoable diagram edits saved with the diagram. The store keeps the file in step: a save names the stored file or drops a reference to a missing one, and deletes the file when the diagram has none; Save As (`from=` on `/diagrams/save`) copies it, rename/move moves it (rewriting the `.xsld` with its modification time kept), delete deletes it. Refetching a linked scheme keeps it. A tracing image the browser kept (IndexedDB) is uploaded when its diagram opens and forgotten once the diagram is opened with it saved. User guides and `XSLD_FORMAT.md` updated.
+* 2026-11-21: The tracing image is stored on the server, so a diagram can be traced from any place: loading one uploads it
+next to the diagram as `<diagram>.tracing.<ext>` (`PUT/GET /api/diagrams/tracing-image?name=`, PNG/JPEG/GIF/WebP/BMP, up
+to 64 MB), and the `.xsld` records it in a new `<tracingImage file x y width height opacity hidden>` (slddoc
+`Diagram.TracingImage`; never rendered or exported). Placing, opacity, show/hide and Remove are now undoable diagram
+edits saved with the diagram. The store keeps the file in step: a save names the stored file or drops a reference to a
+missing one, and deletes the file when the diagram has none; Save As (`from=` on `/diagrams/save`) copies it,
+rename/move moves it (rewriting the `.xsld` with its modification time kept), delete deletes it. Refetching a linked
+scheme keeps it. A tracing image the browser kept (IndexedDB) is uploaded when its diagram opens and forgotten once the
+diagram is opened with it saved. User guides and `XSLD_FORMAT.md` updated.
 
-2026-11-21: Static var compensator (330003): **Terminal orientation** in Properties, Top (default) or Bottom (`terminal` on the element). Bottom draws the box above the terminal with its text upright; the terminal (the anchor) stays put, so its wire stays connected. slddoc gains a `{terminal:top|bottom}` symbol-template placeholder, and reading a saved `.svg` takes the side back from where the box is drawn. User guides and `XSLD_FORMAT.md` updated.
+* 2026-11-21: Static var compensator (330003): **Terminal orientation** in Properties, Top (default) or Bottom (`terminal`
+on the element). Bottom draws the box above the terminal with its text upright; the terminal (the anchor) stays put, so
+its wire stays connected. slddoc gains a `{terminal:top|bottom}` symbol-template placeholder, and reading a saved `.svg`
+takes the side back from where the box is drawn. User guides and `XSLD_FORMAT.md` updated.
 
-2026-11-21: Rectangle (3): its border takes a **Line style** in Properties (`lineStyle`), as a Container's outline: Solid (default), Dotted (`3,2`) or Dashed (`6,5`) (slddoc `writeRect`). Reading an `.svg` takes the border dash back, xsde2svg's own Rectangle dashes included (`6,8` as Dotted, `9 2 2 2` as Dashed). User guides and `XSLD_FORMAT.md` updated.
+* 2026-11-21: Rectangle (3): its border takes a **Line style** in Properties (`lineStyle`), as a Container's outline:
+Solid (default), Dotted (`3,2`) or Dashed (`6,5`) (slddoc `writeRect`). Reading an `.svg` takes the border dash back,
+xsde2svg's own Rectangle dashes included (`6,8` as Dotted, `9 2 2 2` as Dashed). User guides and `XSLD_FORMAT.md`
+updated.
 
-2026-11-21: Static var compensator (330003): the text inside its box is editable as **Label text** in Properties (`propertyText`), `SVC` when empty. slddoc gains a general `{text:default}` symbol-template placeholder (the element's `propertyText`, escaped, else `default`), and reading a saved `.svg` takes a custom SVC label back into `propertyText`. Properties shows the field for any symbol whose template has the placeholder; the palette icon shows the default. User guides and `XSLD_FORMAT.md` updated.
+* 2026-11-21: Static var compensator (330003): the text inside its box is editable as **Label text** in Properties
+(`propertyText`), `SVC` when empty. slddoc gains a general `{text:default}` symbol-template placeholder (the element's
+`propertyText`, escaped, else `default`), and reading a saved `.svg` takes a custom SVC label back into `propertyText`.
+Properties shows the field for any symbol whose template has the placeholder; the palette icon shows the default. User
+guides and `XSLD_FORMAT.md` updated.
 
-2026-11-20: Ground switch (54): the blade is centered between the two bars in every state, with equal gaps to both (closed -2..-12, open at -7, intermediate centered on -7); before, it sat 1 higher and, closed, reached 2 closer to the top bar. Its ground mark is drawn as the Surge arrester's (168): three lines 16, 10 and 4 wide, 3 apart (was 16, 12 and 8). xsde2svg 1.4.30 draws both the same way, so imported and saved SVGs match.
+* 2026-11-20: Ground switch (54): the blade is centered between the two bars in every state, with equal gaps to both
+(closed -2..-12, open at -7, intermediate centered on -7); before, it sat 1 higher and, closed, reached 2 closer to the
+top bar. Its ground mark is drawn as the Surge arrester's (168): three lines 16, 10 and 4 wide, 3 apart (was 16, 12 and
+8). xsde2svg 1.4.30 draws both the same way, so imported and saved SVGs match.
 
-2026-11-20: A wire drawn, or whose path changes (end or bend dragged, wire moved, merged), over a device terminal is split there and connected to it, and one drawn through a two-terminal device is cut out between its terminals, the same as a device dropped onto a wire (`diagramOps` `joinTerminalsOnChangedWires`, run on every edit in `updateDiagram`; `joinPortNodes` takes the wires it may join). Before, a buswork drawn from a disconnector to a breaker past a ground switch's terminal left that switch unconnected. Wires not touched by an edit are never connected to terminals already on them; busbars are left as before. User guides updated.
+* 2026-11-20: A wire drawn, or whose path changes (end or bend dragged, wire moved, merged), over a device terminal is
+split there and connected to it, and one drawn through a two-terminal device is cut out between its terminals, the same
+as a device dropped onto a wire (`diagramOps` `joinTerminalsOnChangedWires`, run on every edit in `updateDiagram`;
+`joinPortNodes` takes the wires it may join). Before, a buswork drawn from a disconnector to a breaker past a ground
+switch's terminal left that switch unconnected. Wires not touched by an edit are never connected to terminals already on
+them; busbars are left as before. User guides updated.
 
-2026-11-20: Palette icons fill in every placeholder of the symbol library: the Junction point (7) icon, empty before (its `{junctionRadius}`/`{junctionFill}` were left raw), is a solid dot; the Fault passage indicator shows "FPI" in its color instead of the raw `{fpiText}`; withdrawable devices' `{positionOffset}` and the attribute placeholders no longer stay in the icon markup.
+* 2026-11-20: Palette icons fill in every placeholder of the symbol library: the Junction point (7) icon, empty before
+(its `{junctionRadius}`/`{junctionFill}` were left raw), is a solid dot; the Fault passage indicator shows "FPI" in its
+color instead of the raw `{fpiText}`; withdrawable devices' `{positionOffset}` and the attribute placeholders no longer
+stay in the icon markup.
 
-2026-11-20: **Find similar on tracing image** (element context menu): with one device placed over a symbol of the tracing image, the editor finds the other copies of that symbol in the picture and, after a review (green boxes with the device as it would be placed, **Similarity** slider, click to reject), places the same device on each in one undoable edit, turned and mirrored as drawn there, skipping every match where a device of any type already stands (its box overlaps the would-be device's by more than a quarter; busbars and drawn shapes don't count). The picture is read as ink and paper and matched by chamfer distance in all rotation/mirror variants, in a Web Worker (`lib/symbolSearch.ts`, `symbolSearch.worker.ts`, `symbolSearchClient.ts`, `SymbolSearchBar`, `diagramOps.placeFoundElements`). Same scale as the sample only, one device type per search, wires by hand. User guides updated.
+* 2026-11-20: **Find similar on tracing image** (element context menu): with one device placed over a symbol of the
+tracing image, the editor finds the other copies of that symbol in the picture and, after a review (green boxes with the
+device as it would be placed, **Similarity** slider, click to reject), places the same device on each in one undoable
+edit, turned and mirrored as drawn there, skipping every match where a device of any type already stands (its box
+overlaps the would-be device's by more than a quarter; busbars and drawn shapes don't count). The picture is read as ink
+and paper and matched by chamfer distance in all rotation/mirror variants, in a Web Worker (`lib/symbolSearch.ts`,
+`symbolSearch.worker.ts`, `symbolSearchClient.ts`, `SymbolSearchBar`, `diagramOps.placeFoundElements`). Same scale as
+the sample only, one device type per search, wires by hand. User guides updated.
 
-2026-11-20: Frontend build: the app's pure logic (`src/lib`) goes to its own `lib-[hash].js` chunk beside `vendor`, so no chunk is over Vite's 500 kB warning any more (the app chunk had grown to 503 kB).
+* 2026-11-20: Frontend build: the app's pure logic (`src/lib`) goes to its own `lib-[hash].js` chunk beside `vendor`, so
+no chunk is over Vite's 500 kB warning any more (the app chunk had grown to 503 kB).
 
-2026-11-20: **Add name label** places the label where it stays inside the diagram: to the element's right as before, else to its left (right-aligned), else above its left edge (`diagramOps` `nameLabelPlacement`). Before, an element near the right edge got its label outside the diagram, where it couldn't be seen. User guides updated.
+* 2026-11-20: **Add name label** places the label where it stays inside the diagram: to the element's right as before,
+else to its left (right-aligned), else above its left edge (`diagramOps` `nameLabelPlacement`). Before, an element near
+the right edge got its label outside the diagram, where it couldn't be seen. User guides updated.
 
-2026-11-20: **Tracing image** (diagram Properties): a picture shown under the diagram on the canvas to draw it over, with **Opacity**, **Show**, **X**/**Y**/**Width** (proportions kept), **Fit to diagram**, **Replace…** and **Remove**. It never takes clicks and is not part of the diagram (not saved, rendered, exported or undone); this browser keeps it per diagram in IndexedDB (`lib/tracingImage.ts`), following the diagram's rename, move and delete. User guides updated.
+* 2026-11-20: **Tracing image** (diagram Properties): a picture shown under the diagram on the canvas to draw it over,
+with **Opacity**, **Show**, **X**/**Y**/**Width** (proportions kept), **Fit to diagram**, **Replace…** and **Remove**.
+It never takes clicks and is not part of the diagram (not saved, rendered, exported or undone); this browser keeps it
+per diagram in IndexedDB (`lib/tracingImage.ts`), following the diagram's rename, move and delete. User guides updated.
 
-2026-11-20: **Connect different voltage classes?** has **Connect and set class**: it makes the connections and gives the class chosen in the dialog (one of those in conflict) to everything joined at those connection points, as **Fix voltage class** does (through every switch, up to the transformers' facing windings), in one undoable edit (`diagramOps` `setMismatchVoltageClass`). **Connect** is no longer the highlighted button. User guides updated.
+* 2026-11-20: **Connect different voltage classes?** has **Connect and set class**: it makes the connections and gives the
+class chosen in the dialog (one of those in conflict) to everything joined at those connection points, as **Fix voltage
+class** does (through every switch, up to the transformers' facing windings), in one undoable edit (`diagramOps`
+`setMismatchVoltageClass`). **Connect** is no longer the highlighted button. User guides updated.
 
-2026-11-20: **Merge buswork…** in the context menu of a selection of buswork wires merges them into one wire with the ID chosen in a dialog (`MergeBusworkDialog`, `diagramOps` `busworkChain`/`mergeBusworkChain`). The wires must join end to end in one line, of one voltage class, with nothing else on the joints; otherwise the item is disabled. The kept wire keeps its attributes and bindings, connects the chain's two outer ends and runs in its own direction; the others and the joint nodes are removed. The two-wire **Merge buswork** on a joint now uses the same merge. User guides updated.
+* 2026-11-20: **Merge buswork…** in the context menu of a selection of buswork wires merges them into one wire with the ID
+chosen in a dialog (`MergeBusworkDialog`, `diagramOps` `busworkChain`/`mergeBusworkChain`). The wires must join end to
+end in one line, of one voltage class, with nothing else on the joints; otherwise the item is disabled. The kept wire
+keeps its attributes and bindings, connects the chain's two outer ends and runs in its own direction; the others and the
+joint nodes are removed. The two-wire **Merge buswork** on a joint now uses the same merge. User guides updated.
 
-2026-11-20: Moving selected wires whose ends sit on terminals of devices that stay put now moves them: each such end is detached from the terminal and a buswork wire joins the terminal to the moved wires (`diagramOps` `detachWireEnds`). Before, those ends stayed on the terminals, so a buswork line running through a row of devices could not be moved. User guides updated. A moved wire end that lands exactly on another node joins it, and a wire left as an exact copy of another is removed, so wires moved off the same terminal in several drags no longer overlap unconnected (`joinMovedWireEnds`).
+* 2026-11-20: Moving selected wires whose ends sit on terminals of devices that stay put now moves them: each such end is
+detached from the terminal and a buswork wire joins the terminal to the moved wires (`diagramOps` `detachWireEnds`).
+Before, those ends stayed on the terminals, so a buswork line running through a row of devices could not be moved. User
+guides updated. A moved wire end that lands exactly on another node joins it, and a wire left as an exact copy of
+another is removed, so wires moved off the same terminal in several drags no longer overlap unconnected
+(`joinMovedWireEnds`).
 
-2026-11-19: A Button (113) has its own text size (**Text size** in Properties; unset = 23px, as before), kept on import from the drawn `font-size`; its text sits 2px below the box's center, as xsde2svg draws it. xsde2svg 1.4.29 draws a button's own font size (before, only with one set on its type too), so buttons of different text sizes import as drawn.
+* 2026-11-19: A Button (113) has its own text size (**Text size** in Properties; unset = 23px, as before), kept on import
+from the drawn `font-size`; its text sits 2px below the box's center, as xsde2svg draws it. xsde2svg 1.4.29 draws a
+button's own font size (before, only with one set on its type too), so buttons of different text sizes import as drawn.
 
-2026-11-19: Import: a Chassis (51) keeps its racking position (Service/Normal) and, racked out, the side it moves to (mirrored): before, every one came in at Normal and unmirrored. Read from `data-trolley` and xsde2svg 1.4.28's `data-mirror`, or, in an older xsde2svg's SVG, from the side its body is shifted to. `position_states` docs (README, example config) list shape 51.
+* 2026-11-19: Import: a Chassis (51) keeps its racking position (Service/Normal) and, racked out, the side it moves to
+(mirrored): before, every one came in at Normal and unmirrored. Read from `data-trolley` and xsde2svg 1.4.28's
+`data-mirror`, or, in an older xsde2svg's SVG, from the side its body is shifted to. `position_states` docs (README,
+example config) list shape 51.
 
-2026-11-19: Import reads a device's size step and mirroring from xsde2svg 1.4.28's `data-scale` and `data-mirror`: every scaled device keeps its size, also one with a single connection point (a Capacitor bank, 172, came in at size 0 before). Mirroring is taken for the shapes whose **Mirror** matches xsde2svg's (checked against its drawing), now also 32, 34, 43, 168 and 398. Sizes go up to 5 (the **Size** list too). The Capacitor bank symbol (172) is xsde2svg's: stem 11, bars at 27 and 31 (was 8, 23, 27). An `.svg` of an older xsde2svg is read as before. User guides updated.
+* 2026-11-19: Import reads a device's size step and mirroring from xsde2svg 1.4.28's `data-scale` and `data-mirror`: every
+scaled device keeps its size, also one with a single connection point (a Capacitor bank, 172, came in at size 0 before).
+Mirroring is taken for the shapes whose **Mirror** matches xsde2svg's (checked against its drawing), now also 32, 34,
+43, 168 and 398. Sizes go up to 5 (the **Size** list too). The Capacitor bank symbol (172) is xsde2svg's: stem 11, bars
+at 27 and 31 (was 8, 23, 27). An `.svg` of an older xsde2svg is read as before. User guides updated.
 
-2026-11-19: Import: a Power transformer (47) keeps its size step, its mirroring (`xMirror`), the side each winding is led from (**Terminal orientation**, e.g. down with `chassis`) and its regulated winding (the regulation arrow); before, every one came in at size 0, unmirrored, with default lead sides and without the arrow, its leads short of the wires. A transformer now has a **Size** in Properties; its terminals follow the size step (`diagramOps` `transformerLocalTerminals`). Read from xsde2svg 1.4.27's `data-tap-changer`, or from an older xsde2svg's arrow drawn after the group. User guides updated.
+* 2026-11-19: Import: a Power transformer (47) keeps its size step, its mirroring (`xMirror`), the side each winding is
+led from (**Terminal orientation**, e.g. down with `chassis`) and its regulated winding (the regulation arrow); before,
+every one came in at size 0, unmirrored, with default lead sides and without the arrow, its leads short of the wires. A
+transformer now has a **Size** in Properties; its terminals follow the size step (`diagramOps`
+`transformerLocalTerminals`). Read from xsde2svg 1.4.27's `data-tap-changer`, or from an older xsde2svg's arrow drawn
+after the group. User guides updated.
 
-2026-11-19: Import: a Sectionalizer (164) keeps its mirroring (xsde2svg's `xMirror`, also when set on the whole type) and its leads (`distance` over 2): before, every one came in unmirrored, with the arrow pointing the other way, and without leads, its terminals short of the wires.
+* 2026-11-19: Import: a Sectionalizer (164) keeps its mirroring (xsde2svg's `xMirror`, also when set on the whole type)
+and its leads (`distance` over 2): before, every one came in unmirrored, with the arrow pointing the other way, and
+without leads, its terminals short of the wires.
 
-2026-11-19: Import: a Fuse (withdrawable) (154) keeps its trolley position (Service/Normal/Test) and its size step; before, every one came in as Normal at size 0, drawn away from its connection points when scaled. Read from xsde2svg 1.4.26's `data-trolley` (which now draws 154 like the breaker 43), or from the drawing in SVGs of an older xsde2svg. `position_states` docs (README, example config) list shape 154.
+* 2026-11-19: Import: a Fuse (withdrawable) (154) keeps its trolley position (Service/Normal/Test) and its size step;
+before, every one came in as Normal at size 0, drawn away from its connection points when scaled. Read from xsde2svg
+1.4.26's `data-trolley` (which now draws 154 like the breaker 43), or from the drawing in SVGs of an older xsde2svg.
+`position_states` docs (README, example config) list shape 154.
 
-2026-11-19: Table (312) and Table 2 (313) no longer write `data-voltage` on their `<g>` in the canvas or the saved `.svg`: a table has no voltage. Their cells had none already.
+* 2026-11-19: Table (312) and Table 2 (313) no longer write `data-voltage` on their `<g>` in the canvas or the saved
+`.svg`: a table has no voltage. Their cells had none already.
 
-2026-11-19: Table 2 (313): cells keep bold/italic/underline, font size, horizontal and vertical alignment, several text lines and merged cells (rowSpan/colSpan), on the canvas, in the saved `.svg` (as xsde2svg draws them) and on `.xsde`/`.svg` import; before, all text was a centered 11px single line and a merged cell was drawn as one grid cell with holes beside it. The table's Properties are rebuilt (`Table2Editor`): a to-scale map of the cells; a cell is picked there or by clicking it on the canvas (Shift-click picks a range, outlined on the canvas); the picked cells get row height, column width, text, B/I/U, size, alignment, text color, background, and Merge/Unmerge, which follow Modus (merge: the top-left cell keeps its look and gets all the text joined column by column; unmerge: the text stays in the top-left cell, the rest are empty). Resizing the grid keeps merged cells, cutting them back at the new edge. User guide (en, ru) updated.
+* 2026-11-19: Table 2 (313): cells keep bold/italic/underline, font size, horizontal and vertical alignment, several text
+lines and merged cells (rowSpan/colSpan), on the canvas, in the saved `.svg` (as xsde2svg draws them) and on `.xsde`/
+`.svg` import; before, all text was a centered 11px single line and a merged cell was drawn as one grid cell with holes
+beside it. The table's Properties are rebuilt (`Table2Editor`): a to-scale map of the cells; a cell is picked there or
+by clicking it on the canvas (Shift-click picks a range, outlined on the canvas); the picked cells get row height,
+column width, text, B/I/U, size, alignment, text color, background, and Merge/Unmerge, which follow Modus (merge: the
+top-left cell keeps its look and gets all the text joined column by column; unmerge: the text stays in the top-left
+cell, the rest are empty). Resizing the grid keeps merged cells, cutting them back at the new edge. User guide (en, ru)
+updated.
 
-2026-11-19: Import: an Arrow (2) drawn double-headed (`.xsde` `fDouble="1"`, or an editor-saved `.svg`) now imports as Double-headed instead of single-headed (slddoc `parseArrow`).
+* 2026-11-19: Import: an Arrow (2) drawn double-headed (`.xsde` `fDouble="1"`, or an editor-saved `.svg`) now imports as
+Double-headed instead of single-headed (slddoc `parseArrow`).
 
-2026-11-18: User guide (en, ru): a new section, "How to: work with RSDU" (`#rsdu-howto`), with step-by-step examples:
+* 2026-11-18: User guide (en, ru): a new section, "How to: work with RSDU" (`#rsdu-howto`), with step-by-step examples:
+
 - `#howto-new-scheme`: a new diagram registered in RSDU with its bindings;
 - `#howto-picture`: changing only the picture of a scheme already in RSDU;
 - `#howto-bindings`: changing the bindings of a registered scheme;
@@ -112,14 +321,14 @@
 It opens with a table of what Save, Export, Export diagram only and Compare write. Linked from the guide's
 introduction and from "RSDU schemes".
 
-2026-11-18: Short-circuiter (398) is drawn exactly as xsde2svg writes it, on the canvas and in the saved `.svg`: both
+* 2026-11-18: Short-circuiter (398) is drawn exactly as xsde2svg writes it, on the canvas and in the saved `.svg`: both
 states, each in its own `<g data-state>`, with only the current one visible. The editor's own look (a rod and arrow
-like the Sectionalizer's) is gone. The editor's earlier drawing wasn't xsde2svg's, so its saved SVGs failed to import
-("Missing: Short-circuiter"). A saved `.svg` gets the new markup on its next save. The lead starts 11 below the
+like the Sectionalizer's) is gone. The editor's earlier drawing wasn't xsde2svg's, so its saved SVGs failed to import (
+"Missing: Short-circuiter"). A saved `.svg` gets the new markup on its next save. The lead starts 11 below the
 anchor as in xsde2svg; the terminal stays on the grid at 10. A new test renders 398 in both states, rotated and
 not, compares it with xsde2svg's markup and imports it back.
 
-2026-11-18: Export to RSDU: **Export diagram only** delivers just the diagram's picture (SVG) to its linked scheme.
+* 2026-11-18: Export to RSDU: **Export diagram only** delivers just the diagram's picture (SVG) to its linked scheme.
 It is in the "Nothing to export" window and next to **Export**, and is served by the new `POST
 /api/bindings/export/svg`. Nothing is written to the RSDU database and the binding marks stay. The diagram is saved
 with that time as its export time, so every later save delivers the picture too. "Nothing to export" no longer
@@ -127,7 +336,7 @@ claims the picture is delivered on every save when the diagram has never been ex
 **Edit from RSDU…**). In the export window the spinner shows on the button of the action that is running; all
 buttons stay off meanwhile.
 
-2026-11-18: Export to RSDU acts only on flags. The export writes just the bindings the editor marked, one row each:
+* 2026-11-18: Export to RSDU acts only on flags. The export writes just the bindings the editor marked, one row each:
 `new` is inserted (or updated when RSDU has the row), `edited` is updated, a deleted binding (`deletedBindings`, which
 now stores its `ref`) is deleted by component, regime and table, and `componentEdited` updates `VS_COMP`. A component
 is deleted only when its deleted bindings leave it with nothing. Unflagged rows are never read, compared or deleted,
@@ -137,15 +346,15 @@ and nothing is done when nothing is flagged, even on the first export. The autom
 overview are an untracked edit and clear the applied items' marks. **Compare with RSDU** in the export window now
 opens the bindings overview, which shows the differences and writes nothing.
 
-2026-11-18: Export to RSDU asks before writing: **Export** first runs a preview (`preview` in the export request;
+* 2026-11-18: Export to RSDU asks before writing: **Export** first runs a preview (`preview` in the export request;
 the provider reads and rolls back, counting the rows without using sequence values) and shows how many rows the export
 will add, change and delete, in red when it deletes any; **Confirm export** writes. Prompted by an export that deleted
 a scheme's 799 rows because the diagram's bindings had not been added from the bindings overview.
 
-2026-11-18: Export to RSDU: another scheme whose SVG is the same file (`svgClash`) is now a warning instead of an error;
+* 2026-11-18: Export to RSDU: another scheme whose SVG is the same file (`svgClash`) is now a warning instead of an error;
 the export runs and the SVG is delivered to that file, so the other scheme shows this picture too.
 
-2026-11-18: Export to RSDU writes only what changed. The editor marks, while a diagram's scheme is `synced`, every
+* 2026-11-18: Export to RSDU writes only what changed. The editor marks, while a diagram's scheme is `synced`, every
 binding an edit adds or changes (`status` new/edited, shown in Properties), every item whose precision, features or
 component type changes (`componentEdited`) and every removed binding or bound item (`deletedBindings`); undo takes the
 marks back. Export then reads only the marked items' `VS_COMP`/`VS_REGIM_TUNE` rows and deletes, updates in place or
@@ -157,11 +366,11 @@ first export takes a few round trips instead of one per row: the former export m
 each to a remote database) and could pass its 2-minute limit and roll back. The result shows rows added, changed and
 deleted; the export nudge appears only when something is marked (a save already delivers the picture).
 
-2026-11-18: Import (slddoc): a Sectionalizer (164) in an SVG from an older xsde2svg, drawn as flat paths of only its
+* 2026-11-18: Import (slddoc): a Sectionalizer (164) in an SVG from an older xsde2svg, drawn as flat paths of only its
 current state, now imports with its state and position instead of failing. Such SVGs' wires still have no type and are
 not imported.
 
-2026-11-18: Edit from RSDU (SCADA bindings step 15). A scheme without a diagram in the RSDU schemes view gets **Edit
+* 2026-11-18: Edit from RSDU (SCADA bindings step 15). A scheme without a diagram in the RSDU schemes view gets **Edit
 from RSDU…**: the scheme's SVG is read where ctrlroom reads it (Minio bucket first, then `svg.dir`; new
 `POST /api/bindings/schemes/fetch`, optional provider capability `SVGFetcher`, `/api/config` `bindings.fetch`) and
 imported as an `.svg` import; a form shows what was recognised and lost and proposes the folder (`FILE_NAME`'s with
@@ -172,74 +381,76 @@ copied once to `<name>.orig.svg` (folder and Minio). After a save of an exported
 **Export to RSDU…**. Guides (new section "Editing a scheme from RSDU") and README updated. Pictures made by an older
 xsde2svg (untyped wire polylines) import without wires; the guide says so.
 
-2026-11-18: User guide, Placing elements: a note on which palette button replaces the look-alike types the import
+* 2026-11-18: User guide, Placing elements: a note on which palette button replaces the look-alike types the import
 rewrites (71, 320006, 103, 12), with a link to Importing.
 
-2026-11-18: `.svg`/`.xsde` import turns shapes drawn like another into that one: 71 (Railway connection) and 320006
+* 2026-11-18: `.svg`/`.xsde` import turns shapes drawn like another into that one: 71 (Railway connection) and 320006
 (arc-extinguishing contact) into Disconnector 162, the latter with its terminals kept through Leads (span), and 103
 (Automation device) into Display panel 102; 12 was already read as 11. 71, 320006 and 103 left the palette; their
 symbols stay so diagrams saved with them still open, and saved diagrams aren't rewritten.
 
-2026-11-18: Arc-extinguishing contact (xsde2svg 3206, written as `data-type="320006"`) is ported as a Disconnector:
+* 2026-11-18: Arc-extinguishing contact (xsde2svg 3206, written as `data-type="320006"`) is ported as a Disconnector:
 the disconnector's body and blade with fixed legs (terminals at ±21), closed or open by its state (Modus's two names
 "Контакт размык./замык. дугогасит."), in the Switching devices palette after 71, exported to CIM as `Disconnector`.
 No real export has one yet; the import was checked on the source's output format.
 
-2026-11-18: Shape 60 (Zone division, "Деление зон" in xsde2svg) is ported: the boundary of two zones on a wire, a
+* 2026-11-18: Shape 60 (Zone division, "Деление зон" in xsde2svg) is ported: the boundary of two zones on a wire, a
 10-long stroke in the voltage color under a magenta "Z", with terminals at both ends, in the Wiring palette. Real
 exports place it inline on a buswork wire; the import connects the wires on both ends. The CIM export passes through
 it (one node, no equipment), like a cable joint.
 
-2026-11-18: Shape 130 (Device, "Устройство" in xsde2svg) is ported: an energy meter, a 30x30 square with a line
+* 2026-11-18: Shape 130 (Device, "Устройство" in xsde2svg) is ported: an energy meter, a 30x30 square with a line
 and an upright "Wh" in its voltage color, no terminals, in the Measurement palette. Real exports write it as a bare
 `<path>` followed by an untyped `<text>Wh</text>`; the import reads that text as part of the meter instead of a free
 label. The saved SVG wraps path and text in one `<g>` like every symbol.
 
-2026-11-18: Shape 102 (Display panel, "Табло" in xsde2svg) is ported: Automation device's two-state tile (two corners,
+* 2026-11-18: Shape 102 (Display panel, "Табло" in xsde2svg) is ported: Automation device's two-state tile (two corners,
 On/Off fill, text and text color) with xsde2svg's gray fill and border by default, in the Indicators palette after
-103. Real exports import with their fill, text and colors as the Off look; the label is written in Arial like 103's.
-Placement, resizing and Properties are shared with the Automation device.
 
-2026-11-18: Shape 71 (Railway connection, disconnector) is its own element type: a Disconnector drawn exactly as 162 (as
+103. Real exports import with their fill, text and colors as the Off look; the label is written in Arial like 103's.
+     Placement, resizing and Properties are shared with the Automation device.
+
+* 2026-11-18: Shape 71 (Railway connection, disconnector) is its own element type: a Disconnector drawn exactly as 162 (as
 xsde2svg draws both), in the Switching devices palette after 162, exported to CIM as `Disconnector`. Imported 71s stay
 71 on save and reopen (slddoc's `Load` no longer rewrites them to 162); elements already saved as 162 by that rewrite
 stay 162.
 
-2026-11-18: Planned "Edit from RSDU" (fetch a scheme's SVG from ctrlroom's storage, import, link, import its
+* 2026-11-18: Planned "Edit from RSDU" (fetch a scheme's SVG from ctrlroom's storage, import, link, import its
 bindings, keep the original SVG); its undecided points (concurrent edits, SVGs not made by xsde2svg, folder of the
 fetched diagram) added to `docs/OPEN_QUESTIONS.md`.
 
-2026-11-18: README: new "RSDU clients after export" section. Export to RSDU publishes no `SchemeEvent(SAVE)` (no MQ
+* 2026-11-18: README: new "RSDU clients after export" section. Export to RSDU publishes no `SchemeEvent(SAVE)` (no MQ
 connection): RSDU clients reopen the scheme, ctrlroom needs a restart after a registered scheme's file name changes,
 new schemes need `US_MENU` entries. New `docs/OPEN_QUESTIONS.md` lists undecided questions: SCADA bindings' jumps to
 other editor diagrams, registering a scheme without export, and the default RSDU group per folder.
 
-2026-11-18: README: new Configuration section, a full reference of `sld-editor.yaml` — how it is read (YAML, then
+* 2026-11-18: README: new Configuration section, a full reference of `sld-editor.yaml` — how it is read (YAML, then
 `.env`, then the environment; variable naming, list appending, path resolution, reload, startup validation) and every
 key with its type, environment override, default and meaning, including `bindings.rsdu` with its `dsn` and MinIO
 fields. Port references in README, both user guides and the `server.bind` doc comment now follow the shipped config
 (`:8099`); CLAUDE.md keeps README in step with the guides' configuration section.
 
-2026-11-17: Component types: every bindable item can carry the provider's component type (`componentType`, RSDU
+* 2026-11-17: Component types: every bindable item can carry the provider's component type (`componentType`, RSDU
 `VS_TCOMP.ID`). The RSDU import reads each component's type and Apply stores it, Properties lists the scheme type's
 types to choose from (default: by shape), and export uses the item's own type when the scheme type has it (else
 `badComponentType` and the shape decides), then the shape's `MODUS_TYPE`, then the new
 `bindings.rsdu.component_types` (shape → `VS_TCOMP.ID`), then `wire_types`. Elements RSDU types without a Modus shape
 (kiosk substations, cable joints, points, …) now export with RSDU's own type.
 
-2026-11-17: Text labels and wires can be bound like elements and digital devices: Properties shows their Bindings
+* 2026-11-17: Text labels and wires can be bound like elements and digital devices: Properties shows their Bindings
 group, Objects can be dropped on them on the canvas, the Bindings overview lists them once bound, Refresh and the RSDU
 import cover them, and export to RSDU writes their components (a label as shape 5's component type, a wire as its
 kind's `bindings.rsdu.wire_types` entry, defaults BusWork 1489, OverheadLine 112, CableLine 115, LinkToObject 1014,
 BusbarWire 113). A split wire keeps its bindings on both pieces; custom elements drop them.
 
-2026-11-17: Refresh bindings no longer hangs on large diagrams: RSDU objects are resolved table by table in chunked
+* 2026-11-17: Refresh bindings no longer hangs on large diagrams: RSDU objects are resolved table by table in chunked
 `IN` queries with each measurement type's option read once (891 refs: from 8.5 minutes to about 20 seconds), for every
 caller of `ResolveAll` (refresh, export check). `POST /api/bindings/objects` has a two-minute watchdog that answers
-504. New `GET /api/bindings/path?ref=` returns an object's path from its tree's root; a tree icon on every binding in
-Properties shows it.
 
-2026-11-17: SCADA bindings, step 14: import of bindings from RSDU. `POST /api/bindings/import?name=` reads the
+504. New `GET /api/bindings/path?ref=` returns an object's path from its tree's root; a tree icon on every binding in
+     Properties shows it.
+
+* 2026-11-17: SCADA bindings, step 14: import of bindings from RSDU. `POST /api/bindings/import?name=` reads the
 bindings of the scheme the saved diagram is linked to (VS_COMP name → item id, VS_TCOMP.MODUS_TYPE → shape,
 VS_REGIM.DEFINE_ALIAS → kind, a complex parameter binding to a scheme/frame/panel/report → jump, option, scale,
 precision, FEATURE bits → feature aliases, VS_OBJ_TUNE → diagram object, object names/types/GUIDs re-read per table);
@@ -247,10 +458,11 @@ rows that can't be read are skipped and listed. "Import bindings from RSDU…" o
 which previews RSDU's bindings for every differing item (differences highlighted); Apply makes the diagram's
 provider bindings (with precision, features and the diagram object) those of RSDU as one undoable edit, removing those
 of items RSDU has no component for. While an import is open, Properties of the selected item shows what RSDU holds
-for it ("In RSDU (import)"), differing values highlighted; for text labels and wires RSDU binds, read-only. Guide section
+for it ("In RSDU (import)"), differing values highlighted; for text labels and wires RSDU binds, read-only. Guide
+section
 "Import bindings from RSDU".
 
-2026-11-17: SCADA bindings, step 13: SVG delivery to ctrlroom. The export, and every later save of a diagram exported
+* 2026-11-17: SCADA bindings, step 13: SVG delivery to ctrlroom. The export, and every later save of a diagram exported
 to the provider (with `bindings.rsdu.export: true`), delivers the saved Static SVG where ctrlroom's `PathToSld` looks
 for the scheme's `VS_FORM.FILE_NAME` (`\` as `/`, extension `.svg`, the whole path or the base name by
 `svg.full_path`): into `bindings.rsdu.svg.dir` (subfolders created, temp file + rename) and into the Minio bucket of
@@ -258,13 +470,15 @@ for the scheme's `VS_FORM.FILE_NAME` (`\` as `/`, extension `.svg`, the whole pa
 `use_object_storage` / `object_storage.minio` lines, copied as they are: `secure` as y/n, `bucket.sld`, the first
 `endpoint`, `user` or `username`; the keys from `.env`, `BINDINGS_RSDU_SVG_OBJECT_STORAGE_MINIO_*`), whichever are set
 (`binding.SVGDeliverer`, `rsdu.DeliverSVG`, minio-go v7; one PUT with an unsigned payload, since the S3-like store
-ctrlroom reads from refuses aws-chunked uploads). Delivery refuses a file another scheme resolves to as well (letter case ignored), so a save never replaces another scheme's picture. A save whose delivery fails is kept and says why; the
+ctrlroom reads from refuses aws-chunked uploads). Delivery refuses a file another scheme resolves to as well (letter
+case ignored), so a save never replaces another scheme's picture. A save whose delivery fails is kept and says why; the
 export result and window list where the SVG went. Bindings in RSDU still change only on Export. Tests: delivery in
 both `full_path` modes (including two schemes with one file name in different folders) and to a fake S3 server, the
 save and export hooks, and an SVG contract test (numeric `id`, `data-type`, `data-name` for every shape RSDU has a
-component type for). Guide `#rsdu-svg` and the `svg.use_object_storage` / `svg.object_storage` keys in `#configuration-bindings` (en, ru).
+component type for). Guide `#rsdu-svg` and the `svg.use_object_storage` / `svg.object_storage` keys in
+`#configuration-bindings` (en, ru).
 
-2026-11-17: SCADA bindings, step 12: export to RSDU. `POST /api/bindings/export?name=` (only with
+* 2026-11-17: SCADA bindings, step 12: export to RSDU. `POST /api/bindings/export?name=` (only with
 `bindings.rsdu.export: true`, one export at a time) exports the saved diagram as `binding.ExportRequest` asks: to the
 linked scheme, or registering a new one (name, alias, group). `rsdu.Export` writes in one transaction, as RSDU's scheme
 editor saves: `VS_FORM` inserted or updated, the scheme's `VS_OBJ_TUNE`, `VS_REGIM_TUNE` and `VS_COMP` deleted and
@@ -279,16 +493,17 @@ dialect with a fake transaction (including rollback), the API route, and an inte
 inside a transaction that is always rolled back, read back with the scheme editor's and ctrlroom's queries. Guide
 `#rsdu-export` updated (en, ru).
 
-2026-11-17: One RSDU connection. `bindings.rsdu.read` and `bindings.rsdu.write` are replaced by `bindings.rsdu.dsn` (the
+* 2026-11-17: One RSDU connection. `bindings.rsdu.read` and `bindings.rsdu.write` are replaced by `bindings.rsdu.dsn` (the
 same keys as an entry of ctrlroom's `database.dsn`; environment `BINDINGS_RSDU_DSN_*`), used for reading and for
 export, and export is enabled by `bindings.rsdu.export: true` (default false; `binding.CanExport`). A config still
 holding `read:` or `write:` stops the editor at startup with a message naming the new keys. Updated the example
 config, both guides' `#configuration-bindings` section, the export window's message and tests.
 
-2026-11-17: SCADA bindings, step 11: pre-export check and export dialog (nothing is written to RSDU). New optional
+* 2026-11-17: SCADA bindings, step 11: pre-export check and export dialog (nothing is written to RSDU). New optional
 provider interface `binding.ExportChecker` (`internal/binding/export.go`), implemented by RSDU
 (`internal/rsdu/export_check.go`), and routes `GET /api/bindings/export/check?name=`, `/scheme-groups` and
-`/scheme-types` (`SYS_OTYP` joined with `VS_TYPE_V`); `/api/config` `bindings.exportCheck`. The check of the saved diagram
+`/scheme-types` (`SYS_OTYP` joined with `VS_TYPE_V`); `/api/config` `bindings.exportCheck`. The check of the saved
+diagram
 reports: the scheme type `bindings.rsdu.scheme_type` not set or not a scheme type; the linked scheme missing, held by
 another diagram, of another provider or of another type; per item bound to RSDU, a shape without a `VS_TCOMP` row of the
 scheme type (`MODUS_TYPE`, a digital device as 134; skipped) and an id that is not a positive integer; bindings of other
@@ -302,7 +517,7 @@ unsaved changes, the `US_MENU` note, Export disabled with the reason). New `useE
 picker): a dialog re-adding its Escape listener on every render missed an Escape that the canvas's listener had
 re-rendered it with. The example config sets `scheme_type: 518`. Guide section `#rsdu-export`.
 
-2026-11-17: SCADA bindings, step 10: diagram <-> RSDU scheme link. The store keeps an in-memory index scheme -> diagram
+* 2026-11-17: SCADA bindings, step 10: diagram <-> RSDU scheme link. The store keeps an in-memory index scheme -> diagram
 (`internal/storage/index.go`), built at startup from the `<scheme>` header of every `.xsld` (`slddoc.ReadScheme`) and
 kept current by save, rename, folder rename/move and delete; a save that would link a scheme another diagram holds is
 refused with 409 `{error, linkedTo}`. The diagram list carries each diagram's scheme and status (`linked`, `exported`,
@@ -315,10 +530,11 @@ Unlink in the diagram's Bindings group via a scheme picker (`SchemePicker.tsx`, 
 offer to link after an `.xsde` import, and a delete warning for linked diagrams. Registering a new scheme comes with
 export (step 12). Guide section `#rsdu-schemes`.
 
-2026-11-17: SCADA bindings, step 9: bindings overview. A new left-rail button (only when bindings are on) opens a
+* 2026-11-17: SCADA bindings, step 9: bindings overview. A new left-rail button (only when bindings are on) opens a
 resizable table docked under the canvas (`components/BindingsOverview.tsx`), which stays open together with Objects
 and Properties. It lists every element expected to be bound and every digital device: id, name, type and the bound
 object's name per binding kind.
+
 - Drawing shapes and connection helpers are not expected to be bound (`lib/bindingOverview.ts`), and are listed only
   when they carry a binding.
 - Sortable columns, a text filter, and "Unbound only" by gap: no binding at all, or none of one kind.
@@ -332,13 +548,14 @@ object's name per binding kind.
 Frontend only, no API change. User guides: new **Bindings overview** (`#bindings-overview`); **The window** mentions
 the dock.
 
-2026-11-17: SCADA bindings, step 8: automatic binding. The **Bind object** window opened by dropping an object on an
+* 2026-11-17: SCADA bindings, step 8: automatic binding. The **Bind object** window opened by dropping an object on an
 element or digital device has a new **Auto** choice, chosen when the system proposes anything. It lists every binding
 proposed for the object, each with a checkbox, and **Bind** writes the ticked ones in one undo step, each replacing
 the item's binding of its kind (`diagramOps.setItemBindings`). When nothing is proposed (for example for a data
 acquisition parameter), Auto is disabled with a note and the window starts with the suggested kind. New
 `POST /api/bindings/suggest` (`{ref, element: {shape, class}}` → `{bindings}`); the provider's `Suggest` takes a
 `binding.Element`. RSDU (`internal/rsdu/suggest.go`) ports `SchemeTuneService.GetTunesAsync`:
+
 - a device panel, or a descendant of `OTYP_INFORMATION_VIEW`, → jump;
 - other equipment → equipment; for a switch (`OTYP_SWITCH` or a descendant) also its position → Parameters and its
   withdrawable part's position → Additional parameters;
@@ -346,6 +563,7 @@ acquisition parameter), Auto is disabled with a note and the window starts with 
   for a `*_WITHDRAWABLE` device, the other position (a dropped drawer position becomes Additional parameters).
 
 What RSDU takes from its model cache is read from the database once and kept until Refresh:
+
 - type ancestors (`SYS_OTYP.ID_PARENT`);
 - measurement global types (`SYS_MEAS_TYPES` → `SYS_PTYP` → `SYS_GTYP`);
 - the measurement list tables (`SYS_TBLREF` `ID_LINK = 5` to `MEAS_LIST_GEN`), queried in one `UNION ALL`;
@@ -357,13 +575,13 @@ archive. And a dropped drawer position is paired with the `MEAS_SWITCH_STATE` me
 search can find the drawer itself or nothing. Checked on the PostgreSQL and the Oracle RSDU with real objects: power
 switch, withdrawable switch, its position, its drawer position, device panel, scheme, transformer, voltage,
 data acquisition parameter. On both databases, 150 components of real schemes bound to a switch were compared:
-none stores a binding other than the proposed one; 133 store exactly the proposal; 17 store only the equipment
-(bound by hand). RSDU's own scheme editor was not run. In the browser: Auto on a withdrawable switch with one binding
+none stores a binding other than the proposed one; 133 store exactly the proposal; 17 store only the equipment (bound by
+hand). RSDU's own scheme editor was not run. In the browser: Auto on a withdrawable switch with one binding
 unticked, Auto disabled for a parameter, a drawer position on a digital device, save, undo. User guides: **Binding an
 object** (`#binding-objects`) gains Auto; new **Automatic binding** (`#binding-auto`) with the rules. - **Tests:**
 `TestSuggest`, `TestSuggestErrors`, `TestBindingSuggest`, `TestIntegrationSuggest` (both databases).
 
-2026-11-17: SCADA bindings, step 7: binding objects by hand. Dropping an object from the **Objects** panel on an
+* 2026-11-17: SCADA bindings, step 7: binding objects by hand. Dropping an object from the **Objects** panel on an
 element or digital device opens **Bind object** (`BindChooser.tsx`): the object's name and type, the binding kind and
 the option, preset as RSDU's scheme editor does. **Bind** writes the binding, replacing one of the same kind, and says
 so first. Properties → **Bindings** is now editable for bindings of the active provider: the option (combo grouped by
@@ -379,6 +597,7 @@ into `{ref, name, type, typeName, uid, parentRef, kind, option}`, and `POST /api
 batch. RSDU (`internal/rsdu/resolve.go`) reads the object as RSDU's object information service does: the table's kind
 (LST or DIR, `SYS_OTYP`) and types table, then the name, type, GUID (only when the column exists) and the parent
 (`ID_NODE` or `ID_PARENT`). Table information is cached until Refresh. The suggestion:
+
 - jump for `VS_FORM_LST`, `R_KADR_LST`, `VP_PANEL_LST` and `RPT_LST_LST`;
 - equipment for objects typed by `SYS_OTYP`;
 - else Parameters, with `GLT_BOOL_OPT_INSTANT` when the measurement's global type is bool or enumeration (through
@@ -389,18 +608,18 @@ A section of the object tree answers 400 (can't be bound), a missing object 404.
 `defaultOption`. Checked in a browser on the PostgreSQL and the Oracle RSDU: all four kinds on an element, a digital
 device bound by dropping on its row, option, scale, precision and features edits, removing one binding, the diagram
 object, a section refused, refresh with an outdated name and a missing object, save, reopen, and undo/redo. User
-guides: **Bindings** (`#properties-bindings`) rewritten, new **Binding an object** (`#binding-objects`) and
-**Refreshing bindings** (`#bindings-refresh`). - **Tests:** `TestResolve`, `TestResolveErrors`, `TestResolveAll`,
+guides: **Bindings** (`#properties-bindings`) rewritten, new **Binding an object** (`#binding-objects`) and **Refreshing
+bindings** (`#bindings-refresh`). - **Tests:** `TestResolve`, `TestResolveErrors`, `TestResolveAll`,
 `TestIntegrationResolve` (both databases), `TestBindingObject`, `TestBindingObjects`.
 
-2026-11-17: RSDU bindings on PostgreSQL connect to the database named in `sid` when `database` is empty. Before, such
+* 2026-11-17: RSDU bindings on PostgreSQL connect to the database named in `sid` when `database` is empty. Before, such
 a connection had no database name, so PostgreSQL used the user name instead (for example "database rsduadmin does
 not exist"), while the error message showed the `sid`. `database` still wins when both are set. The example config and
 the user guides now say what each key means: `schema` is the schema (owner) of the RSDU tables, `sid`/`database`
 name the database to connect to (Oracle SID or service name; PostgreSQL database). Both have an Oracle and a
 PostgreSQL example. - **Test:** `TestPostgresURLDatabase`.
 
-2026-11-17: SCADA bindings, step 6: **Objects** panel, the editor's own object browser (RSDU's Adjust inside the
+* 2026-11-17: SCADA bindings, step 6: **Objects** panel, the editor's own object browser (RSDU's Adjust inside the
 editor). With bindings on, the left rail has an **Objects** button (`ObjectsPanel.tsx`): the provider's sections as a
 tree, each section's catalog loaded when first expanded, and the objects of the selected catalog node below, sortable
 by name, type and class. Tree and list render only their visible rows (`lib/virtualRows.ts`), so a 22,000-object list
@@ -409,20 +628,21 @@ list and scrolls to the object. Sections, catalog nodes, objects and matches are
 `{source, ref, name, type}` payload (`application/x-sld-object`, `OBJECT_DRAG_TYPE`); dropping them comes in step 7.
 Load errors are shown in place with **Retry**; **Reload** re-reads everything. The panel keeps its state while another
 panel is open (also its scroll position). `PanelShell` takes `wide` and `fill`. `lib/api.ts` has
-`getBindingDictionaries`, `getBindingSections`, `getBindingCatalog`, `getBindingList`, `searchBindings`; `types/index.ts`
+`getBindingDictionaries`, `getBindingSections`, `getBindingCatalog`, `getBindingList`, `searchBindings`;
+`types/index.ts`
 mirrors their responses. Checked in a browser against the PostgreSQL and the Oracle RSDU: sections in about 1 s, the
 electrical-mode catalog in 2–4 s, a search match in a 22,000-object node revealed and selected in about 6 s with 34
 rendered rows, sorting, the drag payload, error with Retry, and the tree's scroll and state after switching panels.
 User guides: **Objects** (`#objects`).
 
-2026-11-17: The editor's configuration `backend/config/sld-editor.yaml` is now local and not in git; the tracked
+* 2026-11-17: The editor's configuration `backend/config/sld-editor.yaml` is now local and not in git; the tracked
 `backend/config/sld-editor.example.yaml` (bindings off) is the shipped one. `make package` puts a copy of the example
 into the archive as `config/sld-editor.yaml`, so a developer's local settings (e.g. an RSDU database host) are never
 shipped; checked: the archive's config has `provider: ""` and no `.env`. `TestShippedLineHalos` and the CIM tests read
 the example, so they pass on a fresh clone. README, CLAUDE.md and the user guides' Configuration section say to copy
 the example to `sld-editor.yaml` once, and to keep database credentials in `backend/.env`.
 
-2026-11-17: SCADA bindings, step 5: object browser API of the RSDU provider, Adjust's tree and lists on Oracle and
+* 2026-11-17: SCADA bindings, step 5: object browser API of the RSDU provider, Adjust's tree and lists on Oracle and
 PostgreSQL. `GET /api/bindings/sections` is the `SYS_TREE21` tree from node 1 (each node with its section id and a
 `ref` of its own, so a section node can be bound); `GET /api/bindings/catalog?section=` the section's catalog (its
 `SYS_TABL_V` DIR table joined with the types table, `alias` when the column exists) as a whole tree;
@@ -440,11 +660,11 @@ largest catalog (14,500 nodes) is 2.3 MB of JSON, about 190 KB gzipped, in 2–4
 `TestCatalogErrors`, `TestList`, `TestListErrors`, `TestLikePattern`, `TestSearch`; `TestIntegrationBrowse` with
 `RSDU_TEST_ORACLE` / `RSDU_TEST_POSTGRES`.
 
-2026-11-17: SCADA bindings, step 4: the RSDU provider reads an RSDU database, Oracle or PostgreSQL
+* 2026-11-17: SCADA bindings, step 4: the RSDU provider reads an RSDU database, Oracle or PostgreSQL
 (`bindings.rsdu.driver`), with the pure-Go drivers ctrlroom uses (`go-ora/v2`, `lib/pq`), so the release builds for
 every platform still compile. The connection is opened on the first binding request (never at startup), keeps at most
-4 connections, is dropped after a connection failure so the next request reconnects, and each query fails after 30 s
-(a watchdog). SQL is written once; `rsdu.Dialect` gives the schema prefix (`bindings.rsdu.schema`, default
+4 connections, is dropped after a connection failure so the next request reconnects, and each query fails after 30 s (a
+watchdog). SQL is written once; `rsdu.Dialect` gives the schema prefix (`bindings.rsdu.schema`, default
 `rsduadmin`, checked at startup), bind parameters (`:pr1` / `$1`), sequence calls, the column dictionary
 (`ALL_TAB_COLUMNS` / `information_schema.columns`, cached per table), GUID and flag decoding. A table name read from
 the database is put into SQL only if it is a plain identifier and exists. `GET /api/bindings/dictionaries` returns the
@@ -457,13 +677,14 @@ reference lists). - **Tests:** `TestDialectSQL`, `TestDialectNextValAndColumns`,
 `TestBindingDictionariesRefresh`; `TestIntegrationDictionaries` runs when `RSDU_TEST_ORACLE` / `RSDU_TEST_POSTGRES`
 hold a DSN URL.
 
-2026-11-17: SCADA bindings, step 3: `sld-editor.yaml` → `bindings` turns bindings on and selects the provider
+* 2026-11-17: SCADA bindings, step 3: `sld-editor.yaml` → `bindings` turns bindings on and selects the provider
 (`provider`: `""` = off, shipped; `rsdu`). The `rsdu` section has `driver` (`oracle`/`postgres`), `schema`, `read` and
 optional `write` connections with the field names of ctrlroom's `database.dsn` (export needs `write`), `scheme_type`
 and `svg.dir`/`full_path`. `Config.ValidateBindings` checks it at startup without contacting the database. Database
 credentials go in `.env` (or the environment): every connection key has a variable
 (`BINDINGS_RSDU_{READ|WRITE}_{HOST|PORT|USER|PASSWORD|SID|DATABASE|ENGINE}`), since nested config keys now get
-variables named after their full path; existing names are unchanged. New package `internal/binding`: the source-neutral `Provider` interface (`Dictionaries`, `Sections`,
+variables named after their full path; existing names are unchanged. New package `internal/binding`: the source-neutral
+`Provider` interface (`Dictionaries`, `Sections`,
 `Catalog`, `List`, `Resolve`, `Suggest`, optional `Exporter`/`Importer`) and a provider registry; `internal/rsdu`
 registers a stub answering 501. `/api/config` returns `bindings: {provider, canExport}`; `/api/bindings/*` (so far
 `GET /api/bindings/dictionaries`) exists only with a provider configured. The frontend hides the Bindings groups when
@@ -472,7 +693,7 @@ User guides: **Bindings (bindings)** (`#configuration-bindings`). - **Tests:** `
 `TestConfigBindings`, `TestBindingsNotImplemented`, `TestReadFromEnv_NestedNamesUseFullPath`,
 `TestBindingsCredentialsFromDotEnv`.
 
-2026-11-17: SCADA bindings, step 2: Properties shows a diagram's bindings, read-only. A selected device or digital
+* 2026-11-17: SCADA bindings, step 2: Properties shows a diagram's bindings, read-only. A selected device or digital
 device with a binding, precision or features gets a collapsible **Bindings** group (`BindingsSection.tsx`): rows
 Equipment, Parameters, Additional parameters and Jumps, each with the bound object's cached name (else its key), type,
 option, scale (1 when unset) and source tag, "—" when empty, then precision and features. With nothing selected, the
@@ -482,16 +703,17 @@ group shows the diagram's scheme and bound object. Copy, paste and Alt-drag keep
 browser on a hand-written test diagram: element, digital device and diagram views, a paste keeping its bindings
 through save, a saved custom element without them, and a hand-edited custom element with bindings placed without them.
 
-2026-11-17: SCADA bindings, step 1: the diagram model can hold bindings of elements and
+* 2026-11-17: SCADA bindings, step 1: the diagram model can hold bindings of elements and
 digital devices to SCADA objects (slddoc `Binding`, `Element`/`DigitalDevice` `Bindings`/`Precision`/`Features`,
 `Diagram.Scheme`/`Object`; `.xsld` format in slddoc's `XSLD_FORMAT.md` §4.10). Saving a diagram rejects invalid
 bindings with 400 (`slddoc.ValidateBindings`: unknown kind, empty source/ref, two bindings of one kind on an item).
 `types/index.ts` mirrors the new fields (`Binding`, `BindingKind`, `SchemeRef`). No UI yet; diagrams without bindings
 are saved unchanged: loading and saving every `.xsld` under `diagrams/` and `custom-elements/` gives the same bytes as
 before (a `<digitalDevice>` without bindings was briefly written as an open/close pair; fixed in slddoc's `Save`).
+
 - **Test:** `TestSaveBindings`.
 
-2026-11-11: CIM import takes voltage classes from the model even when its BaseVoltage objects are missing (CGMES
+* 2026-11-11: CIM import takes voltage classes from the model even when its BaseVoltage objects are missing (CGMES
 keeps them in a boundary set that often isn't sent along). Before, every device whose BaseVoltage could not be found
 fell back to the voltage class chosen in the import dialog. Now each referenced BaseVoltage without a nominal voltage
 takes the most common rated voltage (`PowerTransformerEnd.ratedU`) of the transformer windings on it, else the median
@@ -500,12 +722,12 @@ nearest IEC 60038 voltage; each inferred value is noted in the import log. Check
 missing base voltages: all 10 were inferred, and no device fell back to the dialog's class. The user guides
 describe the rule. - **Test:** `TestCIMInferredVoltage` (slddoc).
 
-2026-11-10: User guides: new section **Line halos (line_halos)** (`#configuration-line-halos`) in Configuration, with
+* 2026-11-10: User guides: new section **Line halos (line_halos)** (`#configuration-line-halos`) in Configuration, with
 each key (`style`, `color`, `gap`), the halo widths and drawing order, the shipped value, what adding, removing or
 recolouring a style does, what a line stores (`haloColors`), the startup errors and that it is read only at startup.
 The `sld-editor.yaml` table row and the Properties Lines entry link to it.
 
-2026-11-10: Line halo colours are configured in `sld-editor.yaml` → `line_halos` (`style`, `color`, `gap`), shipped
+* 2026-11-10: Line halo colours are configured in `sld-editor.yaml` → `line_halos` (`style`, `color`, `gap`), shipped
 with the six styles xsde2svg draws, in its colours; any other Modus style can be added. The list is checked at startup
 (`Config.ValidateLineHalos`: style and colour required, no duplicates, no `,`/`:` in a style), passed to slddoc's
 renderer (`SymbolLibrary.SetLineHalos`, `api.LineHaloTable`) and returned by `/api/config` as `lineHalos`; Properties'
@@ -515,34 +737,35 @@ and unacknowledged styles is removed (it did not work); those styles are kept bu
 longer draws them either. - **Tests:** `TestValidateLineHalos`, `TestShippedLineHalos`. - **User guides:** the
 Properties list (Lines) and `#configuration` (`line_halos`).
 
-2026-11-10: Composite styles can be given to any line, including one drawn in the editor. Properties → **Composite
+* 2026-11-10: Composite styles can be given to any line, including one drawn in the editor. Properties → **Composite
 styles** is shown for every line: **Add style…** lists the eight styles the editor draws (six halos, two blinking) that
 the line doesn't have yet, and **×** removes a style together with its changed halo colour (`lib/lineStyles.ts`
 `LINE_DRAWN_STYLES`, `withLineStyle`). - **User guides:** the Properties list (Lines).
 
-2026-11-10: A line's halo colours can be changed per line. In Properties → **Composite styles** each halo style has a
+* 2026-11-10: A line's halo colours can be changed per line. In Properties → **Composite styles** each halo style has a
 colour swatch and a reset button; blinking and undrawn styles are marked as such. Changed colours are saved as
 `<element haloColors="BadQuality:#ff0000">` (sibling `slddoc` `Element.HaloColors`), drawn on the canvas and in the
 saved `.svg`, and read back from it. A colour equal to the default is not stored (`lib/lineStyles.ts`, a mirror of
 slddoc's halo table). - **Test:** `TestRender_LineStyles` (slddoc). - **User guides:** the Properties list (Lines).
 
-2026-11-10: Lines (type 1) keep their Modus composite styles on `.xsde`/`.svg` import, saved as `<element
+* 2026-11-10: Lines (type 1) keep their Modus composite styles on `.xsde`/`.svg` import, saved as `<element
 styles="...">` (sibling `slddoc` `Element.Styles`). Six styles that xsde2svg draws as a colored halo under the line
 (`BadQuality`, `linked`, `not_linked`, `NotNormal`, selection, overload) were dropped on import and are now drawn again,
 on the canvas and in the saved `.svg`. The alarm and unacknowledged styles now make the line blink in the saved `.svg`
 (red/black and yellow/green, an SVG `<animate>`); on the canvas the line shows the first color without blinking. The
 other styles are kept but not drawn yet. Properties shows a line's **Composite styles** read-only. A styled line is one
-`<g>` on the canvas, and dragging it moves all its polylines (`Canvas.dragElementsInDom`). Sibling xsde2svg 1.4.24 writes
+`<g>` on the canvas, and dragging it moves all its polylines (`Canvas.dragElementsInDom`). Sibling xsde2svg 1.4.24
+writes
 `data-styles` on a line and draws the two blinking styles. Checked on a test `.xsde` with 37 styled lines: all keep
 their styles, and the saved `.svg` has the halos and both blinking lines. - **Tests:** `TestExtract_LineStyles`,
 `TestRender_LineStyles` (slddoc). - **User guides:** the Properties list (Lines).
 
-2026-11-10: An `.xsde`/`.svg` import no longer drops short-circuiters (398) drawn at orientation 0. xsde2svg writes
+* 2026-11-10: An `.xsde`/`.svg` import no longer drops short-circuiters (398) drawn at orientation 0. xsde2svg writes
 no `rotate()` for them, and the sibling `slddoc` `Extract` failed on each one, leaving a red "Missing: Short-circuiter
 (398)" label in its place. The anchor now comes from the shape's own geometry. Checked on a test `.xsde` with 43
 short-circuiters: 9 were missing before, none now. - **Test:** `TestParseShortCircuiter_Unrotated` (slddoc).
 
-2026-10-30: Text labels (element 5) get **Italic** and **Underline** next to **Bold** in Properties, as one **Font
+* 2026-10-30: Text labels (element 5) get **Italic** and **Underline** next to **Bold** in Properties, as one **Font
 style** row of three icon toggle buttons (lucide `Bold`/`Italic`/`Underline`, lit when on, with tooltips) in place of
 the Bold checkbox, saved as `<label italic="true" underline="true">` (sibling `slddoc` `Label.Italic`/`Underline`) and
 drawn as xsde2svg draws Modus `fontStyle` `ITALIC`/`UNDERLINE` (`font-style:italic`, `text-decoration: underline`). An
@@ -555,7 +778,7 @@ in amber, that the file holds several diagrams and which one is open (`DiagramCo
 until the summary is closed. - **Test:** `TestExtract_LabelUnderlineItalic` (slddoc). - **User guides:** the Properties
 label line and the `.xsde` import paragraph.
 
-2026-10-30: Voltage lists are sorted by voltage, not as text or in creation order. A class name is read as kV, the same
+* 2026-10-30: Voltage lists are sorted by voltage, not as text or in creation order. A class name is read as kV, the same
 way slddoc's `ParseVoltage` reads it ("110 kV", "6,3 kV", "400 V", "1 MV", Cyrillic units, a bare number as kV; new
 `frontend/src/lib/voltage.ts` `parseVoltageKV`/`sortByVoltage`), and a name that isn't a voltage (e.g. a color left by
 an import) comes last in its own order. Sorted: Properties **Voltage** and Settings **Default voltage**
@@ -568,7 +791,7 @@ default, or `descending`; anything else stops the editor at startup, `Config.Val
 **Tests:** `TestValidateVoltageOrder`, `TestGetConfig`. - **User guides:** the Properties voltage paragraph and the
 `#configuration` table.
 
-2026-10-30: The sibling `slddoc` was split into internal packages (`internal/model`, `svgtree`, `render`, `extract`,
+* 2026-10-30: The sibling `slddoc` was split into internal packages (`internal/model`, `svgtree`, `render`, `extract`,
 `repair`, `cim`) behind an unchanged public API: the root package re-exports it (`slddoc.go`), so no code changes were
 needed here; build, vet and tests pass as before. Comments that pointed at slddoc files or identifiers, many still by
 the old in-repo path `backend/internal/slddoc`, are repointed (`slddoc.X` for the public API, e.g.
@@ -579,7 +802,7 @@ transformer constants now name their Go counterparts instead of "constants of th
 real diagram file is made generic. CLAUDE.md: the slddoc row says the API is re-exported from internal packages, and the
 `Repair` rule names its file.
 
-2026-09-13: Stage 1 — backend core. Go 1.26 module (`backend/go.mod`) with
+* 2026-09-13: Stage 1 — backend core. Go 1.26 module (`backend/go.mod`) with
 a Gin HTTP API. Ported `internal/slddoc` from sld-svg's XML/SVG diagram
 format (Diagram/Layer/VoltageClass/Node/Element/Connector/Label, XML
 Load/Save, SVG Render), adding JSON tags and an optional per-diagram
@@ -599,7 +822,7 @@ voltage-level-to-color palette. Wired it all together in
 `internal/api` (diagram list/create/get/save/render endpoints, elements
 catalog endpoint, config endpoint) and `cmd/sld-editor/main.go`.
 
-2026-09-13: Stage 2 — frontend shell. Vite + React 18 + TypeScript +
+* 2026-09-13: Stage 2 — frontend shell. Vite + React 18 + TypeScript +
 Tailwind + lucide-react (matching sld-viewer's stack), with an i18n
 scaffold (`en.ts` dictionary + `t()`) and a `DiagramContext` holding the
 open diagram, dirty flag, diagrams list, elements catalog, and config
@@ -618,7 +841,7 @@ testing this in a browser: `GET /api/diagrams` returned JSON `null`
 (a Go nil slice) instead of `[]` for an empty diagrams directory, which
 crashed the frontend's diagram list.
 
-2026-09-13: Stage 3 — canvas interactivity. Backend: `internal/slddoc.Render`
+* 2026-09-13: Stage 3 — canvas interactivity. Backend: `internal/slddoc.Render`
 now writes a stable `id="el-<elementId>"`/`id="conn-<connectorId>"` on every
 element/busbar/connector (previously busbars and connectors had no id at
 all), plus a wider invisible hit-target (a circle around small symbols, a
@@ -642,7 +865,7 @@ Figma/Illustrator-style) instead of sharing the left File/Elements/Settings
 slot, so it can stay open at the same time as the palette while placing and
 wiring up elements.
 
-2026-09-13: Autoincrement element/node/connector ids. Added `Diagram.LastID`
+* 2026-09-13: Autoincrement element/node/connector ids. Added `Diagram.LastID`
 (backend/internal/slddoc, XML attribute `lastId`) — the highest integer id
 this editor has ever assigned in that diagram, persisted so a reopened
 diagram keeps handing out fresh ids rather than restarting from 1 and
@@ -659,7 +882,7 @@ render each palette button's actual symbol shape as a small icon (`lib/elementIc
 sensible for a
 static, state-less preview) instead of text-only buttons.
 
-2026-09-13: Canvas alignment grid. `Canvas` now draws a subtle grid overlay
+* 2026-09-13: Canvas alignment grid. `Canvas` now draws a subtle grid overlay
 at the diagram's own (or config-default) grid spacing, live-updating as
 the Settings panel's Grid spacing field changes. Drawn as an SVG `<pattern>`
 layered *above* the server-rendered content rather than behind it — the
@@ -667,7 +890,7 @@ backend's rendered SVG paints its own opaque background rect (`Diagram.Editor.Ba
 grid placed
 underneath it entirely.
 
-2026-09-13: Busbar rendering matches real xsde2svg conventions. A rendered
+* 2026-09-13: Busbar rendering matches real xsde2svg conventions. A rendered
 busbar polyline now draws at 4px (was 1px, same as an ordinary wire) and
 carries `data-name` (its own Name), `data-voltage` (its resolved color —
 this schema has no separate id for one on a bare polyline), and `data-type`
@@ -676,8 +899,7 @@ this schema has no separate id for one on a bare polyline), and `data-type`
 parameters for this; connectors keep the previous 1px/no-extra-attrs
 behavior.
 
-
-2026-09-13: Voltage-class management, default element names, and ids
+* 2026-09-13: Voltage-class management, default element names, and ids
 matching real xsde2svg conventions.
 
 Settings panel gained a "Voltage classes" section: a diagram starts with
@@ -715,7 +937,7 @@ directly. A symbol element's outer `<g>` also gained `data-voltage`/
 xsde2svg element's own outer `<g>` — confirmed against a real corpus file,
 `sld-viewer/assets/sld/PS_110kV_Example.svg`.
 
-2026-09-13: Split rendering (Static vs Interactive), and busbar point
+* 2026-09-13: Split rendering (Static vs Interactive), and busbar point
 editing.
 
 `internal/slddoc.Render` now takes a `RenderMode` (`Static` or
@@ -739,7 +961,7 @@ answers "how do I change an individual busbar endpoint". New
 the element's anchor (X/Y) as the new midpoint, the same convention
 `placeBusbar` establishes when first drawing one.
 
-2026-09-13: Properties' voltage-class dropdown seeded with the server's
+* 2026-09-13: Properties' voltage-class dropdown seeded with the server's
 default presets, and draggable busbar endpoint handles.
 
 Previously the only way to get a voltage class into a diagram's dropdown
@@ -761,7 +983,7 @@ previewed with a dashed line while dragging, same pattern as the existing
 whole-element ghost) instead of requiring the Properties panel's numeric
 X/Y fields for that.
 
-2026-09-13: `data-type="21"` on an ObjectLink connector.
+* 2026-09-13: `data-type="21"` on an ObjectLink connector.
 
 `internal/slddoc.Render` now writes `data-type="21"` on a `KindObjectLink`
 connector's `<polyline>` (a new `connectorTypeCode` map, mirroring how an
@@ -773,7 +995,7 @@ produces a `KindObjectLink` connector, so every connector drawn through the
 canvas now carries this attribute; any other `ConnectorKind` still renders
 with no `data-type`, same as before this existed.
 
-2026-09-13: Right-click context menu with Copy/Delete/Paste.
+* 2026-09-13: Right-click context menu with Copy/Delete/Paste.
 
 New `components/ContextMenu.tsx` (generic, reusable) and `Canvas`'s own
 `onContextMenu` handler: right-clicking an element or connector selects it (same as a left click) and opens a menu
@@ -788,7 +1010,7 @@ already uses) and names it like any other new element — `"<type>-<id>"`
 (e.g. `"Busbar-5"`) — rather than `"<original name> copy"`, so repeated
 pastes don't accumulate "copy" suffixes.
 
-2026-09-13: New elements/busbars default to the last-picked voltage class;
+* 2026-09-13: New elements/busbars default to the last-picked voltage class;
 paste snaps to grid even when its anchor wasn't itself on-grid.
 
 `DiagramContext` gained `defaultVoltage`, updated whenever Properties'
@@ -808,7 +1030,7 @@ off-grid remainder into the pasted copy's endpoints even though the paste
 target itself was on-grid, making Paste look like it ignored Snap to grid.
 `Canvas` passes its own `snapPoint` in.
 
-2026-09-13: Real xsde2svg `data-fill`/`data-state` attributes on switching
+* 2026-09-13: Real xsde2svg `data-fill`/`data-state` attributes on switching
 devices, and a configurable, install-wide state->color legend.
 
 A real xsde2svg breaker/switch carries two attributes this editor's
@@ -834,7 +1056,7 @@ every switching-device class (Breaker, Disconnector, LoadBreakSwitch,
 GroundSwitch) — the first way to set an element's State from the UI at
 all.
 
-2026-09-13: Multi-select (shift-click), and drag-move shows the real
+* 2026-09-13: Multi-select (shift-click), and drag-move shows the real
 symbol instead of an abstract ghost.
 
 `DiagramContext` gained `selectedElementIds` (a `Set<number>`, always a
@@ -862,7 +1084,7 @@ mutates the real backend-rendered symbol's own `transform` (or a busbar's
 dragged is the actual placed element, snapping into its real final
 position exactly where the debounced re-render will confirm it.
 
-2026-09-13: Settings gained a "Show grid" toggle; selection markers thinned
+* 2026-09-13: Settings gained a "Show grid" toggle; selection markers thinned
 to 1px.
 
 `EditorSettings`/`config.Config.Editor` gained `showGrid` (`show_grid` in
@@ -873,7 +1095,7 @@ and the single-element selection circle both went from a 2-2.5px stroke to
 1px, a lighter-weight highlight less likely to be mistaken for diagram
 content.
 
-2026-09-13: Real per-shape terminal geometry, starting with the Breaker.
+* 2026-09-13: Real per-shape terminal geometry, starting with the Breaker.
 
 A symbol can now declare its own real electrical connection points — a new
 optional `<terminals><terminal x="…" y="…"/>…</terminals>` block per
@@ -906,7 +1128,7 @@ Breaker (withdrawable), Load-break switch, Ground switch, and Power
 transformer are reasonable next candidates for their own `<terminals>`,
 using the same mechanism.
 
-2026-09-13: Terminal markers shrunk and now only shown on the current
+* 2026-09-13: Terminal markers shrunk and now only shown on the current
 selection.
 
 The red "X" at each of a shape's own terminal positions is now a third its
@@ -917,7 +1139,7 @@ this thing" actually needs: you always have something selected first, so
 this loses no information for that flow while cutting a lot of clutter
 from an otherwise-busy diagram.
 
-2026-09-13: Reverted per-shape terminal geometry — didn't connect
+* 2026-09-13: Reverted per-shape terminal geometry — didn't connect
 correctly, removed at the user's request.
 
 Everything from the two "terminal" entries above is reverted:
@@ -929,7 +1151,7 @@ and behavior — anchor-to-anchor, no elements-catalog parameter — matching
 what shipped before those two entries. Real per-shape terminal geometry
 remains on the "not yet built" list.
 
-2026-09-13: Terminals brought back as a visual-only aid; connecting two
+* 2026-09-13: Terminals brought back as a visual-only aid; connecting two
 elements is unchanged.
 
 Clarified after the revert above: the actual complaint was the *connect*
@@ -946,7 +1168,7 @@ connection point. Terminals are now purely informational: a visual answer
 to "where could a real connection go here", decoupled from what
 Ctrl/Cmd-click actually does.
 
-2026-09-13: Click-to-route wiring tool (Phase 1) — orthogonal routing,
+* 2026-09-13: Click-to-route wiring tool (Phase 1) — orthogonal routing,
 click-to-bend, busbar-as-continuous-terminal, double-click to end in
 mid-air.
 
@@ -983,7 +1205,7 @@ routing mode, a manual bend-axis toggle, and editing an already-drawn
 connector's own geometry (dragging a vertex/segment, adding/removing a
 bend point, deleting one segment vs. the whole wire).
 
-2026-09-13: Fixed — a wire drawn with the new routing tool rendered with no
+* 2026-09-13: Fixed — a wire drawn with the new routing tool rendered with no
 color at all once completed.
 
 `diagramOps.drawConnectorPath`/`drawDanglingConnectorPath` never set the
@@ -998,7 +1220,7 @@ unrelated to any voltage), so this is what makes a drawn wire keep a
 color after finishing at all, not just an appearance carried over from
 the preview.
 
-2026-09-13: "Piece A" — editing an already-drawn connector's own geometry (vertex/midpoint handles, add/remove a bend
+* 2026-09-13: "Piece A" — editing an already-drawn connector's own geometry (vertex/midpoint handles, add/remove a bend
 point).
 
 Selecting a connector now shows a filled square handle at each of its
@@ -1054,7 +1276,7 @@ end (confirmed and cleaned up in the user's own `test 7.xml` — six
 connectors each had exactly this artifact, both in their own `points` and
 in the fractional coordinate baked into the busbar Node they attached to).
 
-2026-09-13: "Piece B" — per-segment wire deletion, and a one-click cleanup
+* 2026-09-13: "Piece B" — per-segment wire deletion, and a one-click cleanup
 for dangling connectors.
 
 Right-clicking a connector's line now offers two distinct deletions
@@ -1083,7 +1305,7 @@ it precisely enough to trigger Delete/Backspace.
 Deferred (see CLAUDE.md's Project state): re-routing when an element
 moves, a 45°/manual-bend-axis mode.
 
-2026-09-13: "Piece C" — a connector re-routes to follow whichever
+* 2026-09-13: "Piece C" — a connector re-routes to follow whichever
 element (s) it's attached to when they're dragged, endpoint-follows-only (the simplest useful version, approved over
 full accordion re-layout).
 
@@ -1120,7 +1342,7 @@ translated the whole wire rigidly with no new bends; a plain straight
 two-point wire correctly grew a new bend at the still-fixed end when its
 other end's breaker was dragged diagonally.
 
-2026-09-13: Fixed a wire connecting a breaker to a busbar sometimes
+* 2026-09-13: Fixed a wire connecting a breaker to a busbar sometimes
 rendering black instead of the voltage color both were already carrying (reported directly: a breaker-to-busbar jumper
 drawn with the routing tool
 showed "Voltage class — none —" in Properties even though both endpoints
@@ -1153,7 +1375,7 @@ read from disk — every diagram already saved with the old value keeps
 loading and rendering correctly, and simply picks up the new value for
 real the next time it's saved.
 
-2026-09-16: Grid dots instead of grid lines, and the click-to-route tool
+* 2026-09-16: Grid dots instead of grid lines, and the click-to-route tool
 can now tap a new wire straight into an already-drawn connector's own
 line, not just onto a real BusBarSection.
 
@@ -1187,7 +1409,7 @@ exact three-connectors-sharing-one-node shape this produces rendered
 cleanly with no warning, all three segments meeting at the junction point
 in the shared voltage color.
 
-2026-09-16: The click-to-route tool can now also *start* a route from a
+* 2026-09-16: The click-to-route tool can now also *start* a route from a
 point along a busbar or an already-drawn connector, not just finish one
 there — closing the other half of the tap-into-buswork feature above (reported directly: a route could tap into an
 existing wire to finish,
@@ -1234,7 +1456,7 @@ two independent buswork runs joined by a new wire tapping into both, no
 elements involved at either end at all. Both rendered cleanly with every
 segment meeting exactly at its shared junction node.
 
-2026-09-16: A route's tap point onto a busbar or an existing connector is
+* 2026-09-16: A route's tap point onto a busbar or an existing connector is
 now grid-aligned when snapping is on, at both its start and its finish (reported directly: the very first point of a
 route tapped from the bus
 wasn't landing on the grid).
@@ -1255,7 +1477,7 @@ orthogonal geometry. An element's own terminal is unaffected either way —
 it has to land exactly on the real pin, not wherever the nearest grid
 line happens to be.
 
-2026-09-16: Removed a duplicate "Disconnector" palette entry, and gave the
+* 2026-09-16: Removed a duplicate "Disconnector" palette entry, and gave the
 remaining one real `<terminals>` matching the Breaker's own convention (reported directly: two identical-looking
 "Disconnector" buttons in the
 Elements palette, and separately, a Disconnector's terminal not lining up
@@ -1289,7 +1511,7 @@ and shape `162` now parses `Terminals: [{0 -10} {0 10}]`, matching shape
 `41`'s own. The user needs to restart their backend dev server to pick
 this up, same as the earlier Disconnector-duplicate fix.
 
-2026-09-16: Fixed `slddoc: symbol library missing shape(s): 71`, hit after
+* 2026-09-16: Fixed `slddoc: symbol library missing shape(s): 71`, hit after
 the shape-71 removal above — an already-saved diagram (`diagrams/test
 7.xml`, element id 61) still had a Disconnector on shape `71`, and once
 `base.xml` no longer carried that shape, every render of that diagram (the debounced `POST /api/render` the live canvas
@@ -1315,7 +1537,7 @@ diagram being reopened) to pick this up, not just a backend restart alone.
 Verified against the real file: loading `diagrams/test 7.xml` in a
 scratch Go test now reports element 61 as `shape="162"` instead of `"71"`.
 
-2026-09-16: Removed the "dangling connector end" indicator entirely (reported directly: double-clicking to end a route
+* 2026-09-16: Removed the "dangling connector end" indicator entirely (reported directly: double-clicking to end a route
 in mid-air produced a
 jarring red dashed outline down the whole wire plus a big red dot at the
 end, and clicking that dot to "clean it up" felt like it deleted more
@@ -1337,7 +1559,7 @@ earlier today (`drawConnectorPathToConnector` and friends) is unaffected
 longer double-duty as this now-removed indicator's own "is this attached"
 check.
 
-2026-09-16: A diagram now has its own persisted default voltage level,
+* 2026-09-16: A diagram now has its own persisted default voltage level,
 used to seed newly placed elements/wires instead of leaving them
 unassigned ("— none —"), and File > New is now a proper dialog asking for
 size and this default voltage up front, instead of just a name.
@@ -1381,7 +1603,7 @@ still overrides it exactly as before.
 Verified: a Go round-trip test (JSON → `Diagram` → XML `Save` → XML
 `Load`) confirms `defaultVoltage="1"` survives the full path unchanged.
 
-2026-09-16: Added a "Show nodes" toggle to Settings (a small red X, 0.25
+* 2026-09-16: Added a "Show nodes" toggle to Settings (a small red X, 0.25
 stroke width, at every `Diagram.Node`'s own position, regardless of
 selection) — a debug overlay showing the diagram's real electrical graph (wherever a connector end or an element's Port
 actually lands) rather
@@ -1413,7 +1635,7 @@ Verified: a Go round-trip test confirms `showNodes="true"` survives
 JSON → XML `Save` → XML `Load` unchanged, the same way `defaultVoltage`
 was verified earlier.
 
-2026-09-16: Added a Russian UI locale, picked at build time (no runtime
+* 2026-09-16: Added a Russian UI locale, picked at build time (no runtime
 language switcher) — the same architecture a sibling project already uses
 for this, adapted to this app's existing `i18n/en.ts`+`i18n/index.ts`
 setup.
@@ -1457,7 +1679,7 @@ even before anyone runs a locale-specific script first; both `dist-en/`
 and `dist-ru/` were added to `.gitignore` alongside the existing
 `frontend/dist/`.
 
-2026-09-16: Added real support for `KindOverheadLine` ("Overhead line"),
+* 2026-09-16: Added real support for `KindOverheadLine` ("Overhead line"),
 a `ConnectorKind` the model already declared but never fully wired up —
 prompted by the user supplying a real xsde2svg snippet (`<!-- Overhead line:22 --><g id="302" data-type="22" data-name="Line2"
 data-voltage="#962896"><polyline .../></g>`) and clarifying it should
@@ -1511,7 +1733,7 @@ confirms the rendered SVG — both wires meet exactly at the shared
 coordinate, the overhead line as its own `<g>`-wrapped block, the tap as
 an ordinary flat `Buswork:21` polyline.
 
-2026-09-16: Replaced the just-added Properties Kind dropdown with an
+* 2026-09-16: Replaced the just-added Properties Kind dropdown with an
 up-front palette choice instead (reported directly: a connector's type
 shouldn't be changeable after the fact, same as an element's own
 shape/class can't be — it should be picked before drawing, like an
@@ -1551,7 +1773,7 @@ Ctrl/Cmd-click-connect) is deliberately untouched and still always
 produces `BusWork`, unaffected by any armed wire kind — it was never part
 of the routing tool this applies to.
 
-2026-09-16: Fixed "impossible to draw new wires — canvas is moving",
+* 2026-09-16: Fixed "impossible to draw new wires — canvas is moving",
 introduced by the wire-kind-arming feature just above. `TransformWrapper`'s
 own `disabled` prop (which locks `react-zoom-pan-pinch`'s pan/zoom while
 `armedSymbol`/`routing`/etc. are active, so a click-to-place or an
@@ -1563,7 +1785,7 @@ and any incidental mouse movement during that first click got grabbed as
 a pan instead of registering as the route's start. Added `armedWireKind`
 to that condition, matching `armedSymbol`.
 
-2026-09-16: The user reported "the same bug" after the fix above, so
+* 2026-09-16: The user reported "the same bug" after the fix above, so
 this time verified directly in a real browser (Claude in Chrome, against
 the actual running dev servers) instead of reasoning about it — and it
 wasn't panning at all. `armedWireKind` was correctly locking pan/zoom the
@@ -1598,7 +1820,7 @@ air produced a real `<g data-type="22">` element in the rendered SVG at
 stroke-width 1.5 — confirming the whole path end-to-end, not just the
 one symptom originally reported.
 
-2026-09-16: A batch of smaller requests, all implemented and verified in
+* 2026-09-16: A batch of smaller requests, all implemented and verified in
 the same session:
 
 **The routing tool can now start in mid-air too**, not just end there —
@@ -1701,7 +1923,7 @@ it), falling back to the bare `class` for an element whose shape isn't in
 the current library. Verified live: selecting a placed breaker now shows
 "Breaker" at the top of Properties.
 
-2026-09-16: The click-to-route tool's default behavior is now select, not
+* 2026-09-16: The click-to-route tool's default behavior is now select, not
 draw — a plain click, even one landing squarely on a terminal, only
 starts a route while a wire kind is armed from the Elements palette's own
 "Wires" section (shown pressed/highlighted while active); with nothing
@@ -1731,7 +1953,7 @@ starting a route (previously this would have started one); arming "Wire"
 and clicking the same terminal correctly started a route (dashed preview
 appeared).
 
-2026-09-16: Text/label element, with all its real parameters (Text, Size,
+* 2026-09-16: Text/label element, with all its real parameters (Text, Size,
 Anchor, Bold, For), editable through Properties the same way an
 element's fields are. `Label` gained its own `ID` (backend `model.go`,
 frontend `types/index.ts`) so one specific label can be individually
@@ -1782,7 +2004,7 @@ Delete button. Saved and reloaded the diagram from disk — the label's
 `id`/`for` and the Lamp's `state`/`fillOff`/`fillOn`/`radius` (and
 absent `voltage`) all round-tripped correctly through the `.xml`.
 
-2026-09-16: A selected Lamp now gets its own Properties section instead
+* 2026-09-16: A selected Lamp now gets its own Properties section instead
 of the ordinary element fields it made no sense for: no Voltage class
 `<select>` (a Lamp reads its own fixed Off/On colors, not a voltage
 class color) and no Orientation `<select>` (its own template is a plain
@@ -1804,7 +2026,7 @@ color/On color/Radius with no Voltage class or Orientation field;
 switched State to On and set On color via the picker to `#00ff00` — the
 lamp rendered solid green live.
 
-2026-09-16: A label's own text can now be colored and vertically
+* 2026-09-16: A label's own text can now be colored and vertically
 anchored, not just white with a fixed baseline. `Label` gained `Color`
 (`FillOff`/`FillOn`-style, empty means the original hardcoded white, so
 an already-saved label with no `color` attribute keeps rendering exactly
@@ -1833,7 +2055,7 @@ Verified live: opened a saved diagram's existing label, set Color to
 live; saved and confirmed the `.xml` on disk now reads
 `color="#00ccff" valign="middle"`.
 
-2026-09-16: A label's own font-family is now editable too. `Label`
+* 2026-09-16: A label's own font-family is now editable too. `Label`
 gained `Font` (empty means the original hardcoded Arial, same
 already-saved-label-keeps-rendering-as-before convention `Color`/
 `VAlign` already use); Properties' Label section gained a Font dropdown (`LABEL_FONTS`: Arial/Times New Roman/Courier
@@ -1845,7 +2067,7 @@ Verified live: set a label's Font to Courier New and Size to 32 —
 rendered in the picked monospace-serif font live; saved and confirmed
 the `.xml` reads `font="Courier New"`.
 
-2026-09-16: Fixed every label in a diagram saved before Label had its
+* 2026-09-16: Fixed every label in a diagram saved before Label had its
 own `id` (any diagram from before this session's Label feature work —
 `diagrams/PS_110kV_Example.xml`, 303 of them) all silently sharing id 0,
 which made per-label select/drag/edit/delete break in a hard-to-spot
@@ -1873,7 +2095,7 @@ further edit; saved, and confirmed the `.xml` on disk now carries a
 unique `id="…"` on every one of its 303 `<label>` elements, with
 `lastId` bumped to cover them.
 
-2026-09-17: The right Properties panel now shows and lets you edit a
+* 2026-09-17: The right Properties panel now shows and lets you edit a
 diagram's own Width/Height (plus its read-only file name) whenever a
 diagram is open and nothing else is selected — before this, those two
 fields could only ever be set once, at creation time, in the New Diagram
@@ -1883,7 +2105,7 @@ transition trick already used for canvas selection (`App.tsx`'s
 `hadDiagram` ref), so the fields are visible immediately without an extra
 click.
 
-2026-09-17: A `KindCableLine` connector ("Cable line", data-type 23) now
+* 2026-09-17: A `KindCableLine` connector ("Cable line", data-type 23) now
 renders dashed by default (`stroke-dasharray: 6,5`, `render.go`'s new
 `cableLineDash`), matching the real xsde2svg cable-line renderer (`xsde2svg/internal/modus/element_23.go`'s own
 "штриховая" dash pattern)
@@ -1894,7 +2116,7 @@ own "Cable line" wire-kind icon (`wireKindIcon.ts`) is updated to the
 same `6 5` dasharray so the palette preview now matches the real render
 exactly, rather than a placeholder dash pattern.
 
-2026-09-17: A `KindCableLine` connector's dash pattern is now a real,
+* 2026-09-17: A `KindCableLine` connector's dash pattern is now a real,
 per-instance choice instead of the single hardcoded default from
 earlier today. Added `Connector.LineStyle` (`ConnectorLineStyle`: empty/
 unset, `solid`, `dashed`, `dashDot`, `dotted`), mirroring xsde2svg's own
@@ -1913,12 +2135,12 @@ the Russian names the reference implementation itself uses internally.
 `deleteConnectorSegment`) now carry `lineStyle` over to each half, the
 same way they already do for `dashed`.
 
-2026-09-17: The Elements panel's own equipment/wire/text palette buttons
+* 2026-09-17: The Elements panel's own equipment/wire/text palette buttons
 now use a 10%-tighter padding around each preview icon (`p-1` → the
 Tailwind arbitrary value `p-[3.6px]`) so the icon sits a little closer
 to its button's border.
 
-2026-09-17: A selected element's own type line in Properties (`PropertiesPanel.tsx`) now reads "Name:shape" (e.g.
+* 2026-09-17: A selected element's own type line in Properties (`PropertiesPanel.tsx`) now reads "Name:shape" (e.g.
 "Breaker:41",
 "Load-break switch:42") for every element, not just the ones — Breaker,
 Disconnector — whose palette name already happened to distinguish a
@@ -1926,13 +2148,13 @@ withdrawable variant from a plain one. Matches render.go's own
 `typeComment`/`shapeName` "Breaker:41"-style SVG comment convention
 exactly, just surfaced in the UI too.
 
-2026-09-17: The Elements panel's "Wires" section renames its plain/
+* 2026-09-17: The Elements panel's "Wires" section renames its plain/
 default `KindBusWork` button from "Wire" to "Buswork" (English locale
 only, `connectorKind.BusWork` in `en.ts`) — matching the name
 `render.go`'s own `connectorKindName` map has always used for this kind
 internally (its SVG comment already reads `<!-- Buswork:21 -->`).
 
-2026-09-17: A selected connector's own two true endpoints can now be
+* 2026-09-17: A selected connector's own two true endpoints can now be
 dragged directly — but only when genuinely dangling (not an element's
 own Port, and not shared with another connector as a junction; see
 `diagramOps.isConnectorEndpointDangling`) — closing a real gap where a
@@ -1948,7 +2170,7 @@ interior vertex's filled
 one and a segment midpoint's translucent circle, appearing only on a
 dangling end.
 
-2026-09-17: Added zoom in/zoom out/fit-to-view buttons overlaid on the
+* 2026-09-17: Added zoom in/zoom out/fit-to-view buttons overlaid on the
 canvas, bottom-right (`Canvas.tsx`'s new `ZoomControls`), matching
 sld-viewer's own control layout and styling. "Fit to view" scales and
 centers the whole diagram to the wrapper's current size (a "contain" fit
@@ -1957,7 +2179,7 @@ underlying `setTransform` call to avoid `react-zoom-pan-pinch`'s default
 rAF-driven animation getting stuck on a backgrounded tab) rather than
 resetting to a fixed scale.
 
-2026-09-17: Ground switch (shape 54) read backwards at its raw, unrotated
+* 2026-09-17: Ground switch (shape 54) read backwards at its raw, unrotated
 default — earth/ground plates at the top, switch stub at the bottom —
 confirmed by comparing byte-for-byte against a real xsde2svg corpus
 export (`sld-viewer/assets/sld/*.svg`, 497 occurrences), which always
@@ -1972,7 +2194,7 @@ conventional way —
 stub up toward whatever it taps off of, earth symbol dangling below —
 without a separate trip to Properties' Orientation field.
 
-2026-09-17: Ground switch's own State is no longer inert — Properties
+* 2026-09-17: Ground switch's own State is no longer inert — Properties
 already offered a State dropdown for it, but `base.xml`'s shape-54
 template never consumed the value, so nothing visually changed when it
 was set. Its moving-blade path now uses the same `{state:a|b|c}`/
@@ -2009,12 +2231,12 @@ placed at the grid-aligned y=10 rather than the drawn stub's own true tip (y=12)
 on a 10-unit grid, matching
 Breaker/Disconnector's own ±10 terminals.
 
-2026-09-17: The default grid spacing is now 10 units (was 20) — the
+* 2026-09-17: The default grid spacing is now 10 units (was 20) — the
 server config default (`grid_spacing` in `sld-editor.yaml`) and both
 frontend fallback constants (`Canvas.tsx`, `SettingsPanel.tsx`) that apply
 before a diagram's own `editor.gridSpacing` or the server config loads.
 
-2026-09-17: Ground switch's own stub is now shortened to end exactly at
+* 2026-09-17: Ground switch's own stub is now shortened to end exactly at
 its terminal (y=10) instead of overshooting 2 units past it to the real
 corpus's own y=12 tip — visible on selection as the drawn line sticking
 out past the terminal's own red "X" marker (a deliberate, minor deviation
@@ -2024,7 +2246,7 @@ y=12). Every downstream coordinate (contact bars, ground plates) is
 unchanged, since they're all relative moves from the same point the stub
 still ends at.
 
-2026-09-17: Load-break switch (shape 42) now defaults to State Close on
+* 2026-09-17: Load-break switch (shape 42) now defaults to State Close on
 placement, same as Breaker/Disconnector (`diagramOps`'s
 `DEFAULT_CLOSED_CLASSES` now includes it), and gained a real `<terminals>`
 entry — `<terminal x="0" y="-10"/>`/`<terminal x="0" y="10"/>` — matching
@@ -2035,7 +2257,7 @@ Ctrl/Cmd-click-to-connect could only fall back to its bare anchor for a
 Load-break switch; now both real terminals show as selection markers and
 are proper wiring targets.
 
-2026-09-17: Breaker/Disconnector (withdrawable) — shapes 43/49 — gained a
+* 2026-09-17: Breaker/Disconnector (withdrawable) — shapes 43/49 — gained a
 second, independent status axis: Position status (Service/Normal/Test),
 their own racking position, alongside their existing Operational Status (open/closed/intermediate — the Properties State
 dropdown, now relabeled
@@ -2076,7 +2298,7 @@ renders as offset 0 with no `data-trolley` attribute — visually identical
 to before this change (confirmed against `PS_110kV_Example.xml`'s own 30
 such elements).
 
-2026-09-17: Breaker/Disconnector (withdrawable) — shapes 43/49 — now
+* 2026-09-17: Breaker/Disconnector (withdrawable) — shapes 43/49 — now
 default to Position status Normal on placement (`diagramOps.placeElement`'s
 new `WITHDRAWABLE_SHAPES`/`POSITION_NORMAL`), the same racked-in/connected
 position every such device starts service in. Doesn't change how a freshly
@@ -2084,7 +2306,7 @@ placed one renders (base.xml's `{positionOffset}` already treats nil the
 same as 1/Normal), just gives Properties' own Position status dropdown a
 real starting value instead of "— none —".
 
-2026-09-17: Disconnector (withdrawable):49's own invented Intermediate
+* 2026-09-17: Disconnector (withdrawable):49's own invented Intermediate
 Operational Status animation is now the plain Disconnector's (162) own
 diagonal, verbatim — `l 9.2 9.2`, the exact same segment 162 itself uses —
 instead of a separately-invented diagonal shape. The surrounding
@@ -2094,29 +2316,29 @@ center, exactly like 162's own
 diagonal does relative to its center, while still meeting the fixed
 contact bars on either side.
 
-2026-09-17: Ground terminal (shape 31) gained a real `<terminals>` entry —
+* 2026-09-17: Ground terminal (shape 31) gained a real `<terminals>` entry —
 a single `<terminal x="0" y="-10"/>` — its stem's own far tip, which was
 already exactly grid-aligned (unlike Ground switch's own stub, this needed
 no shortening). Only one terminal, same reasoning as Ground switch: the
 plate fan below is a dead end representing the physical earth, not a node
 anything else attaches to.
 
-2026-09-17: Current transformer (shape 34) shortened from height 22 (its
+* 2026-09-17: Current transformer (shape 34) shortened from height 22 (its
 primary-conductor line spanning ±11) to height 20 (±10), so it's
 grid-aligned, and gained two real `<terminals>` — `(0,-10)`/`(0,10)`, the
 line's own new tips — its coil-loop geometry (already ±8, height 16) was
 left as-is.
 
-2026-09-17: Choke coil (shape 33) and Capacitor (shape 388) each gained
+* 2026-09-17: Choke coil (shape 33) and Capacitor (shape 388) each gained
 two real `<terminals>` at their own stem's two ends — `(0,-20)`/`(0,20)`
 for Choke coil, `(0,-10)`/`(0,10)` for Capacitor — both already exactly
 grid-aligned, so no geometry change was needed for either.
 
-2026-09-17: Fuse (shape 203) and Surge arrester (shape 35) each gained two
+* 2026-09-17: Fuse (shape 203) and Surge arrester (shape 35) each gained two
 real `<terminals>` at `(0,-10)`/`(0,10)` — both symbols' own stems already
 ended exactly there, so no geometry change was needed for either.
 
-2026-09-17: Fault passage indicator (shape 320003) — its own circle+"FPI"
+* 2026-09-17: Fault passage indicator (shape 320003) — its own circle+"FPI"
 text template already existed, but its ring/text color now tracks State
 via a brand new, separate config legend, `fpi_state_colors`
 (`config.Config.FPIStateColors`, served as `GET /api/config`'s
@@ -2155,7 +2377,7 @@ the negated Orient, that cancels the outer element-level rotation for
 just that one fragment — keeping the label upright at any Orientation
 while the ring and its terminals still rotate normally.
 
-2026-09-17: Canvas's own grid-dot overlay (`Canvas.tsx`) now batches
+* 2026-09-17: Canvas's own grid-dot overlay (`Canvas.tsx`) now batches
 `GRID_TILE_FACTOR` (10) grid cells per side into one SVG `<pattern>` tile
 instead of one dot per tile — same dots, same spacing, identical static
 appearance, just ~100x fewer pattern-tile boundaries for a diagram at the
@@ -2168,7 +2390,7 @@ zooming since the scale changes every frame. Batching dots into fewer,
 bigger tiles doesn't eliminate the underlying quirk, but cuts how often a
 seam has a boundary to appear on by roughly `GRID_TILE_FACTOR²`.
 
-2026-09-17: `backend/internal/slddoc` is no longer this editor's own
+* 2026-09-17: `backend/internal/slddoc` is no longer this editor's own
 package — it's replaced by a new standalone Go module,
 `github.com/PVKonovalov/slddoc` (sibling repo at `../slddoc`, required
 via a local `replace` in `backend/go.mod` for now), shared with `sld-svg`
@@ -2196,7 +2418,7 @@ but only because their own on-disk `.svg` predates later feature commits
 shape-71-to-162 disconnector migration — unrelated to this module
 switch).
 
-2026-09-17: Added two new equipment shapes to the palette, both
+* 2026-09-17: Added two new equipment shapes to the palette, both
 stateless (no `{fill}`/`{state:...}`, unlike the switching devices):
 Reactor (37) and Reactor (shunt) (397), ported from xsde2svg's own
 `element_37.go`/`element_397.go`. Reactor's own template (`M 0 -20 v 9 a
@@ -2214,7 +2436,7 @@ already draw, so it gets only one real terminal (top, ±20), the earthed
 side being a dead end the same way theirs is. Both added under the
 existing "Other equipment" category, next to Choke coil (33).
 
-2026-09-17: `Extract` (the shared `slddoc` module, sld-svg's own
+* 2026-09-17: `Extract` (the shared `slddoc` module, sld-svg's own
 side) now also recognizes Reactor (37) and Reactor (shunt) (397) — they
 were previously silently counted in `Report.Skipped`, which is why
 `svg-sld extract` never picked them up from a real corpus SVG even
@@ -2239,7 +2461,7 @@ the original corpus instance's own drawn path. `sld-svg`'s own
 matching templates for both shapes too, so `svg-sld render` doesn't
 regress against a diagram containing either.
 
-2026-09-17: Added 7 more equipment shapes to the palette, all stateless
+* 2026-09-17: Added 7 more equipment shapes to the palette, all stateless
 except Starter — Surge arrester (29, a body-box-with-diagonal variant of
 35), Starter (76, uses the existing `{state:...}` mechanism for its own
 moving contact, no `{fill}`/data-fill legend of its own), Fuse (withdrawable) (154, reuses the existing
@@ -2299,7 +2521,7 @@ produces no missing-shape errors anywhere in the corpus. Spot-checked
 several real rotated instances (a Generator, a Reactor shunt) by hand
 against the fixed anchor math and confirmed exact agreement.
 
-2026-09-18: Digital device (shape 134) — a live SCADA-style analog readout,
+* 2026-09-18: Digital device (shape 134) — a live SCADA-style analog readout,
 distinct from both a plain equipment symbol and a Label. Backend (`slddoc` module): a new `DigitalDevice` entity
 (`Diagram.DigitalDevices`)
 shares Label's own text-styling fields (Anchor/Bold/Color/VAlign/Font/Size)
@@ -2326,7 +2548,7 @@ the same DOM-first-move pattern as a Label's own `dragLabelInDom`), and a
 Properties editor (SCADA tag name/Default value/Unit/Size/Anchor/Vertical
 anchor/Bold/Color/Font/delete). New i18n keys added to both `en.ts`/`ru.ts`.
 
-2026-09-18: Two `slddoc` (shared module) fixes surfaced by inspecting
+* 2026-09-18: Two `slddoc` (shared module) fixes surfaced by inspecting
 `sld-svg/cmd/svg-sld`'s own `extract` output on real corpus files. (1)
 `Extract`'s `parseLabel`/`parseDigitalDevice` never parsed a real source
 `id="..."` attribute at all, so every extracted Label/DigitalDevice always
@@ -2355,7 +2577,7 @@ any non-busbar element) and covered by new round-trip tests, including
 one confirming a genuinely populated `<geometry>` (a real busbar's own
 points) still round-trips untouched.
 
-2026-09-18: `Extract`'s `parseLabel`/`parseDigitalDevice` (`slddoc` module)
+* 2026-09-18: `Extract`'s `parseLabel`/`parseDigitalDevice` (`slddoc` module)
 never read a source `<text>`'s own `fill`/`font-family`/`dominant-baseline`
 style properties at all, so every extracted Label/DigitalDevice silently
 lost its own real color/font/vertical-alignment and rendered with
@@ -2372,7 +2594,7 @@ source (`sld-svg/examples/sld/Examples.svg`) that `id="148701988"` now
 extracts as `color="yellow" valign="middle" font="Arial"`, and added
 corresponding assertions to `TestExtract_EndToEnd`.
 
-2026-09-18: `PropertiesPanel`'s `swatchColor` (the Label/DigitalDevice/Lamp
+* 2026-09-18: `PropertiesPanel`'s `swatchColor` (the Label/DigitalDevice/Lamp
 color-picker fallback) only recognized an already-`#rrggbb` value —
 anything else, including a real CSS named color like `"yellow"` or
 `"darkturquoise"` (exactly what the previous fix now correctly extracts
@@ -2387,7 +2609,7 @@ colors; a genuinely invalid value (e.g. `LAMP_DEFAULTS`' own `fillOff:
 against `diagrams/Examples.xml`'s own `id="148701988"` digital device: the
 color picker now shows yellow instead of white.
 
-2026-09-18: Voltage transformer (shape 55) added to the palette —
+* 2026-09-18: Voltage transformer (shape 55) added to the palette —
 `ClassVoltageTransformer` (`slddoc` module). Ported from xsde2svg's own
 `element_55.go`, 2-winding case only: a real instance's own winding count (2, 3, or 4 circles) is a source-config detail
 the rendered SVG doesn't
@@ -2407,7 +2629,7 @@ against the real source (`sld-svg/examples/sld/Examples.svg`) that all 10
 of its own Voltage transformers now extract as real elements instead of
 landing in `Report.Skipped["55"]`.
 
-2026-09-18: Replaced element selection/click-tolerance's fixed-radius-circle
+* 2026-09-18: Replaced element selection/click-tolerance's fixed-radius-circle
 approach with each element's own real computed bounding box — surfaced by
 the new Voltage transformer (whose anchor sits at its own terminal, far
 from where its actual body is drawn) but a real gap for any shape that's
@@ -2433,7 +2655,7 @@ existing shape (Breaker) still highlights/selects/drags correctly, and
 clicking dead-center in an unfilled circle's own empty interior (no real
 geometry there) now correctly selects it via the new fallback.
 
-2026-09-18: Selection marker styling tweaks (`Canvas.tsx`). A selected
+* 2026-09-18: Selection marker styling tweaks (`Canvas.tsx`). A selected
 symbol element's own real-bounding-box highlight rect is now a thin dashed
 red line (0.5px, `stroke-dasharray: 4 2`) instead of the previous solid
 blue — the fixed-radius fallback circle (for the brief window before an
@@ -2442,7 +2664,7 @@ DigitalDevice's own anchor-point marker is now a red "X" (the same shape
 convention `TERMINAL_MARK_SIZE` already uses for a terminal/node mark, at
 its own larger `SELECTION_MARK_SIZE`) instead of a plain blue circle.
 
-2026-09-18: Fixed Voltage transformer (shape 55)'s own voltage color never
+* 2026-09-18: Fixed Voltage transformer (shape 55)'s own voltage color never
 extracting — every real instance came out gray regardless of its true
 color. `Extract`'s shape-55 case reused the shared `parseOnePortDevice`,
 which reads voltage from a `data-voltage` attribute — but confirmed against
@@ -2459,7 +2681,7 @@ source (`sld-svg/examples/sld/Examples.svg`) to pick up the fix: all 10 of
 its own Voltage transformers now resolve to their real voltage class (previously all unset) and render in their true
 color instead of gray.
 
-2026-09-18: Half-chassis (shape 52) added to the palette —
+* 2026-09-18: Half-chassis (shape 52) added to the palette —
 `ClassHalfChassis` (`slddoc` module). Ported from xsde2svg's own
 `element_52.go`: a withdrawable device's own racking indicator, a short
 stem topped by an arrow-chevron at its own free end (the real electrical
@@ -2477,7 +2699,7 @@ symbol's own local template coordinates before choosing them, and a full
 extract-then-render round trip on that file reproduces all 3 of its own
 instances with no missing-shape errors.
 
-2026-09-18: Upgraded `react-zoom-pan-pinch` from `^3.4.4` (installed 3.7.0)
+* 2026-09-18: Upgraded `react-zoom-pan-pinch` from `^3.4.4` (installed 3.7.0)
 to `^4.2.0`, to fix an intermittent bug where ordinary zoom/pan/select
 interaction could suddenly push the whole diagram far off-screen (a wildly
 wrong `translate()`, appearing as a black/blank canvas — Reset View
@@ -2498,7 +2720,7 @@ upgrade (plus one required source fix — see `sld-viewer`'s own RELEASE.md)
 was applied to the sibling `sld-viewer` project, which shares this same
 pre-4.x version.
 
-2026-09-18: Chassis (shape 51) added to the palette — `ClassChassis`
+* 2026-09-18: Chassis (shape 51) added to the palette — `ClassChassis`
 (`slddoc` module), Half-chassis's (52) own full-sized sibling: both ends of
 the same withdrawable racking-carriage symbol connected by a continuous
 stem, instead of one end left disconnected. Own two terminals sit at ±30 (confirmed against two real corpus instances,
@@ -2522,7 +2744,7 @@ the fixed outer terminals; a full extract-then-render round trip on the
 real corpus reproduces the source geometry with byte-exact math (confirmed
 by hand) and no missing-shape errors.
 
-2026-09-18: Object link (shape 28, "Связь с объектом" in the xsde2svg
+* 2026-09-18: Object link (shape 28, "Связь с объектом" in the xsde2svg
 catalog) added as a placeable connector kind — full scope (backend render
 fix plus frontend palette placement), per the user's own request after
 describing it as "just line with an arrow" and supplying a real xsde2svg
@@ -2578,7 +2800,7 @@ field, matching every other connector kind); saved and reopened the
 diagram to confirm the XML round-trip persists `kind="LinkToObject"`
 verbatim rather than falling into the legacy `"ObjectLink"`-rewrite path.
 
-2026-09-18: A freshly drawn Object link connector now gets an
+* 2026-09-18: A freshly drawn Object link connector now gets an
 auto-generated Name ("Object link-12"), matching Overhead line/Cable
 line's own existing convention — added `LinkToObject: 'Object link'` to
 `diagramOps.ts`'s `NAMED_CONNECTOR_KIND_LABEL`. Unlike Overhead line/Cable
@@ -2589,7 +2811,7 @@ data-name data-voltage>` wrapper), so `writeObjectLink` still never reads
 `Connector.Name` back out — it only shows up in Properties and round-trips
 through the saved XML.
 
-2026-09-18: Power transformer (shape 47) rebuilt into a full nameplate/
+* 2026-09-18: Power transformer (shape 47) rebuilt into a full nameplate/
 winding properties model, at the user's own request quoting a detailed
 real-world requirements list (designation, autotransformer flag,
 2/3/4-winding, per-winding voltage/connection scheme/neutral grounding/
@@ -2718,7 +2940,7 @@ TapChanger, VectorGroupLabel, the drawn connector) round-tripped exactly,
 and that the Breaker element's own saved XML carried no `<windings/>`
 regression.
 
-2026-09-18: Power transformer extraction/Properties bug fixes, reported by
+* 2026-09-18: Power transformer extraction/Properties bug fixes, reported by
 the user against a real corpus diagram (`diagrams/PS_110kV_Valdai.xml`,
 whose own already-extracted `PowerTransformer` elements carry 2 or 3
 `<port>` entries each but no `<windings>` tag at all — exactly what these
@@ -2787,7 +3009,7 @@ adding dedicated `data-*` attributes to xsde2svg's own SVG output (`data-autotra
 `data-winding-type`), a
 cross-repo change discussed but not yet started.
 
-2026-09-18: `parsePowerTransformer` extraction made robust against real
+* 2026-09-18: `parsePowerTransformer` extraction made robust against real
 document-order quirks, found by the user comparing a real xsde2svg
 rendering byte-for-byte against this package's own extract-then-render
 round trip on the same source file (`xsde2svg/examples/test/svg/Test_47_AutoTransformer3Text.svg`) and
@@ -2857,7 +3079,7 @@ tests, since they read real files from sibling repos outside this
 module) confirmed the fix and the grid-snap change against every real
 `.svg` file in both corpora.
 
-2026-09-18: A *freshly placed* (not just extracted) PowerTransformer's own
+* 2026-09-18: A *freshly placed* (not just extracted) PowerTransformer's own
 lead tips now land on the 10-unit grid too — the user's own screenshot
 showed a hand-placed transformer connected to a Breaker producing a short
 non-orthogonal jog right at the transformer's own terminal, since its
@@ -2909,7 +3131,7 @@ Updated regression tests (`TestRender_PowerTransformer2Winding`,
 per-position leg lengths directly, rather than only checking circle
 positions.
 
-2026-09-18: An autotransformer's own tap arc now ends in a real,
+* 2026-09-18: An autotransformer's own tap arc now ends in a real,
 connectable terminal — the user pointed out (with a real xsde2svg
 reference image and a genuine source snippet, `<path d="M 450 80 a 40 40
 0 0 1 41 40" .../><path d="M 450 68 v 12" .../>`) that the arc must end
@@ -2962,7 +3184,7 @@ and confirmed the saved XML carries a real `<port>`/`<node>` at exactly
 anchor+ (0,-50) with a real `<connector>` attached — not just a
 decoration.
 
-2026-09-18: Tap arc visual polish, from the user's own hand-annotated
+* 2026-09-18: Tap arc visual polish, from the user's own hand-annotated
 screenshot of the previous version's own tight, awkward loop: drawn at
 `stroke-width:1` (thinner than every regular winding lead's own `2`,
 making it read as a lesser/decorative line rather than a real electrical
@@ -2988,7 +3210,7 @@ isolated instance (:8099/:5183, the user's own :8090/:5173 dev servers
 untouched) that the new curve reads as a smooth, natural sweep rather
 than the earlier version's own cramped loop.
 
-2026-09-18: A winding's own connection-scheme glyph (and its grounding
+* 2026-09-18: A winding's own connection-scheme glyph (and its grounding
 mark) no longer rotates along with the rest of the transformer when its
 own Orientation is changed, at the user's own request. Real electrical
 leads/circles still rotate normally — only the Y/Δ/Yn glyph itself now
@@ -3016,7 +3238,7 @@ directly against the render API (`POST /api/render`) with a 90°-rotated
 expected, while each winding's own Y/Δ glyph renders inside its own
 counter-rotating `<g>`, keeping the glyph itself upright.
 
-2026-09-18: Production build — a single self-contained binary per (OS/
+* 2026-09-18: Production build — a single self-contained binary per (OS/
 arch, locale) combination, with the frontend's own already-built
 production bundle embedded directly into the Go binary via `go:embed`,
 so a deployment needs no separate static file host, reverse proxy, or
@@ -3087,7 +3309,7 @@ actually running the native `macos-arm64-en` binary end to end (isolated
 port, the user's own dev servers untouched) — API calls, and the real
 UI loading in a browser — from that one binary alone.
 
-2026-09-18: Save/load a diagram directly to/from the user's own machine,
+* 2026-09-18: Save/load a diagram directly to/from the user's own machine,
 independent of the server's own diagrams directory. Backend: three new
 endpoints alongside the existing `/api/render` (all operate on the posted
 diagram JSON directly, not a name in server storage, so they work on the
@@ -3120,7 +3342,7 @@ available browser automation tools, but it shares the same
 correctly loads it as a new, dirty, correctly-named working diagram with
 its element rendered on canvas.
 
-2026-09-18: Graceful shutdown for the backend, since it's a long-running
+* 2026-09-18: Graceful shutdown for the backend, since it's a long-running
 service (systemd unit, Docker container, etc.), not a one-shot script —
 being killed mid-request previously just dropped the connection.
 `api.Server.Run` now takes a `context.Context` and builds its own
@@ -3141,7 +3363,7 @@ binary: sent it a real `SIGTERM` and confirmed the "sld-editor shut down"
 log line and a clean process exit, on an isolated port, the user's own dev
 server untouched.
 
-2026-09-18: Elements palette category headings and per-element names are
+* 2026-09-18: Elements palette category headings and per-element names are
 now translated in the Russian build — previously they were the bundled
 `backend/assets/elements/base.xml` catalog's own raw English `name`/
 `category` XML attributes, shown as-is regardless of locale, since they
@@ -3183,7 +3405,7 @@ correctly, the Properties type label shows the Russian name while the
 underlying persisted `Name` field correctly stays the raw English
 `"Breaker-1"`-style default, and no console errors.
 
-2026-09-21: Sectionalizer (shape 164) added to the Switching
+* 2026-09-21: Sectionalizer (shape 164) added to the Switching
 devices palette — a two-terminal device drawn as a fixed pivot rod plus a
 small pointer arm+arrowhead that swings between Open and Close, geometry
 initially reverse-derived from the real xsde2svg source (`internal/modus/element_164.go`) and cross-checked against a
@@ -3246,7 +3468,7 @@ identical to Open) and via a direct `Extract` test against the real
 corpus-example markup (both a Closed and an Open instance correctly
 recover State and identical (1560,505)/ (1560,525) terminal Nodes).
 
-2026-09-21: A new `Mirror` property (shared `slddoc` module, a separate
+* 2026-09-21: A new `Mirror` property (shared `slddoc` module, a separate
 sibling repo) — every ordinary templated element (everything `internal/
 elements`' library covers, including the freshly-added Sectionalizer) can
 now be flipped horizontally in its own local frame, independent of its own
@@ -3289,7 +3511,7 @@ exactly on the (unmoved) rod; a 2-winding PowerTransformer with
 Δ (winding 1) / Y (winding 2) correctly swaps which side each winding (and
 its own glyph) renders on when mirrored, terminals included.
 
-2026-09-21: `scripts/deploy.sh` — builds (`make linux-ru`) and deploys the
+* 2026-09-21: `scripts/deploy.sh` — builds (`make linux-ru`) and deploys the
 Russian-locale Linux build to the ctrlroom server (`root@192.168.20.23`,
 key `~/.ssh/id_rsa_ctrlroom`): stops the `sld-editor` systemd service over
 ssh, scp's `build/sld-editor-linux-ru` and `backend/assets/elements/
@@ -3305,7 +3527,7 @@ message if neither `.env` nor the environment sets them.
 `DEPLOY_REMOTE_DIR` stays an optional override with its own built-in
 default (`/usr/lib/sld-editor`), same as before.
 
-2026-09-21: Upgraded `vite` (`^5.4.21` -> `^8.3.0`) and `@vitejs/plugin-
+* 2026-09-21: Upgraded `vite` (`^5.4.21` -> `^8.3.0`) and `@vitejs/plugin-
 react` (`^4.3.3` -> `^6.1.1`, the version that supports vite 8) in
 `frontend/package.json`, fixing the two `npm audit` findings (both the
 same underlying esbuild advisory, GHSA-67mh-4wv8-2f99 — dev-server-only,
@@ -3318,7 +3540,7 @@ new warnings, `npm run dev` starts cleanly and the app loads/renders/opens
 a real diagram correctly against the live backend through Vite 8's own dev
 server + proxy, no console errors.
 
-2026-09-21: Every group in the Elements palette (`ElementsPanel.tsx`) is
+* 2026-09-21: Every group in the Elements palette (`ElementsPanel.tsx`) is
 now collapsible — the fixed Wires/Text sections and every dynamic
 equipment category (Switching devices, Transformers, ...) alike, via a
 shared `GroupHeader` (a clickable heading with a chevron that swaps
@@ -3338,7 +3560,7 @@ that then gets collapsed stays armed, same as any other panel state.
 Verified live in the browser: each group toggles independently, collapsing
 one doesn't affect its neighbors, no console errors.
 
-2026-09-21: `Extract` (shared `slddoc` module) no longer silently drops an
+* 2026-09-21: `Extract` (shared `slddoc` module) no longer silently drops an
 xsde2svg element it can't turn into a real Element/Connector — both an
 unrecognized data-type (a `Report.Skipped` call site) and a recognized
 data-type whose own specific instance failed to parse (a `Report.Failed`
@@ -3366,7 +3588,7 @@ diagram's own skipped elements (2 Short-circuiter, 2 Arrow, 1 Cable
 connector, 1 Rectangle, 1 3D button) now show a correctly positioned red
 "Missing: ..." label, no console errors.
 
-2026-09-21: Rectangle (shape 3) implemented full-scope, at
+* 2026-09-21: Rectangle (shape 3) implemented full-scope, at
 the user's own request — a purely decorative annotation box, unlike every
 other shape here not real electrical equipment at all: new
 `ClassRectangle` (shared `slddoc` module) never gets a Voltage/State/
@@ -3406,7 +3628,7 @@ the whole shape, recolor both fill and border, Ctrl/Cmd-click-to-connect
 correctly refuses to wire it to a Breaker, right-click Copy/Delete, and
 Paste — all correct, no console errors.
 
-2026-09-21: Rectangle (shape 3) gets a real, editable border width — new
+* 2026-09-21: Rectangle (shape 3) gets a real, editable border width — new
 `Element.StrokeWidth` (shared `slddoc` module), 0/unset falling back to 1 (the fixed value every other shape's own
 template hardcodes, and the real
 xsde2svg source's own minimum), same convention Radius already uses for a
@@ -3422,7 +3644,7 @@ field defaults to 1, and setting it to 8 visibly thickens the rendered
 border; a direct `/api/render` check confirmed both the explicit value and
 the unset-falls-back-to-1 case.
 
-2026-09-21: Rectangle's own Properties Fill color picker gets a
+* 2026-09-21: Rectangle's own Properties Fill color picker gets a
 "Transparent" button next to its label — `type="color"` only ever
 produces a real #rrggbb value, so once any color's been picked there was
 no way back to the "none" default through the picker itself. New
@@ -3430,7 +3652,7 @@ no way back to the "none" default through the picker itself. New
 color field with the same gap (e.g. Lamp's own FillOff/FillOn have it
 too, not addressed here).
 
-2026-09-21: Arrow (shape 2, Стрелка) implemented full-scope, the same way
+* 2026-09-21: Arrow (shape 2, Стрелка) implemented full-scope, the same way
 Rectangle was — a decorative annotation line, not real electrical
 equipment (new `ClassArrow`, shared `slddoc` module; no Voltage/State/
 Orientation/Ports, `connectElements`/`findConnectionTarget` both refuse it
@@ -3481,7 +3703,7 @@ applies even more to a stroke-only shape), single- and double-headed
 render correctly, corner-drag reshape keeps both arrowheads correct, no
 console errors after the fix.
 
-2026-09-21: Circle (shape 4) implemented full-scope, the same way
+* 2026-09-21: Circle (shape 4) implemented full-scope, the same way
 Rectangle and Arrow were before it — backend `slddoc` module (new
 `ClassCircle`, `writeCircle` drawing a bare `<ellipse cx cy rx ry>` from
 the element's own two opposite-corner `Points` exactly like Rectangle's
@@ -3525,7 +3747,7 @@ backend process left over from before this session's backend changes was
 caught (it reported a false "symbol library missing shape (s): 4" render
 warning) and restarted.
 
-2026-09-21: Cable connector (shape 56) implemented. Unlike
+* 2026-09-21: Cable connector (shape 56) implemented. Unlike
 Rectangle/Arrow/Circle, this is a real two-terminal electrical device (a
 cable termination/splice symbol), decoded from the real xsde2svg source (`element_56.go`)'s own relative-path formula
 into an open two-line
@@ -3555,7 +3777,7 @@ genuine electrical endpoint, unlike the three prior decorative shapes —
 cleaned up afterward; a stale `go run` backend process left over from
 before this session's own backend changes was again caught and restarted.
 
-2026-09-21: Short-circuiter (shape 398) implemented. Decoded from the real
+* 2026-09-21: Short-circuiter (shape 398) implemented. Decoded from the real
 xsde2svg source (element_398.go)'s own relative-path formulas: a
 single-terminal grounding-type switching device, structurally close to
 Ground switch (54) — a fixed tapered earth symbol at the top, one real
@@ -3592,7 +3814,7 @@ becomes a straight bridging bar, and Ctrl/Cmd-click-connected to a nearby
 Breaker — confirming it behaves as a genuine electrical endpoint — cleaned
 up afterward.
 
-2026-09-21: Short-circuiter (shape 398)'s Open/Closed state geometry
+* 2026-09-21: Short-circuiter (shape 398)'s Open/Closed state geometry
 corrected, at the user's own explicit request: rather than the real
 source's own literal pivot geometry (pivoting near the top, next to the
 ground symbol), the state-driven tick/circle, pivot rod, arm, and
@@ -3604,7 +3826,7 @@ symbol instead. Verified live in the browser by placing both shapes side
 by side at the same orientation and state and confirming the rod/circle/
 arrow geometry lines up exactly.
 
-2026-09-21: Short-circuiter (shape 398)'s Open/Closed state geometry
+* 2026-09-21: Short-circuiter (shape 398)'s Open/Closed state geometry
 corrected again, reverting the previous entry above: the user clarified
 the pivot circle belongs on the ground-symbol side, not the terminal
 side, matching the real source's own pivot direction after all (a real
@@ -3621,7 +3843,7 @@ images: Open shows the terminal cap, diagonal pivoting rod with its
 circle marker next to the ground symbol, and filled arrowhead; Closed
 shows a straight bar with the arrowhead, matching exactly.
 
-2026-09-21: Short-circuiter (shape 398) two further corrections, both at
+* 2026-09-21: Short-circuiter (shape 398) two further corrections, both at
 the user's own explicit request. First, the Open-state blade now swings
 counter-clockwise instead of clockwise — this template's default now
 uses element_398.go's own xMirror==1 geometry (the mirrored branch)
@@ -3646,7 +3868,7 @@ state/orientation changes) and via a scratch Extract test against the
 user's own corrected real corpus markup, confirming State comes back as
 0 from the visible group instead of nil.
 
-2026-09-21: Short-circuiter (shape 398) two more corrections to its own
+* 2026-09-21: Short-circuiter (shape 398) two more corrections to its own
 arrowhead, both at the user's own explicit request, comparing directly
 against Sectionalizer (164) placed side by side in the browser. First,
 the arrowhead's own direction was flipped back to element_398.go's
@@ -3670,7 +3892,7 @@ symbol at the bottom, and a fresh instance placed side by side with
 Sectionalizer, both in Open state, shows matching rod/circle/arm/
 arrowhead composition and arrowhead direction.
 
-2026-09-21: Short-circuiter (shape 398)'s Open rod deflection angle
+* 2026-09-21: Short-circuiter (shape 398)'s Open rod deflection angle
 corrected, at the user's own explicit request, to match Sectionalizer (164)'s own deflection exactly: dx:dy of 6:18
 (from Sectionalizer's own
 "M -6 -9 l 6 18"), replacing element_398.go's own h2:y6 constants (7:16) — the real source's own angle read too steep
@@ -3684,7 +3906,7 @@ slightly longer rod. Verified live in the browser: a fresh instance
 placed at 90 degrees next to a fresh Sectionalizer, both in Open state,
 now shows a visually matching shallow diagonal.
 
-2026-09-21: Package substation (shape 385, KTP) implemented, at the
+* 2026-09-21: Package substation (shape 385, KTP) implemented, at the
 user's own request, reversing an earlier decision that had marked shapes
 385/386 out of scope for this editor's "equipment with terminals" model.
 It is a facility-level pictogram, not switchgear in the usual sense, but
@@ -3727,7 +3949,7 @@ Fill/State/Appearance controls all work (including the Transparent
 button), and Ctrl/Cmd-click-connecting to a nearby Breaker confirms the
 terminal behaves as a genuine electrical endpoint.
 
-2026-09-21: Fixed a real Extract bug for Package substation (385),
+* 2026-09-21: Fixed a real Extract bug for Package substation (385),
 reported directly against a real production element (Distributed
 grid.svg, element id 148790560) that Extract failed to recognize.
 `parsePackageSubstation` required the real source's own `rotate()`
@@ -3739,7 +3961,7 @@ the box variant, or the bare `<path>`'s own first "M x y" point for the
 triangle variant, whenever no `rotate()` is present. Verified against the
 user's exact reported element.
 
-2026-09-21: Implemented Enclosed transformer substation (ZTP, shape
+* 2026-09-21: Implemented Enclosed transformer substation (ZTP, shape
 
 386) — the same facility-level-pictogram family as Package substation (385), a fixed 36-unit outer square around an
      always-drawn downward
@@ -3761,7 +3983,7 @@ user's exact reported element.
      rendering), all Properties controls, and Ctrl/Cmd-click-connecting to a
      nearby Breaker.
 
-2026-09-21: Added an optional overlay label (Element.PropertyText) to
+* 2026-09-21: Added an optional overlay label (Element.PropertyText) to
 Package substation (385) and Enclosed substation (386), matching a real
 source update the user made to xsde2svg (element_385.go/element_id386.go):
 every real instance can carry a short centered text label (e.g. a
@@ -3788,7 +4010,7 @@ after setting Orientation to 90° and enabling Mirror together, for both
 the box and triangle (NType 1) variants of 385 and for 386; dragging a
 labeled element keeps the label attached and upright throughout.
 
-2026-09-21: Implemented Cable joint/coupling (shape 32) — a real
+* 2026-09-21: Implemented Cable joint/coupling (shape 32) — a real
 two-terminal electrical device marking where two cable segments are
 spliced. Checked 500+ real corpus instances across 17 files before
 implementing: every single one uses the same plain geometry (a vertical
@@ -3810,7 +4032,7 @@ connecting to a nearby Breaker (the terminal behaves as a genuine
 electrical endpoint, and the connector follows correctly when rotated
 after the fact).
 
-2026-09-21: Junction point (7) gained real per-instance Radius and Fill,
+* 2026-09-21: Junction point (7) gained real per-instance Radius and Fill,
 after the user asked to check a real corpus instance with a filled dot
 and a non-default radius. Checked 9895 real corpus instances across
 every example file: ~65% draw a dot filled with their own voltage color,
@@ -3841,7 +4063,7 @@ disk) and the new wrapped one. Verified live in the browser: a custom
 Fill color and Radius render correctly, and the Transparent button
 correctly clears back to a hollow look.
 
-2026-09-21: Fixed two real Extract bugs on Package/Enclosed substation (385/386), reported directly against real
+* 2026-09-21: Fixed two real Extract bugs on Package/Enclosed substation (385/386), reported directly against real
 production elements. First:
 Fill (the real source's own Abonent flag, filling the inner rectangle/
 triangle solid) was wired into rendering from the start but never
@@ -3858,7 +4080,7 @@ being wired into rendering. The older, single-purpose `data-ntype` is
 still read as a fallback, since a real, independently-generated xsde2svg
 v1.4.12 corpus export was found to already carry it before this change.
 
-2026-09-21: Gave Lamp (106) the same attached-label fix Junction point (7) got earlier today, for the identical reason —
+* 2026-09-21: Gave Lamp (106) the same attached-label fix Junction point (7) got earlier today, for the identical reason —
 the user pointed out a
 real corpus instance with a `<circle data-type="106">` followed by an
 unlinked `<text>` sibling Extract couldn't associate with it.
@@ -3870,7 +4092,7 @@ and the label synthesis (`parseAttachedLabel`) are shared helpers, not
 duplicated, since both shapes' own fix is identical. Verified against
 scratch tests covering both the bare and grouped forms.
 
-2026-09-21: Made FaultPassageIndicator's (320003) own centered "FPI"
+* 2026-09-21: Made FaultPassageIndicator's (320003) own centered "FPI"
 label editable — it was a fixed literal directly in base.xml's own
 template, and unlike Junction point's/Lamp's own labels this shape has
 no real source counterpart to recover at all (element_320.go's own
@@ -3893,7 +4115,7 @@ Verified live in the browser: a freshly placed instance's own Properties
 panel already shows the configured "FPI" as a real (not placeholder)
 value, and editing it re-renders correctly.
 
-2026-09-21: Added gzip response compression (`internal/api/server.go`,
+* 2026-09-21: Added gzip response compression (`internal/api/server.go`,
 `github.com/gin-contrib/gzip`, pinned to v1.0.1 — the latest version
 forces a Gin upgrade that transitively pulls in unrelated, heavy
 dependencies like a QUIC implementation and a MongoDB driver, so stayed
@@ -3914,7 +4136,7 @@ compress it itself; a bigger, separate change (see TODO.md's own
 higher-effort option considered: incremental/patch-based re-rendering
 instead of a full diagram+full SVG round trip on every edit).
 
-2026-09-22: Added an `-open-browser` CLI flag (`cmd/sld-editor/main.go`,
+* 2026-09-22: Added an `-open-browser` CLI flag (`cmd/sld-editor/main.go`,
 default off) that, once the server starts listening, opens the editor's
 URL in the user's default browser via `github.com/pkg/browser`
 (`http://localhost:<port>`, the port parsed from `server.bind`) after a
@@ -3924,7 +4146,7 @@ built binary run the same way) so the app doesn't have to be manually
 opened in a browser tab every time it's started; has no effect on a
 headless/server deployment that doesn't pass the flag.
 
-2026-09-22: Added shape 113 (Объемная кнопка/3D button) — a purely
+* 2026-09-22: Added shape 113 (Объемная кнопка/3D button) — a purely
 decorative annotation widget (no Voltage/Ports/State, never a
 connectElements/routing endpoint, same as Rectangle/Circle/Arrow), drawn
 from its own two Points the same drag-two-corners way as those three, but
@@ -3963,7 +4185,7 @@ its own call to
 `fpiStateColorLegend` parameters the shape-320003/FPI work added — see that
 repo's own `RELEASE.md`.
 
-2026-09-22: Fixed `Extract`'s own `parseGroundSwitch` (`slddoc` module):
+* 2026-09-22: Fixed `Extract`'s own `parseGroundSwitch` (`slddoc` module):
 it unconditionally required a real GroundSwitch (shape 54) instance to
 carry a `rotate()` transform, so a real instance placed at the default (unrotated) orientation — a completely normal
 case, not an edge case —
@@ -3988,7 +4210,7 @@ unrotated instances across it), and the two ids the user reported now
 extract at (738,781)/ (821,778) — matching by hand-derivation from their
 own state-indicator sub-path too.
 
-2026-09-22: Added shape 335 (Road) — a purely decorative geographic
+* 2026-09-22: Added shape 335 (Road) — a purely decorative geographic
 background line (no Voltage/Ports/State, never a connectElements/routing
 endpoint, same as Rectangle/Circle/Arrow/Button). Unlike those four's own
 fixed-two-point conventions, a Road's geometry is an arbitrary multi-vertex
@@ -4022,7 +4244,7 @@ the live app (drawn, saved, reloaded, dragged — the dragged polyline's
 own points shifted by exactly the drag delta) plus an `Extract` check
 against the app's own saved output.
 
-2026-09-22: Made the Elements panel's own layout (which groups exist, in
+* 2026-09-22: Made the Elements panel's own layout (which groups exist, in
 what order, and what's in each) fully config-driven, replacing three
 different mechanisms that used to determine it (a per-symbol `category`
 attribute in `base.xml`, plus the "Wires" and "Text" sections' own
@@ -4060,7 +4282,7 @@ reorder test (moving "Indicators" to the front of `palette:` and
 restarting) confirming the panel actually reflects a config change with
 no code touched.
 
-2026-09-22: Added shape 292 (Post-type pole) — a purely
+* 2026-09-22: Added shape 292 (Post-type pole) — a purely
 decorative structural marker on a pole-by-pole layout diagram, not real
 electrical equipment (no Ports/Voltage/State, never a connectElements/
 routing endpoint — same as Rectangle/Circle/Arrow/Button/Road). Unlike
@@ -4101,7 +4323,7 @@ PowerTransformer edge cases, unrelated), and a full round trip via the
 live app (placed, selected, toggled Square live in the DOM, saved,
 reloaded) plus an `Extract` check against the app's own saved output.
 
-2026-09-22: Properties' own "Name:shape" type line (e.g. "Power
+* 2026-09-22: Properties' own "Name:shape" type line (e.g. "Power
 transformer:47" — the same xsde2svg `ObjectType`-code convention
 `render.go`'s own `typeComment` annotates the rendered SVG with) was only
 ever shown for an Element; a Connector, Label, or DigitalDevice showed no
@@ -4127,7 +4349,7 @@ every kind (Element, a `BusbarWire`/`OverheadLine` Connector, a Label, a
 DigitalDevice) showing its own correct "Type:ID" line, `BusbarWire`
 correctly falling back to no code.
 
-2026-09-22: Added shape 1 (Line) — the very first xsde2svg
+* 2026-09-22: Added shape 1 (Line) — the very first xsde2svg
 `ObjectType` code, and until now the textbook example of a "generic draw
 primitive" `TODO.md` explicitly excluded by name (same "earlier judgment
 was wrong" pattern as 113/335/292 before it). A purely decorative generic
@@ -4174,7 +4396,7 @@ exactly), and a full round trip via the live app (drawn, selected, both
 dash variants toggled live in the DOM, saved, reloaded) plus an `Extract`
 check against the app's own saved output.
 
-Date: 2026-09-22 — Fixed a real `Extract` mislabeling bug: a plain
+Date: * 2026-09-22 — Fixed a real `Extract` mislabeling bug: a plain
 Buswork connector (real xsde2svg `data-type="21"`, "Ошиновка") was being
 imported as `KindBusbarWire` instead of `KindBusWork`, so Properties
 showed it as "Busbar wire" with no `:21` type code instead of the correct
@@ -4210,7 +4432,7 @@ open, same as the pre-existing legacy rewrites, but only persists to
 disk on that diagram's next explicit save — the affected on-disk files
 were not proactively batch-resaved.
 
-Date: 2026-09-22 — Ported xsde2svg shape 320001, (Powerflow direction), a purely decorative status indicator: a single
+Date: * 2026-09-22 — Ported xsde2svg shape 320001, (Powerflow direction), a purely decorative status indicator: a single
 bold arrow glyph ("→"/"←", chosen by a two-way State toggle) drawn at its
 own anchor and rotated by the ordinary Orientation mechanism — no
 electrical Ports/Voltage of its own, so it's never a valid
@@ -4240,7 +4462,7 @@ live app (placed, direction/color/orientation edited live, dragged,
 saved, reloaded — the saved XML/rendered SVG both matched real xsde2svg
 markup byte-for-byte).
 
-Date: 2026-09-22 — Added subdirectory support to the diagrams directory:
+Date: * 2026-09-22 — Added subdirectory support to the diagrams directory:
 the File panel's own Open list is now a folder browser instead of a flat
 list — subdirectories (lucide `Folder` icon) shown before diagrams, both
 groups sorted alphabetically (case-insensitive; diagrams previously
@@ -4282,7 +4504,7 @@ found already sitting in the diagrams directory — invisible before this
 change, since the old flat `List()` silently skipped every subdirectory
 entry outright).
 
-Date: 2026-09-22 — Backend half of "Reducing frontend/backend traffic"'s
+Date: * 2026-09-22 — Backend half of "Reducing frontend/backend traffic"'s
 own incremental-rendering plan (see TODO.md): a new `slddoc.RenderFragments`
 renders only a requested set of ids' own markup instead of a whole `<svg>`
 document — still resolving voltage/topology across the *entire* diagram (an id's own color can depend on a VoltageClass
@@ -4315,7 +4537,7 @@ backend` (a new end-to-end HTTP test against `/api/render/fragments`,
 plus the existing full suite confirming the `Render`/`renderElement`
 refactor didn't change a single byte of existing output).
 
-Date: 2026-09-22 — Frontend half of "Reducing frontend/backend
+Date: * 2026-09-22 — Frontend half of "Reducing frontend/backend
 traffic"'s own incremental-rendering plan (see TODO.md), wiring up the
 backend `RenderFragments`/`/api/render/fragments` support added earlier
 today: `Canvas.tsx`'s debounced commit path now diffs the latest diagram
@@ -4359,7 +4581,7 @@ each still fired the original full `/api/render`; Save followed by a
 full page reload round-tripped every one of those edits correctly either
 way.
 
-Date: 2026-09-22 — Ported xsde2svg shapes 312 (Table) and 313 (Table 2), both purely decorative annotations (no Ports/
+Date: * 2026-09-22 — Ported xsde2svg shapes 312 (Table) and 313 (Table 2), both purely decorative annotations (no Ports/
 Voltage, never a connectElements/routing endpoint). **312** is
 drag-two-corners like Rectangle/Button, reusing existing Element fields
 entirely — Fill/Stroke/StrokeWidth/Points, LineStyle (its own real dash
@@ -4435,7 +4657,7 @@ server (picking up the `slddoc` fix), and reloaded — every field (including th
 wrapper tags) round-tripped
 correctly.
 
-2026-09-22: Fixed a color bug in DigitalDevice (shape 134) extraction —
+* 2026-09-22: Fixed a color bug in DigitalDevice (shape 134) extraction —
 the real xsde2svg source (`element134`) draws each reading's own colored
 status background as a bare, untyped, id-less `<rect>` immediately
 preceding its `data-type="134"` `<text>`, but `Extract` only ever read the
@@ -4473,7 +4695,7 @@ unrelated reading is left as an ordinary Rectangle rather than being
 swept in, and two synthesized rects in the same document get distinct
 ids) and `sld-editor/backend`.
 
-2026-09-22: Added a "Start buswork" context menu item for any routable
+* 2026-09-22: Added a "Start buswork" context menu item for any routable
 element, busbar, or connector (`frontend/src/components/Canvas.tsx`) —
 starts the click-to-route tool directly from wherever was right-clicked,
 without first visiting the Elements palette's own "Wires" section to arm
@@ -4498,7 +4720,7 @@ first point exactly matched the breaker's own top terminal (element anchor (540,
 connector's
 literal first point).
 
-2026-09-22: Extended Shift+click multi-select to a single mixed selection
+* 2026-09-22: Extended Shift+click multi-select to a single mixed selection
 across elements, connectors, labels, and digital devices together —
 previously Shift+click only worked for elements (`selectedElementIds`);
 clicking a second wire or text label just replaced the selection instead
@@ -4551,7 +4773,7 @@ confirmed via the DOM), and deleted the original 3-item selection (confirmed exa
 leaving the untouched
 second breaker and the pasted copies alone).
 
-2026-09-24: Import an xsde2svg-style `.svg` by dropping (or picking) it
+* 2026-09-24: Import an xsde2svg-style `.svg` by dropping (or picking) it
 instead of a `.xml`. New `POST /api/import/svg` runs the sibling `slddoc`
 module's own `Extract` (the same reconstruction `sld-svg`'s
 `svg-sld extract` CLI performs) and returns `{diagram, report}`; the
@@ -4569,7 +4791,7 @@ silently dropped. New i18n keys `file.invalidDiagramFile` (replacing
 `file.importFailed`. Verified against every SVG in
 `sld-viewer/assets/sld/`.
 
-2026-09-24: Import log and default voltage for an imported `.svg`. Each
+* 2026-09-24: Import log and default voltage for an imported `.svg`. Each
 `.svg` import now opens an Import log dialog (`frontend/src/components/ImportLogDialog.tsx`) listing what
 `slddoc.Extract` captured (element/connector/label/digital-device/node
 counts), each extracted voltage class with its color and how many
@@ -4590,7 +4812,7 @@ already held (also reused by Extract's own `addMissingLabel`). i18n: new
 `importLog.*` keys and `file.showImportLog`; the now-unused
 `file.importWithOmissions`/`importSkipped`/`importFailed` were removed.
 
-2026-09-24: Confirm before a dropped/picked file replaces an existing
+* 2026-09-24: Confirm before a dropped/picked file replaces an existing
 diagram. Dropping (or picking) a `.xml`/`.svg` whose name, minus its
 extension, matches a diagram already on the server now shows a "Diagram
 already exists" dialog (`frontend/src/components/ConfirmReloadDialog.tsx`)
@@ -4604,7 +4826,7 @@ and the File panel's picker call), `pendingImport`/
 `lib/diagramPath.ts`'s `baseName`. New i18n keys `reload.title`/
 `reload.message`/`reload.reload`.
 
-2026-09-24: Added a favicon — a white busbar with a closed breaker feeder
+* 2026-09-24: Added a favicon — a white busbar with a closed breaker feeder
 on the app's accent blue (`frontend/public/favicon.svg`), plus
 `favicon.ico` (16/32 px), `favicon-16.png`/`favicon-32.png` and a 180 px
 `apple-touch-icon.png` generated from it with `rsvg-convert` as fallbacks
@@ -4613,7 +4835,7 @@ from `frontend/index.html`; Vite copies `public/` into `dist/`, so the
 embedded production binary serves them too (verified `/favicon.ico` etc.
 return 200 from a binary built with the new `dist/` embedded).
 
-2026-09-24: Wrote a reference specification of the diagram XML format,
+* 2026-09-24: Wrote a reference specification of the diagram XML format,
 `slddoc/FORMAT.md` (in the shared slddoc module, since it owns the
 format). It covers document structure, id rules (`lastId`, shared id space,
 0 = unset), every section and attribute (layers, voltage classes, nodes,
@@ -4626,7 +4848,7 @@ values `Load` rewrites, and a complete example. The example was verified to
 load with `slddoc.Load` and save back byte-for-byte identical. Linked from
 the slddoc and sld-svg READMEs.
 
-2026-09-24: Diagram source files now use the dedicated `.xsld` extension
+* 2026-09-24: Diagram source files now use the dedicated `.xsld` extension
 instead of `.xml` (the content is unchanged — slddoc's XML format, see
 `slddoc/FORMAT.md`). The backend store lists, loads and saves
 `<name>.xsld` (+ `<name>.svg`); the File panel's picker and the window-wide
@@ -4638,7 +4860,7 @@ type, not the extension. sld-svg's `svg-sld extract`/`render` switched to
 `.xsld` as well; element library files (`base.xml`, `symbols.xml`) keep
 `.xml`.
 
-2026-09-24: Opening a diagram now asks for its voltage level when the file
+* 2026-09-24: Opening a diagram now asks for its voltage level when the file
 doesn't set one. After `openDiagram` (File panel) or a dropped/picked
 `.xsld`, a new `DefaultVoltageDialog` ("Diagram voltage level") appears
 whenever `editor.defaultVoltage` is missing or points to a voltage class
@@ -4651,7 +4873,7 @@ unset until the diagram is reopened. Not shown for `.svg` imports (the
 import log dialog already has this picker) or new diagrams (the New dialog
 asks). en/ru strings added.
 
-2026-09-24: The Properties panel's diagram view (nothing selected) now has
+* 2026-09-24: The Properties panel's diagram view (nothing selected) now has
 two collapsible groups, both starting collapsed: **Layers** — rename, add (`diagramOps.addLayer`) or delete
 (`removeLayer`) the diagram's `<layers>`,
 with a per-layer object count (`layerUsage`); the base layer `0` can't be
@@ -4663,7 +4885,7 @@ only the Default voltage picker). The collapsible group header was factored
 out of the Elements panel into `components/panels/GroupHeader.tsx`, and the
 voltage-class i18n keys moved from `settings.*` to `diagram.*`.
 
-2026-09-24: Voltage classes named after their own color are renamed from
+* 2026-09-24: Voltage classes named after their own color are renamed from
 the server's `voltage_colors` presets when a diagram is opened or imported (`diagramOps.applyPresetVoltageNames`): a
 class whose name is empty or equals
 its color (e.g. `name="#962896" color="#962896"`, as Extract names a color
@@ -4672,7 +4894,7 @@ compared case-insensitively (`10 kV`). A class already renamed by hand is
 left alone. When anything was renamed the diagram is marked dirty, so the
 next Save writes the new names into the `.xsld`.
 
-2026-09-24: The git tag is now the program version, shown in a new About
+* 2026-09-24: The git tag is now the program version, shown in a new About
 dialog. `git describe --tags --always --dirty` (e.g. `v1.0.0`,
 `v1.0.0-3-gabc1234`, `-dirty`; `dev` without git) is computed once by the
 root Makefile (`VERSION`, overridable with `make VERSION=…`) and baked into
@@ -4684,7 +4906,7 @@ version into the container. A new About button at the bottom of the sidebar
 opens `components/AboutDialog.tsx` with the program icon, name, version and
 a short description (en/ru).
 
-2026-09-24: Moved the open diagram's own file actions — Save, Save As and
+* 2026-09-24: Moved the open diagram's own file actions — Save, Save As and
 Export (Download XSLD / Download SVG) — from the left File panel to the
 Properties panel's diagram view (nothing selected), in a new
 `components/panels/DiagramFileSection.tsx` placed under File name/Width/
@@ -4693,14 +4915,14 @@ log", which belongs to the last import). Save As now writes next to the open
 diagram (its own folder) instead of into whichever folder the File panel is
 browsing; a typed name can still carry `/` segments to nest deeper.
 
-2026-09-24: Fixed a dropped/picked file being imported into the diagrams
+* 2026-09-24: Fixed a dropped/picked file being imported into the diagrams
 root instead of the folder the File panel is browsing: the import's target
 name is now `<current folder>/<file name>` (`importTargetName` in
 `DiagramContext`), used consistently for the "already exists?" check, the
 Reload confirmation (fixed on `pendingImport`, so browsing elsewhere before
 answering doesn't change it) and the opened diagram's own name.
 
-2026-09-24: Several files can be imported at once — dropped together, or
+* 2026-09-24: Several files can be imported at once — dropped together, or
 picked together in "Load from file…" (now a multi-select picker). A single
 file still opens in the editor as before; several files are each parsed (.xsld) or reconstructed (.svg), given the same
 fixes a single import gets (`lib/importDiagram.ts`'s `prepareImport`: id backfill, preset voltage-class
@@ -4711,7 +4933,7 @@ skipped. The new `components/BatchImportDialog.tsx` then lists each file as
 Saved / Exists — skipped / Failed (with its message) and offers "Overwrite
 skipped (N)". en/ru strings added; drop hint/overlay texts updated.
 
-2026-09-24: Added `make package` and `make release` to the root Makefile.
+* 2026-09-24: Added `make package` and `make release` to the root Makefile.
 `package` packs every binary in `build/` (skipping older archives and stray
 `*.gz` files) into `build/sld-editor-<VERSION>.tar.gz` — the same git-tag
 `VERSION` the binaries carry — under one top-level `sld-editor-<VERSION>/`
@@ -4723,7 +4945,7 @@ built yet. `release` = `all` + `package`. Verified by unpacking an archive
 and starting the binary from it (config, element library and UI all
 resolved).
 
-2026-09-24: Stopped committing generated frontend files, so a build no
+* 2026-09-24: Stopped committing generated frontend files, so a build no
 longer leaves the git tree dirty (and a tagged build no longer gets a
 `-dirty` version). `frontend/src/i18n/active.ts` (written by
 `generate-active-locale.mjs` before every dev/build run) and
@@ -4735,7 +4957,7 @@ work in a fresh clone (verified with dist/ holding only `.gitkeep`); the
 Makefile's `frontend-en`/`frontend-ru`/`clean` targets recreate it after
 wiping the folder.
 
-2026-09-25: Added the Power circuit breaker (xsde2svg type 399) as a new
+* 2026-09-25: Added the Power circuit breaker (xsde2svg type 399) as a new
 two-state `PowerCircuitBreaker` class (Open/Close only,
 starts Closed when placed), listed under "Switching devices". Its template
 follows the real source's own `element_399.go`: Disconnector's body, a
@@ -4748,7 +4970,7 @@ which every real closed instance's blade path ends with and which would
 otherwise have made each one fail to import. Checked against 60 real
 diagrams: every 399 instance was extracted, none failed.
 
-2026-09-25: Added the Polygon (xsde2svg type 16), a
+* 2026-09-25: Added the Polygon (xsde2svg type 16), a
 decorative closed shape listed under "Annotations". It is drawn by dragging
 two corners, which creates an isosceles triangle inside that box (the shape
 154 of 169 real corpus instances have); each vertex can then be dragged on
@@ -4759,12 +4981,12 @@ real xsde2svg output, and SVG import (`slddoc.Extract`) recognizes it with
 its fill, stroke, width and dash style: all 169 real instances across 64
 diagrams import, none fail.
 
-2026-09-25: Moved the diagram's Background color picker from the Settings
+* 2026-09-25: Moved the diagram's Background color picker from the Settings
 panel to the Properties panel's diagram view (nothing selected), below
 Width/Height. It still edits the same saved `editor.background` value; the
 i18n key was renamed from `settings.background` to `properties.background`.
 
-2026-09-25: A Polygon is now drawn pen-tool style instead of by dragging a
+* 2026-09-25: A Polygon is now drawn pen-tool style instead of by dragging a
 box into a triangle: with Polygon armed, each click on the canvas adds a
 vertex (grid-snapped), with a live outline, a dashed segment to the cursor,
 and a circle on the first vertex that turns green when a click there would
@@ -4772,7 +4994,7 @@ close the shape. Clicking the first vertex (or pressing Enter) closes it
 with at least 3 vertices; Backspace removes the last vertex, Esc cancels.
 While drawing, clicks only add vertices and never select existing objects.
 
-2026-09-25: Added the Arc (xsde2svg type 9), a decorative arc listed
+* 2026-09-25: Added the Arc (xsde2svg type 9), a decorative arc listed
 under "Annotations". It is stored the way an SVG arc command is — start and
 end points plus radii and the large-arc/sweep flags — so a real
 xsde2svg arc imports and saves back exactly (the real source's fixed 1°
@@ -4784,7 +5006,7 @@ Properties edits border color/width, the radii and the two points; the
 flags are shown read-only. Real arcs carry no id, so SVG import assigns
 one: all 65 real instances across 14 diagrams import.
 
-2026-09-25: Added the Fork (xsde2svg type 26), a three-terminal
+* 2026-09-25: Added the Fork (xsde2svg type 26), a three-terminal
 wiring element listed under "Wiring": a "V" with a terminal at its vertex
 and at each arm tip, so one wire can come in and two go out. Its arm length
 is set per element (Properties' "Arm length", default 10), since real
@@ -4794,7 +5016,7 @@ recognizes it (with its size, orientation and connected wires) and assigns
 an id, since real forks carry none: all 38 forks on sld-svg's
 Test_26_Divarication_3 sheet and both real corpus instances import.
 
-2026-09-29: Rewrote CLAUDE.md. Fixed stale facts: the diagram model now lives
+* 2026-09-29: Rewrote CLAUDE.md. Fixed stale facts: the diagram model now lives
 in the sibling `slddoc` module (not `backend/internal/slddoc`), the single-test
 example now points at a real package, and many shapes (not just Breaker and
 Disconnector) declare terminals. Added the missing `-open-browser`/`-version`
@@ -4803,13 +5025,13 @@ and a note that the frontend has no tests or linter. Trimmed it from ~64 KB to
 ~9 KB, keeping commands, architecture and rules that span several files, and
 dropping per-function detail already covered by the code and RELEASE.md.
 
-2026-09-29: Rewrote TODO.md as a checklist of open tasks only: editor features (45° routing, busbar-endpoint re-routing,
+* 2026-09-29: Rewrote TODO.md as a checklist of open tasks only: editor features (45° routing, busbar-endpoint re-routing,
 undo/redo), every shape still marked
 not done in `elements.md`, and known gaps in already-ported shapes. Dropped the
 descriptions of finished work, already recorded here, and the stale entries
 that listed 16/51/52/55 as not ported.
 
-2026-09-29: Custom elements — predefined diagram fragments (e.g. a breaker
+* 2026-09-29: Custom elements — predefined diagram fragments (e.g. a breaker
 with its disconnectors and ground switches) placed from the palette like any
 other element. Each one is an ordinary `.xsld` diagram in the new
 `custom_elements.dir` folder (`../custom-elements` by default; `CB.xsld` is
@@ -4827,7 +5049,7 @@ unknown layers fall back to the base layer. Placing is single-shot and Esc
 cancels, like every other palette tool. Added `placeElement`'s shared
 `NO_VOLTAGE_CLASSES` set, and English/Russian strings for the new group.
 
-2026-09-29: Save selection as custom element. Right-clicking a selection now
+* 2026-09-29: Save selection as custom element. Right-clicking a selection now
 offers "Save as custom element…", which asks for a name (`SaveCustomElementDialog`) and saves the selection to the
 custom-elements
 folder via the new `PUT /api/custom-elements?name=` (a bare file name; an
@@ -4841,7 +5063,7 @@ keeps its port and node. Label.for is kept only when its element is selected
 too. The contents are shifted by whole grid steps to start one step from the
 top-left, the page is cropped to fit, and the editor settings are copied.
 
-2026-09-29: Fixed ports per shape, and a crash that blocked all wiring. A
+* 2026-09-29: Fixed ports per shape, and a crash that blocked all wiring. A
 one-point wire in a diagram made every pointer move and click while drawing a
 wire throw (`snapPointOnSegment` read a missing second point), so no wire
 could be finished anywhere in that diagram; such a wire came from dragging a
@@ -4870,7 +5092,7 @@ Junction point (7) got a terminal at its dot (matching slddoc's single port),
 and `custom-elements/CB.xsld` was rewritten in the repaired form (both ground
 switches are real junctions, Disconnector-3 has both ports).
 
-2026-09-29: A wire with no voltage class (or an unknown one) is now drawn gray,
+* 2026-09-29: A wire with no voltage class (or an unknown one) is now drawn gray,
 the same neutral fallback a device already used, instead of black, which was
 nearly invisible against the dark diagram background. The change is in the
 sibling `slddoc` module's `renderConnector` (it resolves the color once and
@@ -4878,7 +5100,7 @@ passes it to every wire kind: Buswork, Overhead line, Cable line, Object
 link), with a new `TestRender_ConnectorWithoutVoltageIsGray`; it applies to the
 live canvas, the saved `.svg` and SVG downloads alike.
 
-2026-09-29: Reworked selection, copying and panning on the canvas. A left-drag
+* 2026-09-29: Reworked selection, copying and panning on the canvas. A left-drag
 from empty canvas now draws a selection frame: left-to-right (solid frame)
 selects only what lies fully inside, right-to-left (dashed frame) everything it
 touches, with the candidates highlighted while dragging; Shift or Ctrl/Cmd adds
@@ -4898,7 +5120,7 @@ wire. Added `USER_GUIDE.md`, a first end-user guide covering files, navigation,
 placing, selecting, copying, wiring, connections, custom elements, Properties,
 Settings and keyboard shortcuts, linked from README.md.
 
-2026-09-29: Busbar connections. A busbar keeps one terminal (port, on its own
+* 2026-09-29: Busbar connections. A busbar keeps one terminal (port, on its own
 node) per connection point, as before; the downstream topology processor merges
 them into one node. What was missing: a wire end or device terminal lying
 exactly on a busbar's line only became one of its terminals when a wire was
@@ -4914,7 +5136,7 @@ diagrams: no connection group split, no node moved; 1,133 busbar terminals
 added across 90 diagrams (mostly SVG imports, whose busbars had no port on
 their shared bus node). USER_GUIDE.md and CLAUDE.md updated.
 
-2026-09-29: Help button. The sidebar has a new Help button (above About) that
+* 2026-09-29: Help button. The sidebar has a new Help button (above About) that
 opens the user guide in a large scrollable dialog (`components/HelpDialog.tsx`;
 Esc, clicking outside or the close button dismisses it). The guide file is set
 by the new `user_guide` config entry (`assets/USER_GUIDE.md`, the guide's new
@@ -4927,7 +5149,7 @@ theme by `.guide-content` (headings, lists, tables, inline code). `make package`
 ships the guide. English/Russian strings added; the guide itself is English
 only.
 
-2026-09-29: Russian user guide. Added `backend/assets/USER_GUIDE.ru.md`, a full
+* 2026-09-29: Russian user guide. Added `backend/assets/USER_GUIDE.ru.md`, a full
 Russian translation of the user guide using the Russian UI's own names for
 buttons and panels. The Help dialog now asks for the guide in the build's own
 locale (`GET /api/user-guide?lang=ru`): the locale generator also exports the
@@ -4937,14 +5159,14 @@ exists, falling back to the configured one; a `lang` that isn't a two-letter
 code is ignored. `make package` ships every `USER_GUIDE*.md`. The English guide
 now also mentions the Help button.
 
-2026-09-29: `scripts/deploy.sh` now also deploys the user guides: it checks
+* 2026-09-29: `scripts/deploy.sh` now also deploys the user guides: it checks
 that `backend/assets/USER_GUIDE.md` exists before touching the server, then
 copies every `backend/assets/USER_GUIDE*.md` (English and Russian) to the
 server's `assets/` folder next to the element library. The server's own
 `config/sld-editor.yaml` needs `user_guide: "assets/USER_GUIDE.md"` for the
 Help button to find them.
 
-2026-09-30: Booster/voltage regulator (xsde2svg shape 6, a single-winding power
+* 2026-09-30: Booster/voltage regulator (xsde2svg shape 6, a single-winding power
 transformer), ported from `element_6.go`. New class `Booster` in the Elements
 palette's Transformers group: a radius-21 circle centered on the anchor with a
 lead on each side and two terminals at (±30, 0) (the source's own leads end at
@@ -4965,10 +5187,10 @@ export scale), and a closed second path sets TapChanger. Checked against every
 real instance in the EMA corpus (159, of which 103 with the arrow): none
 failed.
 
-2026-09-30: Capacitor bank (shape 172): the two short horizontal accent bars
+* 2026-09-30: Capacitor bank (shape 172): the two short horizontal accent bars
 inside the triangle moved up 4 px (y 27/31 → 23/27).
 
-2026-09-30: Resistor (xsde2svg shape 156), ported from `element_156.go`. New
+* 2026-09-30: Resistor (xsde2svg shape 156), ported from `element_156.go`. New
 class `Resistor` in the Elements palette's Other equipment group: a 40x16 box
 with a lead on each side, drawn horizontally, and two terminals at (±30, 0).
 The source is 1px off-center (leads from -36 to +34); here the box is centered
@@ -4980,7 +5202,7 @@ two-port device's `rotate()` angle is now
 normalized (`-180` → `180`). Checked against every real instance in the EMA
 corpus (49): all extracted.
 
-2026-09-30: Thyristor (xsde2svg shape 157), ported from `element_157.go`'s
+* 2026-09-30: Thyristor (xsde2svg shape 157), ported from `element_157.go`'s
 default (non-mirrored) geometry. New class `Thyristor` in the Elements
 palette's Other equipment group: a diode triangle pointing right with a cathode
 bar at its apex and a gate stub off the bar, three terminals: anode (-20, 0),
@@ -4996,7 +5218,7 @@ point.
 Checked against every real instance in the EMA corpus (6, in the "Нива"
 hydro plant diagrams): all extracted.
 
-2026-09-30: Short-circuiter without ground (xsde2svg shape 163), ported from
+* 2026-09-30: Short-circuiter without ground (xsde2svg shape 163), ported from
 `element_163.go`. New two-state class `ShortCircuiterNoGround` in the Elements
 palette's Switching devices group, after Sectionalizer: the same body as
 Sectionalizer (164), contact bars and terminals at (0, ±10), except the arm's
@@ -5011,7 +5233,7 @@ the source's bus-spacing legs (`sde.Distance`) when it draws them, else at
 the contact bars. The legs themselves are not drawn. Checked against every
 real instance in the EMA corpus (425, 97 of them with legs): all extracted.
 
-2026-09-30: Disconnector-fuse (xsde2svg shape 166), ported from
+* 2026-09-30: Disconnector-fuse (xsde2svg shape 166), ported from
 `element_166.go`. New two-state class `DisconnectorFuse` in the Elements
 palette's Protection group, after the fuses: geometry as the source draws it
 at its default bus spacing, contact bars at ±9 with short legs to the
@@ -5026,7 +5248,7 @@ and the blade's pivot, Mirror from the open blade's direction, and the ports
 at the ends of the source's bus-spacing legs. Checked against every real
 instance in the EMA corpus (47): all extracted.
 
-2026-09-30: Synchronous compensator (xsde2svg shape 174), ported from
+* 2026-09-30: Synchronous compensator (xsde2svg shape 174), ported from
 `element_174.go`. New class `SynchronousCompensator` in the Elements palette's
 Generation group, after Generator: a radius-16 circle hanging from a 5-long
 stem, stroke-width 2, with an "=" mark inside. Like Generator it is anchored
@@ -5037,7 +5259,7 @@ Properties (symmetric, no mirror branch in the source). `Extract` (sibling
 `slddoc`) reads it with `parseOnePortDevice`, like Generator. Checked against
 every real instance in the EMA corpus (8, none rotated): all extracted.
 
-2026-09-30: 3-position knife switch (xsde2svg shape 175), ported from
+* 2026-09-30: 3-position knife switch (xsde2svg shape 175), ported from
 `element_175.go`. New class `KnifeSwitch3` in the Elements palette's
 Switching devices group: three small circles and a thick blade, with three
 terminals, the pivot (0, 10) and the left and right contacts (±10, -10). The
@@ -5051,7 +5273,7 @@ it with `parseKnifeSwitch3` (ports at the circles' centers, State unset). No
 real corpus instance exists, so it was tested against markup in the source's
 own output format.
 
-2026-10-01: SVG import fixes and an importable WSCC9 sample. `Extract` (sibling
+* 2026-10-01: SVG import fixes and an importable WSCC9 sample. `Extract` (sibling
 `slddoc`) now reads three things it used to reject: curve commands (C/S/Q/T,
 endpoint only, the same way arcs are read), so a Generator (173) symbol no
 longer fails; an overhead or cable line (22/23) wrapped in a named `<g>`,
@@ -5065,7 +5287,7 @@ transformer. It imports by drag-and-drop with nothing skipped or failed. The
 old hand-drawn file had all its markup inside one `translate(50,50)` group and
 used pictogram shapes, so it imported as an empty diagram.
 
-2026-10-01: Static SVG in absolute coordinates. `Render` (sibling `slddoc`) now
+* 2026-10-01: Static SVG in absolute coordinates. `Render` (sibling `slddoc`) now
 writes the saved `.svg`, its downloads, the SVG export and the custom-element
 palette icons the way real xsde2svg does: every coordinate absolute, and a
 rotated symbol carrying `transform="rotate(a,cx,cy)"` around its anchor
@@ -5089,7 +5311,7 @@ the rest at an equivalent angle (e.g. -180 vs 180). A new test renders every
 `base.xml` shape rotated and mirrored. `WSCC9.svg` is now plain `Render`
 output.
 
-2026-10-01: Typed captions in SVG. `Render` (sibling `slddoc`) now gives every
+* 2026-10-01: Typed captions in SVG. `Render` (sibling `slddoc`) now gives every
 caption (Label) `data-type="5"`. Static output (saved `.svg`, export,
 downloads) uses real xsde2svg's form: a `<!-- Text:5 -->` comment, then each
 caption as `<g data-type="5" data-name="…" id="…">` wrapping its `<text>`.
@@ -5100,7 +5322,7 @@ devices get their own `<!-- Digital device2:134 -->` comment. Rendering is
 pixel-identical on all 434 diagrams. `WSCC9.svg` was regenerated; 39 of its 48
 captions link back to their element on import.
 
-2026-10-01: Window icon (xsde2svg shape 302), ported from `element_302.go`.
+* 2026-10-01: Window icon (xsde2svg shape 302), ported from `element_302.go`.
 New decorative class `WindowIcon` in the Elements palette's Annotations group,
 next to 3D button: a box you draw by dragging two corners, with a centered
 label. It works like 3D button (113) with three differences from the source:
@@ -5117,14 +5339,14 @@ text `fill:`, which browsers draw black, so it imports as the black default
 and is written back as a real color. Both user guides list it with the
 drag-to-draw shapes.
 
-2026-10-01: Connected terminals in green. A selected device's terminal marks,
+* 2026-10-01: Connected terminals in green. A selected device's terminal marks,
 and the "Show nodes" marks, are now green where something is connected and
 red where the terminal or node is still free. Before, every mark was red.
 Connected means a wire ends on that node, or two or more element ports share
 it, such as a terminal sitting straight on a busbar (`diagramOps.connectedNodeIds`). Both user guides describe the
 colors.
 
-2026-10-01: Container (xsde2svg shape 310), ported from `element_310.go`. New
+* 2026-10-01: Container (xsde2svg shape 310), ported from `element_310.go`. New
 decorative class `Container` in the Annotations group, next to Polygon: a
 closed outline around a group of equipment, drawn one click per corner like
 Polygon (Enter closes it), with an optional caption. Properties edits:
@@ -5156,7 +5378,7 @@ exports that have them import. Older uncaptioned ones stay unimported (see
 TODO). All 434 diagrams still render pixel-identical. `TestImportDiagramSVG`
 now uses Small window (319) as its example of an unsupported shape.
 
-2026-10-01: Power pole (xsde2svg shape 146), ported from `element_146.go`.
+* 2026-10-01: Power pole (xsde2svg shape 146), ported from `element_146.go`.
 New class `PowerPole` in the Elements palette's Wiring group, next to Cable
 joint: a pole on an overhead line, drawn as the source draws it, a
 voltage-colored circle of radius 8 on its anchor with 2-unit leads. It has two
@@ -5169,7 +5391,7 @@ whether it's a real bare `<path data-type="146">` or `Render`'s `<g>`. All
 diagrams (radius 11) import at the standard size. All 434 diagrams still
 render pixel-identical.
 
-2026-10-01: Lamp on pole (xsde2svg shape 320002), ported from
+* 2026-10-01: Lamp on pole (xsde2svg shape 320002), ported from
 `element_320.go`. New class `LampOnPole` in the Elements palette's Indicators
 group, next to Lamp: a street light, drawn as a circle crossed by an × in its
 own color (gray by default). It isn't part of the electrical network: it has
@@ -5185,7 +5407,7 @@ could be paired with its real counterpart renders identically. The sibling
 shape's group, which is invalid XML; it's fixed there (uncommitted), and
 `Extract` also accepts the duplicate.
 
-2026-10-01: Connector arrow (xsde2svg shape 83), ported from `element_83.go`.
+* 2026-10-01: Connector arrow (xsde2svg shape 83), ported from `element_83.go`.
 New class `ConnectorArrow` in the Elements palette's Wires group, next to
 Object link. It marks where a line leaves the sheet: an arrow whose tail is
 its one terminal, which in real diagrams sits on an overhead or cable line's
@@ -5206,7 +5428,7 @@ the 81 real exports that have them import, 158 of them joined to their line.
 The source's on/off line color switch on `Closed` isn't modeled, since only
 one color is ever drawn. Both user guides mention it in the wiring section.
 
-2026-10-01: Small window (xsde2svg shape 319), ported from `element_319.go`.
+* 2026-10-01: Small window (xsde2svg shape 319), ported from `element_319.go`.
 New decorative class `SmallWindow` in the Annotations group, next to Window
 icon: a box you draw by dragging two corners, the same bare `<rect>` as
 Rectangle but always with a 1px border (Properties has fill and border color,
@@ -5221,7 +5443,7 @@ windows in the 13 real exports that have them import. `TestImportDiagramSVG`
 now uses Device (130) as its example of an unsupported shape. Both user
 guides list it with the drag-to-draw shapes.
 
-2026-10-01: Connector (xsde2svg shape 10), ported from `element_10.go`. New
+* 2026-10-01: Connector (xsde2svg shape 10), ported from `element_10.go`. New
 class `ConnectorPoint` in the Elements palette's Wiring group, next to Junction
 point. It's a connection point drawn as a 10x10 square on its anchor, with one
 terminal at the center that every wire ending there shares. The class isn't
@@ -5235,7 +5457,7 @@ bare `<rect>` or `Render`'s `<g>`, and doesn't turn its color into a voltage
 class. All 53 connectors in the 5 real exports that have them import, each
 with its wires joined to it.
 
-2026-10-02: Synchronous motor (xsde2svg shape 39), ported from
+* 2026-10-02: Synchronous motor (xsde2svg shape 39), ported from
 `element_39.go`. New class `SynchronousMotor` in the Elements palette's
 Generation group, after Synchronous compensator: a radius-12 circle hanging
 from a 5-long stem, stroke-width 2, with an "M" (Arial 12px) at its center.
@@ -5247,7 +5469,7 @@ Mirror is hidden in Properties (symmetric, no mirror branch in the source).
 against every real instance in the EMA corpus (57, 42 of them rotated):
 all extracted, at their real terminals and orientations.
 
-2026-10-02: Knife switch (xsde2svg shape 44), ported from `element_44.go`. New
+* 2026-10-02: Knife switch (xsde2svg shape 44), ported from `element_44.go`. New
 class `KnifeSwitch` in the Elements palette's Switching devices group, before
 the 3-position knife switch: the same three small circles (pivot and two
 contacts) with the thick blade always on the left contact, as in the source,
@@ -5263,7 +5485,7 @@ one; palette icons draw it unfilled. Mirror is hidden in Properties.
 `parseKnifeSwitch3` now shared by both shapes. Checked against every real
 instance in the EMA corpus (70, 3 of them rotated): all extracted.
 
-2026-10-02: Backdrop/image file (xsde2svg shapes 11 and 12), ported from
+* 2026-10-02: Backdrop/image file (xsde2svg shapes 11 and 12), ported from
 `element_11_12.go`. New decorative class `Picture` (shape 11) in the Elements
 palette's Annotations group: a picture stretched over a two-corner frame, with
 no voltage, terminals, rotation or state. You drag a frame and a file picker
@@ -5287,7 +5509,7 @@ in the source, so both import as 11. Checked against the EMA corpus: all 1,519
 images in 251 files extracted with their data. Images there are PNG, JPEG and
 BMP, all labelled `image/jpeg` by the source; browsers detect the real format.
 
-2026-10-02: Knife switch (shape 44) position. Properties now has a Position
+* 2026-10-02: Knife switch (shape 44) position. Properties now has a Position
 dropdown for it, like the 3-position knife switch (175) but with two options:
 Left contact (the source's only drawing, State unset or 0) and Right contact (State 2), the same codes 175 uses. The
 blade swings between the two
@@ -5297,7 +5519,7 @@ it back for both 44 and 175, so the editor's own exported positions round-trip.
 Real xsde2svg markup has no `data-state`, so its knife switches still import
 with State unset.
 
-2026-10-02: Protection against losing unsaved work, in three layers. (1) Opening another diagram, New, or a single-file
+* 2026-10-02: Protection against losing unsaved work, in three layers. (1) Opening another diagram, New, or a single-file
 import while the open
 diagram has unsaved edits now asks first (`UnsavedChangesDialog`): Save, Don't
 save or Cancel. The check is one gate in `DiagramContext` (`confirmLeave`)
@@ -5319,7 +5541,7 @@ is only logged. Tested live: the prompt with Cancel and Don't save, the
 `beforeunload` guard, recovery from a second tab after the first was left
 with unsaved edits, and Save clearing the draft.
 
-2026-10-02: Layers that work end to end, with a drawing order. Each layer now
+* 2026-10-02: Layers that work end to end, with a drawing order. Each layer now
 has a Z (`<layer z>`, sibling `slddoc` `Layer.Z`, default 0): `Render` draws the
 diagram layer group by layer group, lowest Z first, so a higher layer covers a
 lower one; layers sharing a Z are drawn together in the usual order (devices,
@@ -5341,7 +5563,7 @@ and for a multi-selection (moving all of it). Checked against the ctrlroom
 corpus: every imported item keeps its `data-layer` (4,360 items in 346 files;
 the remaining 841 tags are on untyped paths the importer skips).
 
-2026-10-02: Withdrawable sectionalizer (xsde2svg shape 50), ported from
+* 2026-10-02: Withdrawable sectionalizer (xsde2svg shape 50), ported from
 `element_50.go`. A new shape of the existing `Sectionalizer` class, "Sectionalizer (withdrawable)" in the Switching
 devices group after the withdrawable
 disconnector. It is shape 49's withdrawable frame (outer chevrons at ±30,
@@ -5359,7 +5581,7 @@ their midpoint (any export scale), rotation from the source's inner
 ctrlroom corpus: all 393 instances in 69 files extracted (245 Closed, 148
 Open, 114 mirrored).
 
-2026-10-02: Withdrawable sectionalizer (shape 50): Operational status and
+* 2026-10-02: Withdrawable sectionalizer (shape 50): Operational status and
 Position status, exactly as for the withdrawable disconnector (49). The state
 field is labelled Operational status (Open/Close), and a Position status
 dropdown (Normal/Service/Test) slides the movable body (blade, square, inner
@@ -5369,7 +5591,7 @@ outer chevrons and the terminals stay put. A newly placed one starts Normal.
 `data-trolley` attribute back as Position (`parsePosition`), so the editor's
 own SVG round-trips; real xsde2svg output has none and imports as Normal.
 
-2026-10-02: Substation pictogram (xsde2svg shape 360), ported from
+* 2026-10-02: Substation pictogram (xsde2svg shape 360), ported from
 `element_360.go`. New class `Substation` in the Elements palette's Other
 equipment group: a network-map symbol of a whole substation, a filled circle
 split into one sector per voltage (1 to 4: a whole circle, right/left halves,
@@ -5388,7 +5610,7 @@ from `data-voltage`, sector fills mapped to voltage classes like transformer
 winding colors. Checked against the ctrlroom corpus: all 7 instances in 2
 files extracted (radius 7, 14 and 20), 5 of them joined to their lines.
 
-2026-10-02: Blocking filter (xsde2svg shape 389), ported from `element_389.go`.
+* 2026-10-02: Blocking filter (xsde2svg shape 389), ported from `element_389.go`.
 New class `BlockingFilter` (a line trap) in the Elements palette's Other
 equipment group, after the shunt reactor: the source's single path, a slant
 from the left end down to (0, 11), a vertical stroke up to (0, -11) and a
@@ -5400,7 +5622,7 @@ own `<g>`: ports at the path's first and last points, anchor their midpoint (any
 `rotate()`. No real corpus instance exists,
 so it was tested against markup in the source's own output format.
 
-2026-10-02: Power plant pictogram (xsde2svg shape 38, thermal and hydro), ported
+* 2026-10-02: Power plant pictogram (xsde2svg shape 38, thermal and hydro), ported
 from `element_38.go`. New class `PowerPlant` in the Elements palette's
 Generation group: a square (Radius is its half side, default 20, the source's
 scale-1 size) split in two with one part hatched, in the element's voltage
@@ -5424,7 +5646,7 @@ drawn); the other 8 are such empty, unplaceable ones. Corpus lines end on the
 square's edges rather than its center, so imported plants are not joined to
 their lines.
 
-2026-10-02: Metal anchor/angle pole (xsde2svg shape 19), ported from
+* 2026-10-02: Metal anchor/angle pole (xsde2svg shape 19), ported from
 `element_19.go`. New class `AnchorPole` in the Elements palette's Wiring
 group, after Power pole: the source's single triangle, apex at (10, 0) and a
 vertical base at x = -10, stroke-width 1 in the voltage color. Mirror points
@@ -5438,7 +5660,7 @@ editor's own `scale(-1,1)`), rotation from `rotate()`, name from `data-name`.
 The source's caption text imports as an ordinary label. Checked against the
 ctrlroom corpus: all 71 instances extracted (2 mirrored), 46 joined to a line.
 
-2026-10-02: Automation device (xsde2svg shape 103), ported from
+* 2026-10-02: Automation device (xsde2svg shape 103), ported from
 `element_103.go`. New decorative class `AutomationDevice` in the Elements
 palette's Indicators group: a two-state status tile drawn by dragging two
 corners, like the 3D button. State On shows the On fill, text and text color,
@@ -5457,21 +5679,21 @@ into the right state. No real corpus instance exists, so it was tested
 against markup in the source's own output format, plus a round trip in both
 states and a live check.
 
-2026-10-03: Thyristor (xsde2svg shape 157) Mirror. The Properties panel now
+* 2026-10-03: Thyristor (xsde2svg shape 157) Mirror. The Properties panel now
 offers the Mirror checkbox for a Thyristor: a horizontal flip about its
 anchor that swaps the anode and cathode sides and keeps the gate on top. It
 uses the generic `Element.Mirror` path already shared by every other shape (render, static SVG, terminal positions); SVG
 import still never sets it,
 since the source's xMirror layout reads back as a 180° rotation.
 
-2026-10-03: Fix: dragging a mirrored element no longer un-mirrors it. The
+* 2026-10-03: Fix: dragging a mirrored element no longer un-mirrors it. The
 canvas's drag preview rewrote the element's transform as `translate rotate`
 only, dropping the `scale(-1,1)` the renderer adds for Mirror, so the
 symbol flipped back while dragging and stayed so whenever the drop needed
 no re-render (e.g. it snapped back to the same spot). This affected every
 mirrorable shape, not only the Thyristor.
 
-2026-10-03: Fix: a free wire end dragged onto a device terminal now connects
+* 2026-10-03: Fix: a free wire end dragged onto a device terminal now connects
 to it. `moveConnectorEndpoint` only joined a dropped end to a busbar, so a
 wire end dropped exactly on a terminal (or on another wire's end) got its own
 separate node at the same spot, which looked connected but wasn't. It now
@@ -5480,7 +5702,7 @@ and paste) also repairs diagrams saved with this fault: a node that isn't any
 element's port but sits exactly on a port node is merged into it, with
 nothing moved and no wire split.
 
-2026-10-03: Connections section in Properties. A selected element with
+* 2026-10-03: Connections section in Properties. A selected element with
 ports (every device with terminals, transformers, busbars) lists each port
 with the node it sits on (id and coordinates) and everything else attached
 to that node (wires, other elements' ports); a selected wire lists the same
@@ -5489,7 +5711,7 @@ for its from/to ends. An unattached port reads "not connected", a wire end
 from `diagramOps.nodeAttachments` (`components/panels/ConnectionsSection.tsx`),
 with en/ru strings and both user guides updated.
 
-2026-10-03: Element size step (xsde2svg `Scale`). xsde2svg draws each
+* 2026-10-03: Element size step (xsde2svg `Scale`). xsde2svg draws each
 element at its own size step, every length `int(v·√2^s)` of its step-0
 value, but this schema had no such field, so an imported symbol drawn at a
 larger step showed at library size with gaps between it and its wires (e.g.
@@ -5510,7 +5732,7 @@ wires along; the canvas drag
 preview and selection boxes honour the step. Existing imported `.xsld` files
 don't store the step and must be imported again to pick it up.
 
-2026-10-03: SVG import: one-port grounding devices connect. Extract put the
+* 2026-10-03: SVG import: one-port grounding devices connect. Extract put the
 only port of a Ground switch (54), Ground terminal (31) and Short-circuiter (398) at the symbol's anchor, a whole stub
 length away from the wire it
 meets, so none of them connected (corpus: 0 of 2004 ground switches, 0 of
@@ -5521,7 +5743,7 @@ xsde2svg draws such T-taps a unit or
 two off the wire, and Extract only snaps to wire ends. Corpus result: 1821
 ground switches, 198 grounds and all 18 short-circuiters connected.
 
-2026-10-03: Lead length for breakers and disconnectors. xsde2svg draws
+* 2026-10-03: Lead length for breakers and disconnectors. xsde2svg draws
 shapes 41, 42, 71/162, 163, 164, 166, 203 and 399 with terminals
 `Scale(s, max(2, Distance)·10)` apart, independent of the body's size step.
 New `slddoc.Element.Span` (`.xsld` `span`) holds that terminal distance:
@@ -5536,7 +5758,7 @@ to terminal)". Corpus: ports more than 5 units off a terminal dropped from
 2836 to 28 for breaker 41, 2357 to 26 for disconnector 162, 278 to 32 for
 breaker 43.
 
-2026-10-03: Unique ids. SVG import produced colliding ids in the shared id
+* 2026-10-03: Unique ids. SVG import produced colliding ids in the shared id
 space: `buildTopology` and `buildVoltageClasses` numbered nodes and voltage
 classes 1..N (colliding with the source's own ids, about 3100 cases over the
 corpus) and the source writes a Powerflow arrow (320001) and its reading (134) under one id. Extract now ends with
@@ -5550,7 +5772,7 @@ open and import by `diagramOps.ensureUniqueIds` (run from `ensureLastId`,
 not counted as an unsaved edit): over the 147 diagrams in `diagrams/`,
 15962 duplicate ids become 0 with no reference broken.
 
-2026-10-03: Leads dropdown. The breaker/disconnector "Length" field is now
+* 2026-10-03: Leads dropdown. The breaker/disconnector "Length" field is now
 a "Leads" dropdown offering xsde2svg's lead Distance 2, 3 and 4: the
 terminal spacing is `Scale(step, Distance·unit)`, unit being the grid step
 when Snap to grid is on and 10 (xsde2svg's own) when off. The grid step is
@@ -5559,7 +5781,7 @@ the grid later leaves placed devices alone. A spacing shorter than the
 library's isn't offered (disabled); an imported spacing matching none of the
 choices is listed as its own entry.
 
-2026-10-03: Leads dropdown offers only grid-aligned lengths. With Snap to
+* 2026-10-03: Leads dropdown offers only grid-aligned lengths. With Snap to
 grid on, a lead distance is offered only when half its terminal spacing is a
 whole number of grid steps: the terminals sit at ±span/2 about the anchor, so
 an odd distance (e.g. 3 at grid 10, spacing 30) put both of them halfway
@@ -5567,7 +5789,7 @@ between grid points. The element never shifts; such distances are simply not
 listed (nor are spacings shorter than the library's). The current spacing is
 still listed as its own entry when it matches no choice.
 
-2026-10-03: SVG import: line grounding switches connect. A ground switch (or ground terminal, short-circuiter) drawn
+* 2026-10-03: SVG import: line grounding switches connect. A ground switch (or ground terminal, short-circuiter) drawn
 beside an overhead line within
 50 units of the line's nearer end (the line entrance at the substation) is
 now joined to it: the piece of the line from that end to the switch becomes
@@ -5579,7 +5801,7 @@ disconnector terminal, 3
 thirteen units off a line, 2 further than 50 along a line and 2 with nothing
 near.
 
-2026-10-03: Topology context menu. Right-clicking a device or a wire now
+* 2026-10-03: Topology context menu. Right-clicking a device or a wire now
 offers a Topology submenu (the context menu gained submenu support,
 `ContextMenu.tsx`): the first end is the terminal / wire point nearest the
 right-click, then a click picks the second (device terminal, busbar point or
@@ -5590,7 +5812,7 @@ second's, a mid-wire point splitting that wire), for imported drawings that
 touch without being connected; "Create wire to…" draws a Buswork wire
 between them (Canvas `commitRoute`, now shared with routing).
 
-2026-10-03: "Add name label" button. A caption icon beside an element's
+* 2026-10-03: "Add name label" button. A caption icon beside an element's
 Name in Properties adds a text label (shape 5) with that name, `for` the
 element, on its layer: size 10, anchor start, bottom-aligned, Arial, white (`diagramOps.placeNameLabel`). It is placed
 one grid step right of the
@@ -5598,11 +5820,11 @@ element's drawn outline at its vertical centre, snapped to the grid when
 snapping (`lib/elementBox.ts` reads the outline from the rendered markup the
 way the canvas does). Disabled while the name is empty.
 
-2026-10-03: "Add name label" is disabled (tooltip "This element already has
+* 2026-10-03: "Add name label" is disabled (tooltip "This element already has
 a label") once any label's `for` points at the element; `placeNameLabel`
 refuses it too.
 
-2026-10-03: Road (335) and Line (1) as multi-point polylines. Both were
+* 2026-10-03: Road (335) and Line (1) as multi-point polylines. Both were
 drawn only as a straight two-point drag. They are now drawn with the pen
 tool Polygon/Container use, left open: one click per point, double-click or
 Enter finishes (2+ points), Backspace removes the last point, Esc cancels (Canvas `OPEN_PEN_SHAPES`; `placeRoad`/
@@ -5613,38 +5835,38 @@ select it (it fills in) and Delete/Backspace removes it, keeping at least two (`
 the first/last-point midpoint.
 Rendering already drew any number of points.
 
-2026-10-03: A new Line (shape 1) is drawn in the default voltage class's
+* 2026-10-03: A new Line (shape 1) is drawn in the default voltage class's
 colour (the class new devices and wires get) instead of always black; black
 remains the fallback when no default voltage is set. Its colour is still
 editable in Properties.
 
-2026-10-03: With no default voltage class, a new Line is drawn in the
+* 2026-10-03: With no default voltage class, a new Line is drawn in the
 colour contrasting with the diagram background (white on a dark one, black
 on a light one, by perceived brightness; `diagramOps.contrastColor`) instead
 of always black.
 
-2026-10-03: A new Road (shape 335) is coloured like a new Line: the default
+* 2026-10-03: A new Road (shape 335) is coloured like a new Line: the default
 voltage class's colour, else the colour contrasting with the diagram
 background (`diagramOps.newLineStroke`, shared by `placeRoad`/`placeLine`),
 instead of always white. Its width stays 8.
 
-2026-10-03: A new Road's default colour is #A0451A (road brown), replacing
+* 2026-10-03: A new Road's default colour is #A0451A (road brown), replacing
 the previous entry's default-voltage/contrast colouring for Roads (Lines keep
 it). Width stays 8.
 
-2026-10-03: Russian UI: connector kind BusWork (xsde2svg type 21) is now
+* 2026-10-03: Russian UI: connector kind BusWork (xsde2svg type 21) is now
 translated as "Oshinovka" (buswork) instead of "Provod" (wire), in the
 palette, Properties and the Russian user guide, matching the existing
 "Start buswork" context-menu translation.
 
-2026-10-03: Wires are easier to click. A wire renders as a bare 1px
+* 2026-10-03: Wires are easier to click. A wire renders as a bare 1px
 polyline, so a click had to land exactly on it; one slightly off fell
 through to the canvas, started an empty selection frame, and left the wire
 unselected. A press that misses every rendered node now picks the visible
 wire within 5 screen pixels of the cursor (any zoom), checked before the
 element bounding-box fallback (Canvas `findConnectorNearHit`).
 
-2026-10-03: Left-drag pans. A plain left-drag anywhere on the canvas, on
+* 2026-10-03: Left-drag pans. A plain left-drag anywhere on the canvas, on
 empty space or on an item, now pans the whole view; a click without
 dragging still selects the item (Shift toggles) or clears the selection on
 empty canvas. Items move with Ctrl+drag (Cmd+drag on macOS, where
@@ -5657,7 +5879,7 @@ busbar/Road/Line points) still drag without a modifier. Canvas
 `startPanOrClick`/`startModifierDrag`/`hasMoveModifier`; English and
 Russian user guides updated.
 
-2026-10-04: Properties no longer crashes on a stale selection. Clicking a
+* 2026-10-04: Properties no longer crashes on a stale selection. Clicking a
 busbar could leave the selection pointing at an id missing from the diagram,
 and the Properties panel failed with "null is not an object (evaluating
 'el.shape')". `DiagramContext` now drops selected ids that are no longer in
@@ -5665,7 +5887,7 @@ the diagram after every change (and re-derives the single-item ids), and
 `PropertiesPanel` shows the diagram view for a single selection that matches
 nothing instead of assuming it is an element.
 
-2026-10-04: 3-winding transformer side terminals on the grid. Windings 2 and 3
+* 2026-10-04: 3-winding transformer side terminals on the grid. Windings 2 and 3
 of a 3-winding PowerTransformer sat at x=±18 (xsde2svg's offset), so a lead
 turned up or down ended off the 10-unit grid. Their circles now sit at
 x=±20 with an 8-unit default lead (tip still at ±50), so every direction ends
@@ -5675,7 +5897,7 @@ on the grid. Changed in slddoc's `transformerWindingOffset`/
 are, so on an older diagram a side winding's node can sit 2 units from the
 drawn tip.
 
-2026-10-04: 2-winding transformer terminals on the grid too. The same change
+* 2026-10-04: 2-winding transformer terminals on the grid too. The same change
 as the 3-winding one above: both circles of a 2-winding PowerTransformer (autotransformer included) now sit at x=±20
 instead of ±18 with an 8-unit
 default lead (tips still at ±50), so a lead turned up or down ends on the
@@ -5684,7 +5906,7 @@ grid. slddoc's offset constant is now `transformerGridShift`, shared by the
 arc now lands at (37,-14) instead of (35,-14). Older diagrams keep their
 existing port nodes, so a node can sit 2 units from the drawn tip.
 
-2026-10-04: 4-winding transformer terminals on the grid too. A 4-winding
+* 2026-10-04: 4-winding transformer terminals on the grid too. A 4-winding
 PowerTransformer's bottom circle moves from y=18 to y=20 and its side
 circles from x=±29 to x=±30 (the top one was already at y=-20), and every
 lead is now 8 units long (tips still at (0,±50) and (±60,0)), so each winding
@@ -5693,7 +5915,7 @@ ends on the grid whichever way it is led. slddoc drops `transformerXShift`;
 keep their existing port nodes, so a node can sit up to 2 units from the
 drawn tip.
 
-2026-10-04: 3-winding transformer top winding on the grid. Its circle moves
+* 2026-10-04: 3-winding transformer top winding on the grid. Its circle moves
 from y=-25 to y=-30, so every PowerTransformer circle offset is now a
 multiple of 10 and every winding of every transformer ends on the grid in
 any direction. All leads are now 8 units long (top tip still at -60), so
@@ -5705,14 +5927,14 @@ circles were widened onto the grid, so imports landed 2-5 units off; it now
 uses xsde2svg's original offsets (`xsde2svgWindingZeroOffset`). The
 3-winding autotransformer tap arc now lands at (17,-44) instead of (17,-39).
 
-2026-10-04: Autotransformer tap terminal moved to (0,-70), above a 3-winding
+* 2026-10-04: Autotransformer tap terminal moved to (0,-70), above a 3-winding
 top winding's lead tip (-60) instead of below it. slddoc's
 `transformerTapOffsetY` and `diagramOps.ts`'s `TRANSFORMER_TAP_OFFSET_Y` are
 now -70; the tap's 20-unit stub runs from -70 to -50 and the arc starts at
 -50. On a 3-winding autotransformer the stub still overlaps the top winding's
 lead between -60 and -52.
 
-2026-10-08: User guide window with contents, topic links and a step-by-step how-to. The sidebar's Help now opens
+* 2026-10-08: User guide window with contents, topic links and a step-by-step how-to. The sidebar's Help now opens
 `components/GuideWindow.tsx` (replacing the modal `HelpDialog`), modelled on sld-viewer's guide window: a non-modal
 window, dragged by its header and resized from its corner (`hooks/useDraggableDialog.ts`), with a filterable table of
 contents built from the guide's h2/h3 headings beside the text. The entry for the section being read is highlighted,
@@ -5727,7 +5949,7 @@ Connections groups (`GroupHeader`'s `topic`). Backend: `GET /api/user-guide` now
 "How to: draw a diagram step by step" section: eleven steps from creating the diagram through busbar, devices,
 wiring, a ground-switch tap, an outgoing line, names and labels, checking connections, repeating bays, and saving.
 
-2026-10-08: Undo/redo. Ctrl/Cmd+Z undoes the last diagram change, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes it, and new Undo/
+* 2026-10-08: Undo/redo. Ctrl/Cmd+Z undoes the last diagram change, Ctrl/Cmd+Shift+Z or Ctrl+Y redoes it, and new Undo/
 Redo buttons sit above the canvas zoom buttons (disabled when there is nothing to step to). `DiagramContext` keeps up
 to 100 whole-`Diagram` snapshots (cheap, since diagramOps edits are immutable and share untouched entries).
 `updateDiagram` now applies its updater against a synchronously kept `diagramRef`, outside a setState callback, and
@@ -5739,7 +5961,7 @@ shortcuts while typing in a field and while a gesture is in progress (drag, marq
 topology pick), and clears a selected wire bend or polyline point first. User guides: an "Undo and redo" section
 (`#undo`) and the shortcut table.
 
-2026-10-08: Object link (28) is one item. slddoc's `writeObjectLink` used to draw the line and its arrowhead as two
+* 2026-10-08: Object link (28) is one item. slddoc's `writeObjectLink` used to draw the line and its arrowhead as two
 flat siblings, with the id, `data-type` and `data-editor-kind` on the polyline only. So the arrowhead couldn't be
 clicked, a fragment patch or delete swapped only the polyline (leaving a stale arrowhead), and `data-layer` didn't
 hide it. Both modes now draw one `<g id data-type="28" [data-name] data-voltage [data-editor-kind] [data-layer]>`
@@ -5749,7 +5971,7 @@ round-trip; older flat xsde2svg files import as before. xsde2svg 1.4.21 (`intern
 same group. slddoc tests: the Static format test now expects the group, and `TestRender_ObjectLinkIsOneGroup` checks
 the Interactive group, the single id, `data-layer` on the group and an Extract round-trip.
 
-2026-10-08: Snap to grid. Diagrams imported from xsde2svg often lie between grid points (39 of 436 in `diagrams/`
+* 2026-10-08: Snap to grid. Diagrams imported from xsde2svg often lie between grid points (39 of 436 in `diagrams/`
 have off-grid busbars, such as `PS_110kV_Demyansk`'s at y = 691), and moving never fixed that, because a move only
 rounded the distance moved. Two changes:
 
@@ -5771,7 +5993,7 @@ rounded the distance moved. Two changes:
 User guides: a "Snapping to the grid" section (`#snap-to-grid`, the button's "?" target) and the updated
 moving-with-snap paragraph.
 
-2026-10-09: Topology → Disconnect. The canvas context menu's Topology submenu gains **Disconnect**
+* 2026-10-09: Topology → Disconnect. The canvas context menu's Topology submenu gains **Disconnect**
 (`diagramOps.disconnectTopologyTarget`, `canDisconnect`). It acts at the right-clicked item's connection point nearest
 the click, found the same way Connect to… picks its first point, and is greyed out when nothing else is attached there:
 
@@ -5790,7 +6012,7 @@ the click, found the same way Connect to… picks its first point, and is greyed
   elements and 150 wires, then re-running the on-open repair (`normalizeTopology`): 6/6 busbar points, 257/257 device
   terminals and 236/236 wire ends stay detached. User guides: a Disconnect bullet in the Wiring section.
 
-2026-10-09: Matching voltage class colors to presets. Other systems draw the same voltage level in slightly different
+* 2026-10-09: Matching voltage class colors to presets. Other systems draw the same voltage level in slightly different
 colors, and presets used to match only by exact color.
 
 - **Config:** a new `voltage_color_tolerance` (`config.Config.VoltageColorTolerance`, default
@@ -5811,13 +6033,13 @@ colors, and presets used to match only by exact color.
 - **Tests:** the config test checks the default tolerance is served.
   User guides: the Creating and opening section explains the list.
 
-2026-10-09: `voltage_color_tolerance` is 60 in the bundled `sld-editor.yaml` (24 remains the code default when the key
+* 2026-10-09: `voltage_color_tolerance` is 60 in the bundled `sld-editor.yaml` (24 remains the code default when the key
 is missing). In `diagrams/` this offers 10 colors in 148 files: `#ff5555` → 330 kV (Δ 56, 51 classes), `#965000` →
 35 kV (53, 38), `#aa0000` → 220 kV (59, 35), `#aa00aa` → 10 kV (49, 16), `#cc9900` → 35 kV (43, 8), `#0099ff` → 110 kV
 (17, 5), `#006600` → 6 kV (50, 4), `#aa9600` → 35 kV (44, 2), `#00b4c8` → 110 kV (45, 1) and `#c25a5a` → 330 kV (39, 1).
 None is within 60 of a second preset.
 
-2026-10-09: Matching preset colors merges into an existing preset-named class. Before, a color-code class (such as
+* 2026-10-09: Matching preset colors merges into an existing preset-named class. Before, a color-code class (such as
 `#965000`) was only recolored and kept its color-code name when the diagram already had a "35 kV" class (for
 example one added by the default voltage picker), which left two 35 kV-looking classes.
 
@@ -5836,7 +6058,7 @@ example one added by the default voltage picker), which left two 35 kV-looking c
 - **Checked with a script:** your case merges `#965000` into "35 kV" with all its users moved; two color-code classes
   on one preset rename and merge; a second pass finds nothing.
 
-2026-10-09: No duplicate preset class from the voltage dialog. With a color match ticked (`#965000` → 35 kV) and
+* 2026-10-09: No duplicate preset class from the voltage dialog. With a color match ticked (`#965000` → 35 kV) and
 "35 kV" picked as the default voltage, OK first renamed the matched class to "35 kV" and then added the picked
 preset as a second, empty "35 kV" class. The picker's options were built before the rename. Two changes:
 
@@ -5845,7 +6067,7 @@ preset as a second, empty "35 kV" class. The picker's options were built before 
 - Properties → Voltage classes' Add list no longer offers presets the diagram already has.
   Replaying the reported case gives one "35 kV" class (the renamed one) as the default voltage.
 
-2026-10-09: Device ports on their real terminals. Reported: Capacitor 2138 in `PS_35kV_Nevskaya.xsld` showed 4
+* 2026-10-09: Device ports on their real terminals. Reported: Capacitor 2138 in `PS_35kV_Nevskaya.xsld` showed 4
 marks, its 2 terminals plus 2 port nodes beside them at (1135,288)/ (1135,312), and wasn't connected to the wires
 ending on its terminals. Causes and fixes:
 
@@ -5885,7 +6107,7 @@ ending on its terminals. Causes and fixes:
   through its box, gets tapped into that wire. Test: `TestEnclosedSubstationFourSides_RealCorpus` (fed from below,
   and rotated 180° fed from above).
 
-2026-10-09: Disconnect moved to Properties → Connections. The canvas context menu's Topology → Disconnect is gone.
+* 2026-10-09: Disconnect moved to Properties → Connections. The canvas context menu's Topology → Disconnect is gone.
 Instead every item listed in the Connections section (under a port of the selected device or busbar, or an end of
 the selected wire) has a disconnect button (`ScissorsLineDashed` icon, tooltip "Disconnect … here") that removes just
 that item from
@@ -5897,7 +6119,7 @@ Checked on `PS_35kV_Nevskaya` 2138, in both directions: unlinking wire 2179 from
 keeps wire 2178, and the result survives the on-open repair. User guides: the Disconnect bullet moved from Wiring to
 Connections.
 
-2026-10-09: T-taps are joined by slddoc's Extract. A ground switch (or any device) drawn as a T-tap, its terminal on a
+* 2026-10-09: T-taps are joined by slddoc's Extract. A ground switch (or any device) drawn as a T-tap, its terminal on a
 wire's line mid-span, or a unit or two beside it, while the wire runs on unbroken, came out connected to nothing (a
 red cross on every such ground switch, e.g. `PS_35kV_Molvotitsy` 2066 on wire 2332). Only an .svg import through
 this editor fixed it afterwards (`diagramOps.tapFreePortsOntoWires`); any other user of `slddoc.Extract` got it
@@ -5920,7 +6142,7 @@ unconnected.
   `TestTapPortsOntoWires_LineEntrance` (a tap at an overhead line's entrance; none mid-span).
 - **Saved diagrams** imported before T-taps existed keep their free ports until their .svg is imported again.
 
-2026-10-09: Find. A collapsible Find section (`components/panels/FindSection.tsx`) in the diagram Properties (nothing
+* 2026-10-09: Find. A collapsible Find section (`components/panels/FindSection.tsx`) in the diagram Properties (nothing
 selected) searches the open diagram in memory (`lib/find.ts`).
 
 - **Matches:** name (elements, wires, digital devices), label text, a substation's overlay text, id (`2138` or
@@ -5936,7 +6158,7 @@ selected) searches the open diagram in memory (`lib/find.ts`).
   `findFocusSeq`) instead of the browser's page search.
   User guides: "Finding items" (`#find`, the section's "?" target) and the shortcut table.
 
-2026-10-09: No lonely nodes after deleting a device; devices dropped into a wire. Reported: adding and then deleting
+* 2026-10-09: No lonely nodes after deleting a device; devices dropped into a wire. Reported: adding and then deleting
 a Wire jump (14) in `PS_110kV_Krestsci` left a red cross that can't be selected.
 
 - **Leftover node:** deleting a device deletes the wires on its terminals, but `removeElement` dropped only the
@@ -5959,7 +6181,7 @@ a Wire jump (14) in `PS_110kV_Krestsci` left a red cross that can't be selected.
     - opening all 148 diagrams changes no wire count.
       User guides: Connections describes dropping a device into a wire and deleting it.
 
-2026-10-09: No empty busbar connection points. The red cross that remained in `PS_110kV_Krestsci` after opening
+* 2026-10-09: No empty busbar connection points. The red cross that remained in `PS_110kV_Krestsci` after opening
 and saving wasn't an unused node. It was busbar #3314's port at (1670,440): the Wire jump had a terminal there, so
 the busbar got a connection point for it, and deleting the jump kept that node because the busbar still used it.
 `dropUnusedNodes` now first drops every busbar Port with nothing else on its Node (a busbar has one Port per
@@ -5968,7 +6190,7 @@ a wire attached to a busbar left the same leftover. The on-open repair goes thro
 Krestsci removes the cross. Across the 148 diagrams it drops 2 such ports (in 2 files) and disconnects nothing. The 14
 red crosses left in Krestsci are real free device terminals (grounds, cable connectors, spare transformer windings).
 
-2026-10-09: Snap to grid keeps a scaled device's center on the grid. Reported in `PS_110kV_Krestsci`: Wire jump 3854,
+* 2026-10-09: Snap to grid keeps a scaled device's center on the grid. Reported in `PS_110kV_Krestsci`: Wire jump 3854,
 crossing a busbar at (2490,420) at size step 1, moved off the busbar on Snap to grid. Its terminals are 10·√2 ≈ 14.14
 from its center, so it can't have both a terminal and its center on grid points, and `gridReferencePoint` always
 aligned its first connected terminal (405.86 → 410), pushing the center to about 424.14.
@@ -5980,7 +6202,7 @@ y 406/434. Demyansk, Bayari and CUS_Novgorodenergo still end with every busbar p
 the grid, the same connections, and nothing left to move on a second pass; CUS_Novgorodenergo now moves 1343 items
 instead of 1964, since a device with its center already on the grid is no longer pushed off it to align a terminal.
 
-2026-10-09: Find → "Not connected only". A checkbox in the Find section (`findFree` in `DiagramContext`) keeps only
+* 2026-10-09: Find → "Not connected only". A checkbox in the Find section (`findFree` in `DiagramContext`) keeps only
 the items with a connection point nothing else is attached to (`FindResult.free`, from how many ports and wire ends use
 each Node): a device port alone on its Node, or a wire end alone on its Node. Busbars never count, since their ports
 exist only where something is attached, and object links neither, since their arrow end points off the diagram by
@@ -5989,7 +6211,7 @@ example, every unconnected ground switch), and each row says which ports or ends
 centres, as Find does, and the Connections section then shows the free port. In `PS_110kV_Krestsci` it lists 38:
 9 devices (14 free terminals) and 29 buswork wires with a dangling end. User guides: Finding items.
 
-2026-10-09: A Find result click only selects. Clicking a result (or ↑/↓ and Enter) now selects the item and centres
+* 2026-10-09: A Find result click only selects. Clicking a result (or ↑/↓ and Enter) now selects the item and centres
 the canvas on it, but Properties stays on the diagram view with Find, so the results can be walked through. The
 item's properties open when it's clicked on the canvas. `DiagramContext.selectFromFind` selects and sets `findPinned`,
 which every other select function (`selectElement`/`Connector`/`Label`/`DigitalDevice`, `selectMany`,
@@ -5997,7 +6219,7 @@ which every other select function (`selectElement`/`Connector`/`Label`/`DigitalD
 click on the item, even when it's already selected, goes through `selectElement` and so opens its properties. User
 guides: Finding items.
 
-2026-10-09: Cursor coordinates, free wire ends drawn red, and jumping to a node.
+* 2026-10-09: Cursor coordinates, free wire ends drawn red, and jumping to a node.
 
 - **Cursor readout:** the canvas's bottom-left corner shows the cursor's position in diagram units (`x 1563  y
   638`), with Snap to grid on also the grid point a click would snap to (`→ 1560, 640`), and hides off the diagram.
@@ -6013,7 +6235,7 @@ guides: Finding items.
   point) and flashes a ring there (`.canvas-point-flash`, 1.6 s).
   User guides: moving around the canvas (the readout), Connections (Show nodes colours, the node link).
 
-2026-10-09: Half-chassis (52) has two terminals. In xsde2svg (`element_52.go`) it is drawn as a stem with a chevron
+* 2026-10-09: Half-chassis (52) has two terminals. In xsde2svg (`element_52.go`) it is drawn as a stem with a chevron
 plus a detached lower chevron, the other half of the coupling. The stem's free end is 10 above its origin and the
 lower chevron's tip 10 below, and real drawings attach a device at both. Base.xml declared only the stem end, so the
 device on the chevron side was never connected.
@@ -6028,7 +6250,7 @@ device on the chevron side was never connected.
   exactly there (`fitElementPorts`). Across `diagrams/` that's 59 half-chassis in 25 files: both ends connected for 57,
   none before. One wire is split where a chevron tip lands mid-span. No other port loses its connection.
 
-2026-10-09: Trace. Right-click a wire, busbar or device → Trace highlights everything electrically joined to it
+* 2026-10-09: Trace. Right-click a wire, busbar or device → Trace highlights everything electrically joined to it
 (`lib/trace.ts`, `traceNetwork`). It is a breadth-first search over the Nodes: a wire joins its ends, a busbar all its
 ports, a device with two or more ports its ports when it passes, and a single-port device is reached but leads
 nowhere. It starts at the connection point nearest the right-click: a wire's nearer end, or a device's nearest port,
@@ -6047,7 +6269,7 @@ so on an open breaker the side clicked.
   transformer. Ignoring switch states gives 44 and 47; also crossing transformers gives 183 and 204.
   User guides: "Tracing" (`#trace`). TODO's connected-network item is done.
 
-2026-10-09: Connecting a free wire end onto another wire. Reported in `PS_110kV_Lubnisa` at (590,740): wire 148704900
+* 2026-10-09: Connecting a free wire end onto another wire. Reported in `PS_110kV_Lubnisa` at (590,740): wire 148704900
 ends on wire 1017's line, mid-span, and couldn't be connected. Two causes:
 
 - **Dragging the free end:** `moveConnectorEndpoint` joined a dropped free end only to a Node (a terminal or another
@@ -6060,7 +6282,7 @@ ends on wire 1017's line, mid-span, and couldn't be connected. Two causes:
   (840,720),
   all three on one junction. User guides: Editing a wire.
 
-2026-10-09: Context menu groups. The canvas right-click menu is now in groups with a divider between them:
+* 2026-10-09: Context menu groups. The canvas right-click menu is now in groups with a divider between them:
 
 1. Copy, Paste, Delete, Delete segment (Paste moved up from the end, Delete segment next to Delete);
 2. Save as custom element…;
@@ -6069,12 +6291,12 @@ ends on wire 1017's line, mid-span, and couldn't be connected. Two causes:
    `ContextMenu` takes `ContextMenuEntry`s (an item or `SEPARATOR`), and `withSeparators(groups)` flattens the groups,
    skipping empty ones, so a divider never leads, trails or doubles up. The submenus are unchanged.
 
-2026-10-09: README: "Behind nginx". nginx's default `client_max_body_size` (1 MB) rejects saving, rendering and
+* 2026-10-09: README: "Behind nginx". nginx's default `client_max_body_size` (1 MB) rejects saving, rendering and
 importing large diagrams with `413 Request Entity Too Large` (`CUS_Novgorodenergo.xsld` is 3.9 MB). The editor has no
 request size limit of its own. The new section shows the `client_max_body_size` / `proxy_read_timeout` settings for the
 proxying `server` block.
 
-2026-10-09: Trace from several sources, and dimming the rest; this replaces TODO's "Energization preview".
+* 2026-10-09: Trace from several sources, and dimming the rest; this replaces TODO's "Energization preview".
 
 - **Several sources:** while a trace is shown, Trace on another item adds it as one more starting point instead of
   replacing the trace (`traceNetwork` now takes a list of `TraceStart`s). Clear trace still removes the whole trace.
@@ -6085,7 +6307,7 @@ proxying `server` block.
   sections without supply stand out.
   User guides: Tracing.
 
-2026-10-09: RTF text (391) is imported as a Text label. xsde2svg (`element_391.go`) strips the RTF formatting and draws
+* 2026-10-09: RTF text (391) is imported as a Text label. xsde2svg (`element_391.go`) strips the RTF formatting and draws
 the plain lines as one `<text data-type="391">` with a `<tspan>` per further line, with no id and no `data-name`, and
 `Extract` skipped it, leaving a placeholder label. It now reads it like a Text label's markup (`textToLabel`): every
 non-blank line as one multi-line text, with position, font size, colour, font, anchor and boldness. It gets a fresh
@@ -6093,7 +6315,7 @@ id, is attached to no element, and isn't reported as skipped. Once imported it i
 editor draws and saves it as one. Line spacing follows the label's own, not xsde2svg's fixed `dy`. Test:
 `TestExtract_RTFTextBecomesLabel` (the equipment list from sld-svg's `Test_391_text_RTF.svg`). TODO: 391 marked done.
 
-2026-10-09: Placement hot keys. A new `hot_keys:` section in `sld-editor.yaml` maps a key to a palette item code
+* 2026-10-09: Placement hot keys. A new `hot_keys:` section in `sld-editor.yaml` maps a key to a palette item code
 (`t: "47"`); pressing the key without Ctrl/Cmd/Alt arms that item the same as clicking its palette button, and
 pressing it again disarms it. The bundled config: t power transformer (47), c breaker (41), d disconnector (162),
 b busbar (24), w buswork (21).
@@ -6108,34 +6330,34 @@ b busbar (24), w buswork (21).
   as a badge in their top-right corner and in their tooltip ("Breaker (C)").
   User guides: placing elements and the shortcut table. CLAUDE.md: the config summary. TODO: done.
 
-2026-10-09: A visible cursor while a tool is armed. The canvas used the system `crosshair` cursor while a palette
+* 2026-10-09: A visible cursor while a tool is armed. The canvas used the system `crosshair` cursor while a palette
 item, a wire route or a Topology pick was active. That's thin and black, and on the dark canvas background it all but
 vanished, most noticeably right after a placement hot key armed a tool with the mouse already over the canvas.
 `ARMED_CURSOR` is now a 24×24 SVG crosshair, white with a dark outline (hot spot at its centre, falling back to
 `crosshair`), so it shows on any background. macOS also hides the pointer on any key press until the mouse moves,
 which a page can't change.
 
-2026-10-10: Terminals on the 10-grid. Every `<terminal>` in `base.xml` now sits on a multiple of 10. Cable joint (32)
+* 2026-10-10: Terminals on the 10-grid. Every `<terminal>` in `base.xml` now sits on a multiple of 10. Cable joint (32)
 moved from (0,-12)/ (0,14) to (0,±10) with shorter stems, Fuse (withdrawable) (154) from ±31 to ±30, and Package
 substation (385) from (0,-22) to (0,-20) with a 2-unit lead (slddoc's `writePackageSubstation`; Extract's
 `packageSubstationLead` is now 20). On open/import, `normalizeTopology` runs `moveLegacyTerminalNodes`
 (`diagramOps.ts`), which moves a port Node lying on an old terminal position onto the new terminal and reroutes its
 wire ends. A Node shared with another element's Port is left in place.
 
-2026-10-10: Symmetric chevrons. Half-chassis (52), Disconnector (withdrawable) (49) and Sectionalizer (withdrawable)
+* 2026-10-10: Symmetric chevrons. Half-chassis (52), Disconnector (withdrawable) (49) and Sectionalizer (withdrawable)
 (50)
 drew a chevron with the stem running on into its left arm while the right arm was a separate stroke, so the tip had a
 miter corner on one side only. `base.xml` now breaks the stroke at the tip (`v 12 m 0 0 l -4 -4 m 4 4 l 4 -4`), so
 every chevron of the withdrawable family (43, 49, 50, 51, 52, 154) is drawn the same way: two separate arms meeting at
 the tip, top and bottom alike. Coordinates, terminals and Extract are unchanged.
 
-2026-10-10: Palette tiles fit their content. A long one-word label (e.g. "Короткозамыкатель") ran out of its square:
+* 2026-10-10: Palette tiles fit their content. A long one-word label (e.g. "Короткозамыкатель") ran out of its square:
 the label is now full width, hyphenated by the build's `locale` (`lang`, `hyphens: auto`), and an unbreakable word
 still wraps (`overflow-wrap: anywhere`). Element and wire icons drawn beyond the ±32 icon frame (e.g. the power
 transformer, 106 units wide) were clipped: `FittedIcon` (`ElementsPanel.tsx`) measures the drawing with `getBBox()`
 and widens its square viewBox to fit, leaving icons that already fit at their usual size.
 
-2026-10-10: Import Modus `.xsde` diagrams. File → Load from file… and drag-and-drop accept `.xsde`. The backend runs
+* 2026-10-10: Import Modus `.xsde` diagrams. File → Load from file… and drag-and-drop accept `.xsde`. The backend runs
 xsde2svg in-process (the `xsde2svg` module from `../../EMA/xsde2svg`, its new `pkg/xsde2svg.Convert`, no executable or
 temp files), then `slddoc.Extract` on each page: `POST /api/import/xsde` takes the raw file bytes (it is Windows-1251)
 and returns `{pages, messages}`. A single-page file opens like an `.svg` import; each page of a multi-page one is saved
@@ -6146,13 +6368,13 @@ reports why (with every page's error when none extracts). Import now passes the 
 (`prepareImport(file, …)` returns one `PreparedImport` per page), so `.xsde` is read as bytes. New optional
 `xsde:` config (`config`, `workplace`). `make docker-build` mounts the xsde2svg checkout (`XSDE2SVG_DIR`).
 
-2026-10-10: Mislabeled `.xsde` encoding. Some Modus exports declare `encoding="UTF-8"` but are Windows-1251, which used
+* 2026-10-10: Mislabeled `.xsde` encoding. Some Modus exports declare `encoding="UTF-8"` but are Windows-1251, which used
 to fail with "invalid UTF-8". xsde2svg 1.4.23 now repairs them while reading (`fixEncoding`, folded in from the separate
 `xsde_fix` tool, but triggered only by a UTF-8 declaration plus invalid UTF-8 bytes rather than by any parse error),
 both in its program and in `Convert`. The editor's import shows it as a WARN converter message. Every one of the 706
 sample `.xsde` files now imports.
 
-2026-10-10: Bundled converter configuration and a Configuration guide. `backend/assets/` now holds `xsde2svg.yml` and
+* 2026-10-10: Bundled converter configuration and a Configuration guide. `backend/assets/` now holds `xsde2svg.yml` and
 `workplace.xml` (copies from the xsde2svg project), and `sld-editor.yaml`'s `xsde.config`/`xsde.workplace` point at
 them, so `.xsde` imports use the Modus workplace palette by default; `make package` ships both. The user guides (en/ru)
 have a new "Configuration" section (`#configuration`): every `sld-editor.yaml` key with its environment-variable
@@ -6160,7 +6382,7 @@ override, every `xsde2svg.yml` key (incl. the unused `page.default.width/high` a
 empty), and how `workplace.xml` colors combine with a file's own and drive voltage classes on import. The import
 section links to it.
 
-2026-10-11: Safer `scripts/deploy.sh`. It now uploads the binary, `base.xml` and the user guides under temporary
+* 2026-10-11: Safer `scripts/deploy.sh`. It now uploads the binary, `base.xml` and the user guides under temporary
 `*.new` names while the service keeps running, then stops it, moves them into place and starts it again, so the
 service is down only for the moves. A failed build or upload leaves the service untouched, and a failure after the stop
 still tries to start it again (`trap`). Remote folders are created first. The `.xsde` converter's `assets/xsde2svg.yml`
@@ -6168,7 +6390,7 @@ and `assets/workplace.xml` are copied only when the server has none, so a site's
 server's own `config/sld-editor.yaml` is never deployed, the script warns, and prints the lines to add, when it has no
 `xsde:` section.
 
-2026-10-15: Several people on one diagram. A new in-memory presence registry (`backend/internal/presence`) and
+* 2026-10-15: Several people on one diagram. A new in-memory presence registry (`backend/internal/presence`) and
 `POST /api/presence` (`{session, diagram}` → `{others, lastSave}`): every tab sends a heartbeat every 60 s
 (`components/PresenceBanner.tsx`, `diagram: ""` and a `sendBeacon` on `pagehide` when it leaves), and the server
 forgets a tab 150 s after its last one. Users are identified only by their IP address (`c.ClientIP()`); there is no
@@ -6182,28 +6404,28 @@ nothing-selected view has a read-only History section (newest first), fed by `Di
 lives outside undo/redo. Saves are now atomic: the `.xsld` and `.svg` are written to a temporary file and renamed into
 place. Both user guides have a "Several people on one diagram" section (`#history`).
 
-2026-10-15: The "Also open by" banner shows when each other tab opened the diagram: "Also open by: 10.0.3.41 since
+* 2026-10-15: The "Also open by" banner shows when each other tab opened the diagram: "Also open by: 10.0.3.41 since
 10:15, 10.0.3.57 since 10:32" (with the date when not today), earliest first, one entry per tab. `POST /api/presence`'s
 `others` changed from a list of IPs to `[{ip, since}]` (`presence.Other`); the registry keeps each tab's opening time
 until it switches diagram. The time lives only in server memory, so after a restart it is the tab's first heartbeat.
 `lib/revision.ts`'s helper is now `formatTimestamp`. Both user guides updated.
 
-2026-10-15: Client IPs in IPv4 form. The save history and the presence banner now record the IPv6 loopback `::1` as
+* 2026-10-15: Client IPs in IPv4 form. The save history and the presence banner now record the IPv6 loopback `::1` as
 `127.0.0.1` and an IPv4-mapped address (`::ffff:10.0.3.41`) as its IPv4 address (`api.clientIP`); a real IPv6 address
 is kept as is. Entries saved before this keep their old value.
 
-2026-10-15: Shorter presence banner. "Also open by" lists each IP address once, with its earliest opening time and,
+* 2026-10-15: Shorter presence banner. "Also open by" lists each IP address once, with its earliest opening time and,
 for several tabs, their count ("127.0.0.1 since 11:21 (3)"). The explanation ("Saving overwrites each other's
 changes.", and for an out-of-date copy, what saving would do) moved to the banner's tooltip, so the line fits; the
 banner now takes pointer events so the tooltip shows. The tab's presence id survives a Vite hot reload
 (`import.meta.hot.data`), which used to leave stale entries for up to 150 s during development.
 
-2026-10-15: Real client IPs behind a reverse proxy. The Gin router trusted no proxy (`SetTrustedProxies(nil)`), so
+* 2026-10-15: Real client IPs behind a reverse proxy. The Gin router trusted no proxy (`SetTrustedProxies(nil)`), so
 behind nginx every save and presence entry recorded `127.0.0.1`. It now trusts `X-Forwarded-For` / `X-Real-IP` from
 loopback only (`127.0.0.1`, `::1`): a proxy on the same machine passes the real address, while a client connecting
 directly still cannot fake it. The guides' Configuration section shows the nginx lines to use.
 
-2026-10-15: Buswork T-junctions are connected on import. xsde2svg draws a T-junction as one wire ending on the middle of
+* 2026-10-15: Buswork T-junctions are connected on import. xsde2svg draws a T-junction as one wire ending on the middle of
 another that runs on unbroken; `slddoc.Extract` joined points only to wire ends, ports and busbars, so such an end
 stayed loose (a red cross at the junction). New `tapWireEndsOntoWires` (slddoc
 `tap.go`, run after `tapPortsOntoWires`): a wire end nothing else touches, within 5 units of another wire's line
@@ -6214,7 +6436,7 @@ repair for a
 whole diagram (`tapLooseWireEnds` → `tapWireAt`), so diagrams imported earlier are connected when opened. Guides (import
 section) and `slddoc/XSLD_FORMAT.md` §5 updated.
 
-2026-10-15: Wires through a junction point are connected on import. xsde2svg's junction point (shape 7, the dot) marks
+* 2026-10-15: Wires through a junction point are connected on import. xsde2svg's junction point (shape 7, the dot) marks
 that what crosses there is connected, but `slddoc.Extract` only joined the dot's own port (to a busbar under it, or by
 `tapPortsOntoWires` to the nearest wire when the port touched nothing else), so a wire running through the dot stayed
 whole and unconnected (e.g. a wire crossing a busbar through the dot). New
@@ -6226,7 +6448,7 @@ already connected. The editor's `normalizeTopology` applies the same rule for a 
 (`tapWiresThroughJunctions` → new `splitWireAt`, also used by `tapWireAt`). Guides (import section) and
 `slddoc/XSLD_FORMAT.md` §5 updated.
 
-2026-10-15: A wire end attached to a device but off its terminal can be dragged. An import can leave a device's port
+* 2026-10-15: A wire end attached to a device but off its terminal can be dragged. An import can leave a device's port
 Node away from its terminal (xsde2svg draws some leads longer than the editor does: a two-winding transformer's
 terminal can be 10 units short of where the imported Node and wire end lie), and such a shared Node is never moved
 by the repair on open, so the wire stopped short of the lead and its end could not be moved. New
@@ -6235,7 +6457,7 @@ terminal; busbar-wide Nodes shared by several devices don't count): Canvas then 
 tooltip, and `moveConnectorEndpoint` (now given the symbol catalog) moves the whole Node with `moveNodeBy`, every wire
 end on it following, so the connection is kept. Both guides' "Editing a wire" sections updated.
 
-2026-10-15: Off-terminal connection points are found on open/import and fixed on request.
+* 2026-10-15: Off-terminal connection points are found on open/import and fixed on request.
 `diagramOps.misplacedPortNodes`
 lists every device port whose Node lies off its terminal, within `MISPLACED_PORT_REACH` (20), used by that one port
 only (never a busbar-wide Node) and carrying only BusWork; `DiagramContext` runs it after opening or importing a
@@ -6246,7 +6468,7 @@ confirmation, import log, default-voltage and draft-recovery dialogs are closed)
 **Leave as is** (the amber end handles remain). Typical offsets after an .xsde import: transformers 10, ground
 switches 2, current transformers 1. Both guides' "Editing a wire" sections updated.
 
-2026-10-15: Buswork T-junctions where a device port and a wire end meet on another wire. `tapWireEndsOntoWires`
+* 2026-10-15: Buswork T-junctions where a device port and a wire end meet on another wire. `tapWireEndsOntoWires`
 handled only a lone wire end, and `tapPortsOntoWires` only a lone port, so a ground switch's port and a wire end
 meeting together on the middle of another wire were both skipped and that wire stayed unconnected. The rule now takes
 the whole connection point (a wire end plus every port and wire end within 5 units): the nearest wire passing mid-span
@@ -6259,7 +6481,7 @@ landing on a feeder mid-span, plus overlapping wires in one generated test file.
 on a busbar's line; `tapWiresThroughJunctions` there no longer cuts a wire routed along a busbar under a dot, and
 `tapWireAt` takes an optional set of Nodes whose wires it must not tap.
 
-2026-10-15: Moving one of two devices that touch terminal to terminal. `moveSelection` moved every port Node of a moved
+* 2026-10-15: Moving one of two devices that touch terminal to terminal. `moveSelection` moved every port Node of a moved
 device, including one shared with a device that stayed put (e.g. a surge arrester standing directly on a ground, no
 wire between them), so the unmoved device's terminal was left off its Node, and moving it afterwards carried the
 Node a second time, twice the distance off. New `detachSharedPorts`, run first: such a port gets a fresh Node at the
@@ -6268,7 +6490,7 @@ Node stays with the unmoved device and the move stretches the wire to the moved 
 Moving the devices back together collapses the wire, and `removeDegenerateConnectors` joins the terminals on one Node
 again. Both guides' moving sections updated.
 
-2026-10-15: Circles are a center and a radius. A Circle (shape 4) was two bounding-box corners in `<geometry>`: one
+* 2026-10-15: Circles are a center and a radius. A Circle (shape 4) was two bounding-box corners in `<geometry>`: one
 saved without them drew nothing, a small one was hard to see, and since an unfilled circle only took clicks on its
 outline it could be resized by its corner handles but hardly moved. Now its center is the element's `x`/`y` and its
 size `radius` (any positive value, e.g. 0.5; 0 = 20), with no Points. slddoc: `parseCircle` (import) takes the
@@ -6281,33 +6503,33 @@ Ctrl/Cmd-drag from inside moves an unfilled one; a square rim handle sets the ra
 preview); Properties shows Center X/Y and Radius; a recovery draft is converted on restore (`migrateCircles`). Both
 guides' placing sections updated; the two TODO items closed.
 
-2026-10-15: The move key on a handle moves the item. A selected item's handles (busbar/rectangle/line/polygon corners
+* 2026-10-15: The move key on a handle moves the item. A selected item's handles (busbar/rectangle/line/polygon corners
 and ends, an arc's bulge, a circle's radius, a wire's bends, segment midpoints and free ends) reshaped it whatever key
 was held, so Cmd-dragging a circle by its rim resized it. Each handle's mousedown (`handlePointMouseDown`,
 `handleRadiusMouseDown`, `handleVertexMouseDown`, `handleMidpointMouseDown`, `handleEndpointMouseDown`) now starts
 `startModifierDrag` for its element or wire when the move key is held (Cmd on a Mac, Ctrl elsewhere), as a press on the
 item itself does; a plain drag still reshapes. Both guides' Move row updated.
 
-2026-10-15: Libraries in their own bundle file. The Russian build's single JS chunk had grown past Vite's 500 kB
+* 2026-10-15: Libraries in their own bundle file. The Russian build's single JS chunk had grown past Vite's 500 kB
 warning (502.8 kB; the English one was 485 kB). `vite.config.ts` now puts everything from `node_modules` (React,
 react-zoom-pan-pinch, lucide-react) into `vendor-[hash].js` via `build.rolldownOptions.output.codeSplitting`: about
 193 kB of libraries plus 300 kB (en) / 309 kB (ru) of app code and a 0.6 kB runtime, so no warning, and after an app
 update a browser keeps the unchanged vendor file cached. `make` copies the whole `dist-xx/` folder and the backend
 embeds all of it, so packaging needs no change.
 
-2026-10-16: Reverse direction for an Object link. A LinkToObject wire's arrowhead is always drawn at its `to` end,
+* 2026-10-16: Reverse direction for an Object link. A LinkToObject wire's arrowhead is always drawn at its `to` end,
 pointing along the last segment, as xsde2svg does, so there was no way to turn it round short of redrawing the link.
 New `diagramOps.reverseConnector` swaps `from`/`to` and reverses the points (geometry and connections unchanged, no
 format change, one undo step), offered as **Reverse direction** in the link's Properties and in its right-click
 menu. Both guides' wiring sections updated.
 
-2026-10-16: Rectangle with rounded corners. A Rectangle (shape 3) has a new **Corner radius** field in Properties,
+* 2026-10-16: Rectangle with rounded corners. A Rectangle (shape 3) has a new **Corner radius** field in Properties,
 stored in its existing `rx` attribute (`Element.RadiusX`, until now used only by Arc), so the format is unchanged:
 unset or 0 = square corners, the default for a new rectangle. slddoc's `writeRect` emits `rx` on the `<rect>` in both
 render modes, capped at half the shorter side; `parseRectangle` reads it back, so an imported `.svg` keeps the
 rounding (round-trip test added). Small window stays square. XSLD_FORMAT.md and both user guides updated.
 
-2026-10-16: Group/Ungroup. Elements, connectors, labels and digital devices have an optional `group` (an id from
+* 2026-10-16: Group/Ungroup. Elements, connectors, labels and digital devices have an optional `group` (an id from
 the shared id space; slddoc `Group` on each, `group` attribute in `.xsld`), so older files load unchanged. A group
 is a selection aid only: drawing order, layers and topology are untouched, members may sit on different layers, and
 groups don't nest. Render writes `data-group="<id>"` on each member's root node next to `data-layer`
@@ -6321,7 +6543,7 @@ remove whole groups, Ctrl/Cmd-drag and Alt-drag act on the whole group, and memb
 out. Copy/Paste and custom elements give a copied group a fresh id (`placeCustomElement`), and Delete ungroups a
 group left with one member. XSLD_FORMAT.md and both user guides (new "Grouping" section, shortcuts) updated.
 
-2026-10-16: R and M keys rotate and mirror. `r`/`m` were reserved in `hot_keys` (`elements.ReservedHotKeys`) but
+* 2026-10-16: R and M keys rotate and mirror. `r`/`m` were reserved in `hot_keys` (`elements.ReservedHotKeys`) but
 nothing handled them. Now **R** turns every selected device 90° clockwise (**Shift+R** counter-clockwise) and **M**
 flips its Mirror, each about its own anchor, with ports and wire ends following (`fitElementPorts`), as one undo
 step. The keys match by physical key (`KeyR`/`KeyM`), so they also work with a Russian layout. Items without an
@@ -6329,18 +6551,18 @@ orientation (points-drawn shapes, Lamp, Post pole, Table2…) or without a mirro
 have Orientation/Mirror moved from inline checks in `PropertiesPanel.tsx` to `diagramOps.canRotate`/`canMirror`,
 used by both the panel and the new `diagramOps.rotateElements`/`mirrorElements`. Both user guides updated.
 
-2026-10-16: Breaker (withdrawable) (43) is drawn symmetric. Its template copied xsde2svg's `element_43.go`, whose box
+* 2026-10-16: Breaker (withdrawable) (43) is drawn symmetric. Its template copied xsde2svg's `element_43.go`, whose box
 is an odd 17 units halved with integer division, so the box ran from -8 to +9, the state bar from -5 to +6, and the
 trolley legs started at ±8: visibly off center. `base.xml` now draws it with Breaker (41)'s 14x14 box (±7) and state
 bars, and the legs run from ±7 to the same chevrons at ±21. Terminals (±30), trolley shift and import are unchanged
 (Extract anchors shape 43 on its outer arrows, not on the box).
 
-2026-10-16: The "someone else has this diagram open" warning no longer covers the tracing bar. Both were pinned to
+* 2026-10-16: The "someone else has this diagram open" warning no longer covers the tracing bar. Both were pinned to
 the top center on their own (the warning across the whole window, the tracing bar across the canvas). `PresenceBanner`
 is now rendered inside `Canvas.tsx` in one top-center column with the tracing bar, the warning first, so they stack
 instead of overlapping; the warning is centered over the canvas like the tracing bar.
 
-2026-10-16: Large diagrams open much faster. Opening a diagram with about 2,500 elements, 1,250 wires and 2,200
+* 2026-10-16: Large diagrams open much faster. Opening a diagram with about 2,500 elements, 1,250 wires and 2,200
 nodes spent most of its time in `normalizeTopology`, in `tapWiresThroughJunctions`: for every junction point it
 looked up every wire again by id (`connectors.find`), so the cost grew with junctions × wires². It now walks a copy
 of the wire list (a split replaces only the wire it splits), with the same result byte for byte: 3.5 s → 0.18 s in
@@ -6350,7 +6572,7 @@ browser supports `CompressionStream` (`lib/api.ts` `jsonBody`), and the backend 
 (`gzip.WithDecompressFn` in `internal/api/server.go`; a broken body is a 400): a 1 MB diagram goes up as about
 105 KB, which on a slow link saves seconds on every render and save.
 
-2026-10-16: Opening a diagram is one request, with a loading spinner. Before, the browser downloaded the diagram,
+* 2026-10-16: Opening a diagram is one request, with a loading spinner. Before, the browser downloaded the diagram,
 repaired it (`normalizeTopology`, preset voltage names, id fixes), uploaded the whole of it to `/api/render` and
 downloaded the SVG; Safari spent about 33 s of a large diagram's open in that repair. The repair is now a Go port
 in slddoc (`repair.go`: `Repair`, `EnsureIDs`, `InferSizeSteps`, `MostUsedVoltage`), run by the backend's
@@ -6366,10 +6588,10 @@ no longer repairs a whole diagram: `normalizeTopology` only fixes a pasted or du
 or restored, the canvas shows "Loading <name>…" and takes no clicks (nor does the File panel), until it has drawn
 that document (`loading`, `documentVersion`, `diagramShown` in `DiagramContext`; no timers).
 
-2026-10-16: The Save button (Properties, diagram view) shows a spinning icon next to its label while its save is
+* 2026-10-16: The Save button (Properties, diagram view) shows a spinning icon next to its label while its save is
 running, from the click until the server has answered or failed (`DiagramFileSection.tsx`, `aria-busy` set).
 
-2026-10-16: Snap to grid no longer draws diagonal wires on imported diagrams, and an imported busbar gets a port per
+* 2026-10-16: Snap to grid no longer draws diagonal wires on imported diagrams, and an imported busbar gets a port per
 connection point. An xsde2svg import joins every wire end along a busbar on one Node at the busbar's first point,
 while each wire is still drawn to where it meets the bus. `snapDiagramToGrid` rerouted every wire end onto its Node,
 so such wires were pulled along the bus to its first point, and two (with a repeated point, or a point inside a
@@ -6381,7 +6603,7 @@ unchanged, as a busbar is one electrical node. `Repair` also repeats its pass un
 diagram it repairs is never repaired again on the next open (6 of 447 local diagrams needed a second pass). On the
 447 local diagrams, wire ends on a busbar node drawn elsewhere went from 2,097 to 17.
 
-2026-10-16: Undo right after a drag puts the dragged items back on the canvas, and rendering runs as a sequence
+* 2026-10-16: Undo right after a drag puts the dragged items back on the canvas, and rendering runs as a sequence
 of transactions. On a large diagram, dragging a label and pressing Undo left the text where the drag had put it
 while its selection mark went back. Two causes: every change cancelled the render still running (the 150 ms timer
 and the answer of the request in flight), so a drag's own render could be dropped after the drag had already moved
@@ -6393,17 +6615,17 @@ timer is gone. The delivered SVG is used only for a document's first drawing. Ch
 2 s per render: drag then Undo before the answer, and Redo/Undo/Redo within 0.2 s, both end with the page matching
 the diagram.
 
-2026-10-16: The page address names the open diagram (`?diagram=folder/name`, `lib/diagramAddress.ts`), updated in
+* 2026-10-16: The page address names the open diagram (`?diagram=folder/name`, `lib/diagramAddress.ts`), updated in
 place (`history.replaceState`) whenever the open diagram changes (open, New, import, Save As, draft restore). On
 startup `DiagramContext` opens the diagram the address names, through the usual open (spinner, File panel folder,
 recovery offer), once the element catalog and config are loaded; one that can't be opened (gone from the server, or
 an import never saved) leaves the editor empty and the address cleared. So a reload reopens the diagram, and a
 bookmark or a link opens it directly. Both user guides' "Unsaved changes" section mention it.
 
-2026-10-16: While a diagram loads, the mouse cursor stays the normal one; the only indicator is the spinner with the
+* 2026-10-16: While a diagram loads, the mouse cursor stays the normal one; the only indicator is the spinner with the
 diagram's name in the middle of the canvas (the overlay's `cursor-wait` removed).
 
-2026-10-18: Folder actions in the File panel. **New folder** (next to New) creates an empty folder in the current one (a
+* 2026-10-18: Folder actions in the File panel. **New folder** (next to New) creates an empty folder in the current one (a
 name may contain `/`), and every folder and diagram row shows **Rename or move** and **Delete** buttons on hover
 (`components/FolderActionDialog.tsx`). Rename takes the new path from the top folder, prefilled with the current one, so
 changing its folder part moves the item; missing folders are created, and a folder moves with its contents (never into
@@ -6419,14 +6641,14 @@ keep saving under the old name. Backend: `storage.Store` gains `CreateDir`, `Ren
 `lib/presenceSession.ts`, shared by `PresenceBanner` and the dialog. Both user guides have a new "Folders" section
 (`#folders`).
 
-2026-10-18: Clicking an item in Properties → Connections no longer selects it: Properties stays on the current element
+* 2026-10-18: Clicking an item in Properties → Connections no longer selects it: Properties stays on the current element
 or wire, and the item is highlighted in amber on the canvas instead (a band along a wire, a box around anything else;
 `highlighted`/`highlightItem` in `DiagramContext`, drawn by the canvas's `highlightMark`). The view pans to the item,
 without zooming, only when it isn't fully in sight (`focusRequest.reveal`). Clicking the same item again, any selection
 change, or opening another document clears the highlight; an item on a hidden layer isn't drawn. To open an item's
 properties, select it on the canvas. The section's hint and both user guides' "Connections" section say so.
 
-2026-10-18: Very large diagrams open much faster. A diagram with about 7,800 elements, 5,100 wires and 8,300 nodes spent
+* 2026-10-18: Very large diagrams open much faster. A diagram with about 7,800 elements, 5,100 wires and 8,300 nodes spent
 2.3 s of its 2.5 s `diagrams/open` in `slddoc.Repair`, though nothing needed repairing. Three steps in
 `slddoc/repair.go` grew with nodes × elements or nodes × wires: `tapWireNodesOntoWires` scanned every element for every
 wire-end Node (now a Node → owning elements map built once), `tapWireAt` looked the Node up linearly and scanned every
@@ -6437,7 +6659,7 @@ local diagrams repair to byte-identical results as before (179 changed by the re
 fell from 11.8 s to 3.5 s. The response itself was already gzip-compressed (9 MB of JSON and SVG travel as about 590
 KB).
 
-2026-10-18: The topology repair runs only where it is needed: right after an `.svg` or `.xsde` import is extracted
+* 2026-10-18: The topology repair runs only where it is needed: right after an `.svg` or `.xsde` import is extracted
 (`import/svg`, `import/xsde`, unchanged: `prepareDiagram` with default voltage, ids, preset voltage names, size steps
 and `slddoc.Repair`), so the `.xsld` saved from it is already repaired. Opening a diagram (`diagrams/open`) and
 importing an `.xsld` (`import/xml`) now run only `slddoc.EnsureIDs`, which keeps ids unique and `LastID` right for the
@@ -6448,9 +6670,9 @@ nothing written to disk) and applies the answer as one undo step (`repairDiagram
 diagram was edited while the request ran), noting "Diagram repaired" or "Nothing to repair". Both user guides have a new
 "Repairing a diagram" section (`#repair`), and the passages that said opening repairs a diagram were updated.
 
-2026-10-18: The **Repair diagram** button shows a spinner while the repair request runs, like Save.
+* 2026-10-18: The **Repair diagram** button shows a spinner while the repair request runs, like Save.
 
-2026-10-18: A new Buswork wire hops over what it crosses. When a Buswork wire is drawn (any way a route finishes,
+* 2026-10-18: A new Buswork wire hops over what it crosses. When a Buswork wire is drawn (any way a route finishes,
 including Topology → Create wire) across a busbar or another Buswork wire of a different voltage class, a Wire jump
 (shape 14, the wire's voltage and layer) is put into the new wire at each crossing and the wire is cut around it, its
 pieces ending on the jump's two ports (`addCrossingJumps` in `lib/diagramOps.ts`, called by the canvas's
@@ -6460,7 +6682,7 @@ the crossed line. A crossing at the same voltage (or with an unset voltage), one
 previous jump for the jump to fit on one straight run, and crossings with overhead or cable lines are left as plain
 crossings; moving or reshaping a wire later adds nothing. Both user guides' "Wiring" section describe it.
 
-2026-10-18: A new wire takes the voltage class of the terminal it starts from. A power transformer has no voltage of its
+* 2026-10-18: A new wire takes the voltage class of the terminal it starts from. A power transformer has no voltage of its
 own (each winding has one), so a wire drawn from it used to fall back to the other end's voltage or the default one; it
 now takes the voltage of the winding whose terminal it starts from (`terminalVoltage` in `lib/diagramOps.ts`: port k is
 winding k; an autotransformer's tap terminal, the port after the windings, has none). Every route creator uses it for
@@ -6468,7 +6690,7 @@ its element ends (element→element, element→wire, wire→element, element→m
 first, then the end's terminal or tapped wire, then the default voltage. Crossing jumps take the wire's resulting
 voltage. Both user guides' "Wiring" section describe the rule.
 
-2026-10-18: The editor no longer silently connects different voltage classes. Every join helper in `lib/diagramOps.ts`
+* 2026-10-18: The editor no longer silently connects different voltage classes. Every join helper in `lib/diagramOps.ts`
 checks the voltage classes it would connect (`voltagesJoin`: a terminal's own class via `terminalVoltage`, so a
 transformer terminal has its winding's; a Node has the classes of everything on it; an unset class matches anything):
 wire ends merged onto a Node, a wire tapped, a busbar given a port (`joinBusbar`, `joinNodesToBusbars`, `joinPortNodes`,
@@ -6484,7 +6706,7 @@ connections, the server's repair (`.svg`/`.xsde` import, Repair diagram) and a z
 unchanged: 13% of the connection points in the local diagrams legitimately join different classes. Both user guides have
 a new "Different voltage classes" section (`#voltage-mismatch`).
 
-2026-10-18: Wire jumps no longer depend on how a crossing came about. Instead of a hook on drawing only
+* 2026-10-18: Wire jumps no longer depend on how a crossing came about. Instead of a hook on drawing only
 (`withCrossingJumps` in the canvas, removed), `DiagramContext.updateDiagram` runs `jumpChangedCrossings(prev, next)`
 (`lib/diagramOps.ts`) after every edit, in the same undo step: every buswork wire that is new or whose points or voltage
 changed, and every buswork wire crossed by a busbar that is new or whose points or voltage changed, goes through
@@ -6494,13 +6716,13 @@ buswork wire is always the one cut (of two buswork wires, the changed one); line
 crossings. Repair diagram applies the server's result without jumps (`updateDiagram(..., { jumps: false })`). Both user
 guides' "Wiring" paragraph describes the rule.
 
-2026-10-18: An unused busbar port can be removed. In Properties → Connections, a busbar port with nothing attached that
+* 2026-10-18: An unused busbar port can be removed. In Properties → Connections, a busbar port with nothing attached that
 lies away from both ends of the busbar's line (typically left where a wire end used to be) shows a red bin button next
 to "not connected"; it removes the port and its node in one undo step and renumbers the remaining ports
 (`canRemoveBusbarPort`/`removeBusbarPort` in `lib/diagramOps.ts`). Ports at the busbar's ends, and anything connected,
 keep the scissors only. Both user guides' "Connections" section mention it.
 
-2026-10-18: A new busbar–buswork connection gets a junction point. After every edit, `addJunctionPoints(prev, next)`
+* 2026-10-18: A new busbar–buswork connection gets a junction point. After every edit, `addJunctionPoints(prev, next)`
 (`lib/diagramOps.ts`, run by `DiagramContext.updateDiagram` with the wire jumps, in the same undo step) finds each Node
 that has become both a busbar port and a Buswork wire end and, unless a Junction point (shape 7) is already on it or at
 its point, adds one there: on that Node, with the busbar's voltage class and layer and the default size, as in the
@@ -6509,14 +6731,14 @@ before the edit are left as they are; SVG/XSDE import and Repair diagram add non
 (`updateDiagram(..., { automatic: false })`, which replaces the `jumps` option). Both user guides' "Wiring" section
 describe it.
 
-2026-10-19: A Buswork wire also hops over overhead lines, cable lines and links to object. `addCrossingJumps`
+* 2026-10-19: A Buswork wire also hops over overhead lines, cable lines and links to object. `addCrossingJumps`
 (`lib/diagramOps.ts`) now treats an `OverheadLine`, `CableLine` or `LinkToObject` connector of a different (set) voltage
 class like another buswork wire: a Wire jump of size step 0 is put into the buswork wire at the crossing and the buswork
 wire is cut around it; the crossed line never changes. `jumpChangedCrossings` also re-checks the buswork wires crossed
 by such a line when it is new or its points or voltage changed, as it does for busbars, so drawing or moving a cable
 line across existing buswork adds the jump too. Both user guides' "Wiring" paragraph describe it.
 
-2026-10-21: Electrical parameters in the diagram file, the groundwork for a CIM (CGMES 3.0) export. slddoc gains
+* 2026-10-21: Electrical parameters in the diagram file, the groundwork for a CIM (CGMES 3.0) export. slddoc gains
 `Electrical` (`electrical.go`), an optional `<electrical .../>` child of an element or connector whose attributes are
 all optional and use CIM names and units: an overhead or cable line's `length`, `r`, `x`, `bch`, `gch`, `r0`, `x0`,
 `b0ch`, `g0ch`; a booster's `ratedS`, `ratedU`, `r`, `x`; a synchronous machine's `ratedS`, `ratedU`, `minP`, `maxP`,
@@ -6530,7 +6752,7 @@ an empty field is unset, and no `<electrical>` is written when nothing is set. W
 original id keeps the parameters and the new piece has none. Both user guides have a new "Electrical parameters" section
 (`#electrical-parameters`).
 
-2026-10-21: CIM export (CGMES 3.0). Properties' diagram view has a **Download CIM (CGMES 3.0)** button that posts the
+* 2026-10-21: CIM export (CGMES 3.0). Properties' diagram view has a **Download CIM (CGMES 3.0)** button that posts the
 open diagram, unsaved edits included, to `POST /api/export/cim?name=` (`internal/api/cim.go`) and downloads
 `<name>_CGMES.zip` with `<name>_EQ.xml` (equipment and connectivity) and `<name>_DL.xml` (diagram layout, IEC
 61970-453), both CIM100 RDF/XML with an `md:FullModel` header, DL depending on EQ. The conversion is slddoc's
@@ -6551,7 +6773,7 @@ written as 0 or the voltage class's nominal voltage, and the export returns stru
 fields, `voltage`, `noTerminal`, `notExported`), listed under the button with links that highlight the item
 (`components/panels/CimWarnings.tsx`). Both user guides have a "CIM export" section (`#cim-export`).
 
-2026-10-21: One Export row instead of three buttons. Properties' diagram view
+* 2026-10-21: One Export row instead of three buttons. Properties' diagram view
 (`components/panels/DiagramFileSection.tsx`) now has a format picker (XSLD, SVG, CIM CGMES 3.0) and a single
 **Download** button with a spinner while it runs; the user guide link appears beside the picker for CIM, and CIM's notes
 still show under the row. The last picked format is remembered per browser (`localStorage` key
@@ -6560,7 +6782,7 @@ replaced by `file.download`, `file.exportFormat` and `file.formatXsld`/`formatSv
 to" step 11, "Saving and exporting" and "CIM export" sections describe the picker. slddoc's CIM voltage parser no longer
 has Cyrillic in its source (Unicode escapes, English comment).
 
-2026-10-21: CIM class per element and three new symbols. slddoc's `Element` gains an optional `cim` attribute, the CIM
+* 2026-10-21: CIM class per element and three new symbols. slddoc's `Element` gains an optional `cim` attribute, the CIM
 class the element exports as when its class allows more than one; `CIMClasses(class)` (`cim.go`) lists them, default
 first: Breaker | DisconnectingCircuitBreaker, Starter: Switch | LoadBreakSwitch, Generator and SynchronousMotor:
 SynchronousMachine | AsynchronousMachine, ReactorShunt: LinearShuntCompensator | PetersenCoil, Load: EnergyConsumer |
@@ -6577,7 +6799,7 @@ and SVG round-trip (`Extract`). New electrical parameters: a load's `p`, `q`, an
 follows the chosen CIM class (`lib/electrical.ts`). Documented in `XSLD_FORMAT.md` (§4.4, §6.6, §7.1) and both user
 guides ("CIM export", "Electrical parameters").
 
-2026-10-21: CIM import. A CIM model, a `.zip` of CGMES profile documents or one RDF/XML `.xml`/`.rdf` file, can be
+* 2026-10-21: CIM import. A CIM model, a `.zip` of CGMES profile documents or one RDF/XML `.xml`/`.rdf` file, can be
 dropped or loaded like an `.xsde` (`POST /api/import/cim`, `internal/api/cim.go`; `lib/fileTransfer.ts` kind `cim`,
 `api.importDiagramCIM`, `lib/importDiagram.ts`), each Diagram Layout diagram becoming a page. slddoc's `ImportCIM`
 (`cimimport.go`) reads any profiles and both CGMES 3.0 and 2.4.15 by class and property name (ids from `rdf:ID`/
@@ -6597,7 +6819,7 @@ unconnected gets an orthogonal wire to the rest (its busbar when it has one), co
 without a symbol is listed as skipped by CIM class. A model with no layout is refused for now. The import log's messages
 heading is now "Import messages". Both user guides have a "CIM import" section (`#cim-import`).
 
-2026-10-21: CIM import without a diagram layout. A CIM model with equipment but no DL profile is laid out automatically
+* 2026-10-21: CIM import without a diagram layout. A CIM model with equipment but no DL profile is laid out automatically
 (slddoc `cimlayout.go`, `autoLayout`), which writes ordinary DiagramObjects of a generated Diagram so the usual page
 builder, wiring and repair apply. One page per Substation (containers followed Bay → VoltageLevel → Substation) plus one
 for equipment outside any; each voltage level is a band, highest voltage on top, its busbars on one row and its bays as
@@ -6614,7 +6836,7 @@ to another page ends in a stub. Exporting the EQ of the bundled examples and the
 devices, meshed) and laying them out gives the same connections. An auto-laid-out import is reported in the import
 messages. Both user guides' "CIM import" section describes it.
 
-2026-10-21: A link to object exports as CIM equipment. slddoc's `Connector` gains an optional `cim` attribute; a
+* 2026-10-21: A link to object exports as CIM equipment. slddoc's `Connector` gains an optional `cim` attribute; a
 `LinkToObject` wire (xsde2svg 28) exports as an EnergyConsumer (default) or, chosen per wire, an EnergySource
 (`ConnectorCIMClasses`, `objectLink` in `cim.go`): one Terminal on the node at its From end, the arrow end standing for
 the outside object (an `openEnd` warning when something is connected there, which is left out), with its name, voltage
@@ -6624,7 +6846,7 @@ object with its class. `GET /api/config` sends the choices as `cimConnectorClass
 class** dropdown and, for a consumer, P and Q for a selected link to object. Documented in `XSLD_FORMAT.md` (§4.5, §6.6)
 and both user guides ("CIM export", "CIM import", "Electrical parameters").
 
-2026-10-22: CIM import takes its connections from the model. Checked against the ENTSO-E CGMES conformity models
+* 2026-10-22: CIM import takes its connections from the model. Checked against the ENTSO-E CGMES conformity models
 (MicroGrid, MiniGrid, SmallGrid, Svedala; CGMES 3.0 and 2.4.15, node-breaker and bus-branch; with their layouts and laid
 out automatically) and against an export/import round trip of every diagram on hand: all connections now match the
 source. slddoc's import keys Nodes by ConnectivityNode and point, so items join only when the model puts them on one
@@ -6637,7 +6859,7 @@ messages count the jumps and the spots too cramped for one. A bus-branch model (
 from the TP profile) uses its TopologicalNodes as nodes. Equipment with a second DiagramObject on the same diagram is
 drawn once. Both user guides' "CIM import" section and the Repair hint say so.
 
-2026-10-22: CIM export checked with PowSyBl's CGMES importer (powsybl-core's `cgmes-conversion`, run on the export of
+* 2026-10-22: CIM export checked with PowSyBl's CGMES importer (powsybl-core's `cgmes-conversion`, run on the export of
 every diagram on hand): 147 of 149 now import, the other two having voltage classes named after colours with no
 configured voltage. Changes in slddoc's `ExportCIM`: substations follow the connections (whatever a device other than a
 line joins is one Substation, named after its busbar with the most connections, its mRID from its lowest node) with a
@@ -6652,7 +6874,7 @@ out) and `windings` (a 4-winding transformer, which PowSyBl can't read). The bac
 classes still named after their colour to the configured `voltage_colors` voltage (`applyPresetVoltageNames`). Both user
 guides' "CIM export" and "Electrical parameters" sections, and `XSLD_FORMAT.md`, describe it.
 
-2026-10-22: Configurable CIM classes. `sld-editor.yaml` has a `cim.classes` section: an element class (or
+* 2026-10-22: Configurable CIM classes. `sld-editor.yaml` has a `cim.classes` section: an element class (or
 `LinkToObject`) → the CIM classes it can stand for, its default first; a class left out keeps its built-in list, and the
 shipped file writes out today's choices. slddoc's `CIMClassTable` (`DefaultCIMClasses`, `With`, `Of` in `cim.go`) holds
 the table and checks overrides: the key must be an element class exported as equipment, and every CIM class one the
@@ -6663,13 +6885,13 @@ its own, such as a configured Jumper, is drawn with the symbol of the element cl
 symbol's CIM list for the Properties dropdown (`Library.ApplyCIMClasses`) and `/api/config`'s link-to-object choices.
 Both user guides document the key (Configuration, CIM export).
 
-2026-10-22: CIM import keeps every element at size step 0. Re-importing a diagram this editor exported fitted each
+* 2026-10-22: CIM import keeps every element at size step 0. Re-importing a diagram this editor exported fitted each
 symbol's size step, mirror and lead spacing to the drawn terminal points; a one-terminal device whose port Node lay off
 its terminal (a ground switch, for example) could match step 2 by chance and came back enlarged. slddoc's import (`fit`
 in `cimimport.go`) now fits only mirror and lead spacing; the ports still go where the export drew the terminals, so the
 connections are unchanged.
 
-2026-10-22: `cim.classes` is keyed by symbol shape code, like `palette` and `hot_keys` (`"28"` for a link to object),
+* 2026-10-22: `cim.classes` is keyed by symbol shape code, like `palette` and `hot_keys` (`"28"` for a link to object),
 instead of element class name, so each shape can have its own CIM classes (a withdrawable breaker can default to
 DisconnectingCircuitBreaker while the fixed one stays a Breaker). slddoc's `CIMClassTable` is now shape code → CIM
 classes, built by `NewCIMClassTable(shapes, overrides)` from the element library's shapes (each exported shape getting
@@ -6679,25 +6901,25 @@ the configuration made default to it, else its own symbol, else the first shape 
 `sld-editor.yaml` lists today's choices by code with the symbol name in a comment; both user guides' Configuration
 section and CLAUDE.md follow.
 
-2026-10-22: The open diagram can be deleted. Before, the delete dialog refused it, so the last diagram of a folder could
+* 2026-10-22: The open diagram can be deleted. Before, the delete dialog refused it, so the last diagram of a folder could
 only be deleted after opening one elsewhere. Now `deleteEntry` (`state/DiagramContext.tsx`) deletes it and closes it:
 the editor is left empty as at startup (diagram, name, undo history and dirty flag cleared, so the page address drops
 `?diagram=` and no recovery draft is kept). The dialog (`components/FolderActionDialog.tsx`) warns that the open diagram
 will be closed, and that its unsaved changes will be lost when it has any. Both user guides' "Folders" section say so.
 
-2026-10-22: A diagram, or a folder holding one, that another tab has open can't be deleted, since that tab's next save
+* 2026-10-22: A diagram, or a folder holding one, that another tab has open can't be deleted, since that tab's next save
 would bring it back. `DELETE /api/diagrams` and `DELETE /api/folders` take the deleting tab's `session=` and answer 409
 with the other tabs (`openElsewhere` in `internal/api/folders.go`, from `presence.Registry.OpenUnder`); the delete
 dialog lists those tabs and keeps Delete disabled ("Can't be deleted while open in other tabs"). A tab counts as open
 until the presence TTL (150 s) after its last heartbeat. Both user guides' "Folders" section say so.
 
-2026-10-22: CIM export: a line end with no equipment around it is no substation of its own. Before, the far end of every
+* 2026-10-22: CIM export: a line end with no equipment around it is no substation of its own. Before, the far end of every
 line drawn to the sheet's edge became a one-node Substation (28 substations for a diagram with 12 real ones). slddoc's
 `substations` now joins a component with no equipment (only lines, wires, poles, junctions and the like; a link to
 object counts as equipment) to the substation at the line's other end, following chains of lines until nothing changes.
 PowSyBl still imports 147 of the 149 diagrams on hand. Both user guides' "CIM export" section say so.
 
-2026-10-22: CIM with other tools. New `docs/CIM_INTEROP.md`: how to view a CGMES export in the CGMES DiagramLayout
+* 2026-10-22: CIM with other tools. New `docs/CIM_INTEROP.md`: how to view a CGMES export in the CGMES DiagramLayout
 Editor (Apache Jena Fuseki as its SPARQL endpoint: start, load, render, clear, limits; an edited layout read back from
 Fuseki can't be imported yet, since Fuseki writes generic `rdf:Description` objects) and how to use PowSyBl with it. New
 example tool `tools/cim-tools` (Maven, PowSyBl 7.4.0 + powsybl-single-line-diagram 5.6.0, one shaded jar, not part of
@@ -6705,12 +6927,12 @@ example tool `tools/cim-tools` (Maven, PowSyBl 7.4.0 + powsybl-single-line-diagr
 SVG per substation, `to-cgmes` writes any PowSyBl-readable model or a built-in IEEE test network as a CGMES 3.0 zip for
 File → Import. `tools/cim-tools/fuseki.sh` starts Fuseki and loads/adds/clears exports. Linked from the README.
 
-2026-10-22: `tools/cim-tools` carries a Maven wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper`, wrapper 3.3.2, script only,
+* 2026-10-22: `tools/cim-tools` carries a Maven wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper`, wrapper 3.3.2, script only,
 Maven 3.9.9), so `./mvnw package` builds the jar with only Java installed; `docs/CIM_INTEROP.md`'s Build section and
 quick reference say so. The guide links the CGMES DiagramLayout Editor and PowSyBl to their GitHub repositories.
 `tools/cim-tools/out/` (render output) is git-ignored.
 
-2026-10-24: CIM import: voltage classes no standard voltage names. An imported class takes the `voltage_colors` preset
+* 2026-10-24: CIM import: voltage classes no standard voltage names. An imported class takes the `voltage_colors` preset
 naming the same voltage (`slddoc.ParseVoltage`, so "110kV" matches "110 kV"); one that none names was given a fixed
 fallback color that often equalled another preset's (a "50 kV" class drew in the 110 kV blue, so switching an element
 between them seemed to do nothing) and now gets the color of the preset nearest in voltage by ratio (400 kV → 330 kV, 17
@@ -6723,18 +6945,18 @@ and checks the result reads back; the running server's presets update under a lo
 list). Keep suggested (or Esc) imports with the suggested colors. User guides: new "Voltage classes of a CIM import"
 section (`#cim-voltage-colors`).
 
-2026-10-24: CIM import of a zip made by macOS Finder's Compress: the binary `._<name>` files Finder puts under
+* 2026-10-24: CIM import of a zip made by macOS Finder's Compress: the binary `._<name>` files Finder puts under
 `__MACOSX/` end in `.xml` too and failed the import ("illegal character code U+0000"). `cimDocuments` now skips hidden
 files (a name starting with ".") and everything under `__MACOSX/`. The user guides' CIM import section says so.
 
-2026-10-24: Import spinner and full names in the File panel. A dropped or picked file now shows the canvas spinner as
+* 2026-10-24: Import spinner and full names in the File panel. A dropped or picked file now shows the canvas spinner as
 **Importing <name>…** (or "N files") from the start, while it is uploaded and converted and its pages saved
 (`DiagramContext`'s `whileImporting`, exposed as `importing`), handing over to the existing **Loading** spinner for a
 single page; it hides while an import dialog (voltage classes, unsaved changes) waits and is always cleared on an error,
 and the File panel's buttons wait meanwhile. Folder and diagram rows in the File panel show their full name as a tooltip
 (`title`).
 
-2026-10-24: CIM import of layouts made by other tools (in the sibling `slddoc`, new `cimforeign.go`): a busbar the DL
+* 2026-10-24: CIM import of layouts made by other tools (in the sibling `slddoc`, new `cimforeign.go`): a busbar the DL
 draws only as its ConnectivityNode becomes that BusbarSection (a node drawn shorter than two grid steps only marks a
 junction and is skipped); a Terminal drawn as a polyline from its device to its node becomes a wire from the symbol's
 terminal, unless it runs over another device or another node's terminal, when the connection is routed instead; each
@@ -6746,7 +6968,7 @@ wire jumps on its terminals: on the CGMES 3.0 Svedala conformity model, wire jum
 touches from 1945 to 1, with 110 busbars and 180 line ends drawn; MicroGrid, MiniGrid and SmallGrid improve likewise.
 Own exports and generated layouts are unchanged. User guides: the CIM import section describes it.
 
-2026-10-24: Automatic CIM layout on the model of PowSyBl's single-line layout (sibling `slddoc`, `cimlayout.go` rebuilt;
+* 2026-10-24: Automatic CIM layout on the model of PowSyBl's single-line layout (sibling `slddoc`, `cimlayout.go` rebuilt;
 the editor stays one executable). A voltage level's busbars that share a bay are parallel, drawn as full-width rows one
 under another (busbars sharing none side by side), instead of one busbar per band with the others reached by long
 buswork through corridors. Each bay (cell: the devices between the busbars and its feeders) takes columns of its own and
@@ -6763,7 +6985,7 @@ ends at it (PowSyBl's chained segments are kept), and a device's own terminals n
 (spaced for our symbols, disconnectors off the busbars) as a CGMES Diagram Layout to import and compare. Docs: the user
 guides' CIM import section and `docs/CIM_INTEROP.md`.
 
-2026-10-24: CIM round trip keeps wire jump sizes. A wire jump over a busbar is a size step larger, but the CIM export
+* 2026-10-24: CIM round trip keeps wire jump sizes. A wire jump over a busbar is a size step larger, but the CIM export
 names only its shape (`shape-14`), so opening an export brought it back at step 0 and its ports, on the wire ends, lay 4
 off its terminals ("connection points lie off their device terminals" on every such jump). The import (`slddoc` `fit`)
 now sizes a wire jump, junction, pole or cable joint to the gap its wire leaves: the size step (−2…4) that puts every
@@ -6774,12 +6996,12 @@ their own DLs (export, import back, compare): the same equipment, size steps and
 terminal; the only notes are a nonlinear shunt exported without `bPerSection` (its susceptance is given per section)
 and, with MicroGrid's own DL, a straight wire coming back in fewer pieces.
 
-2026-10-24: A CIM import is saved straight away. A model with one diagram used to open as an unsaved diagram like a
+* 2026-10-24: A CIM import is saved straight away. A model with one diagram used to open as an unsaved diagram like a
 single `.xsld`/`.svg`, so its folder stayed empty until Save; it is now saved as `<current folder>/<file name>` as it
 opens (`loadDiagramFromFile(…, save)`), as models with several diagrams already were. When the name exists, "Diagram
 already exists" still asks first, saying the import replaces the server copy at once (`reload.messageSave`).
 
-2026-10-24: CIM import puts wire jumps and junction points by the rules of drawing by hand (`slddoc` `addJumps`, new
+* 2026-10-24: CIM import puts wire jumps and junction points by the rules of drawing by hand (`slddoc` `addJumps`, new
 `junctionPoints`, as `diagramOps.addCrossingJumps`/`addJunctionPoints`). A wire jump goes only where a buswork wire
 crosses a busbar, another buswork wire, an overhead or cable line or a link to object of a different voltage class (size
 step 1 over a busbar), and once per crossing: a wire already cut there is not cut again (two crossing wires used to get
@@ -6790,11 +7012,11 @@ jumps 647 → 12 for the generated layout, 163 → 19 with its own DL; 861 junct
 clean. Tests: `TestCIMJumpsAndJunctionsRoundTrip`, `TestCIMOneJumpPerCrossing`, `TestImportCIMConnectionsFromModel`
 reworked.
 
-2026-10-24: The automatic CIM layout names each voltage level band at its top left, as PowSyBl does (`AGGAN_4_CT11`
+* 2026-10-24: The automatic CIM layout names each voltage level band at its top left, as PowSyBl does (`AGGAN_4_CT11`
 -style VoltageLevel names; a voltage level without a name is labelled with its voltage, e.g. "110 kV"). The label is an
 ordinary text label linked to no item, so our CIM export writes it and an import brings it back.
 
-2026-10-24: The automatic CIM layout arranges itself after it is drawn (new `slddoc` `cimlayoutopt.go`). Each busbar
+* 2026-10-24: The automatic CIM layout arranges itself after it is drawn (new `slddoc` `cimlayoutopt.go`). Each busbar
 group with its bays is a region that moves only as a whole, its inner layout untouched. Starting from the layout as
 drawn, moves are tried until none lowers an error function — crossings between voltage classes first, then the bends and
 length of the transformer connections — and kept only when they lower it: a transformer under or over any bay linked to
@@ -6806,12 +7028,12 @@ jumps of the generated layout went from 12 to 0 (AGGAN CT11: transformers under 
 regions side by side under their transformers); MicroGrid, MiniGrid and SmallGrid are unchanged or better, and the
 export round trip stays clean. Test: `TestAutoLayoutArranged`.
 
-2026-10-24: A voltage level's name stands beside its busbars: left of the band's main busbar group (the most busbars,
+* 2026-10-24: A voltage level's name stands beside its busbars: left of the band's main busbar group (the most busbars,
 then cells), half way down its rows, in columns kept free for it, and it moves with that group's region when the layout
 is arranged. It used to stand at the band's top edge and travel with the band's first region, so it could end up by
 another region.
 
-2026-10-24: The automatic CIM layout keeps a voltage class together and hangs generators straight under their
+* 2026-10-24: The automatic CIM layout keeps a voltage class together and hangs generators straight under their
 transformers (sibling `slddoc`, `cimlayoutopt.go`). The busbar groups of one voltage class (a block) go on one row, side
 by side in the order of the transformers they are fed from, each as close under its transformer as the others allow and
 at most two columns from the one before, instead of where each wanted on its own, apart. Groups are kept clear of each
@@ -6829,7 +7051,7 @@ generators stay together on one row; every page keeps 0 wire jumps, and the expo
 MiniGrid and SmallGrid stays clean (same equipment, no port off its terminal). Test:
 `TestAutoLayoutGeneratorsUnderTransformers`. User guides: the CIM import section's layout paragraph.
 
-2026-10-24: A generated CIM layout's transformer lead turns in one jog: from its bay into its corridor, along it to over
+* 2026-10-24: A generated CIM layout's transformer lead turns in one jog: from its bay into its corridor, along it to over
 (or under) the winding and straight in (`clearRun` in the sibling `slddoc` `cimlayout.go`), as the arrangement's
 estimate already assumed, instead of stepping aside of the winding at a height of its own and back (four corners). The
 old detour stays only where that last run is taken by another lead, or would touch a wire, busbar, symbol or name; a
@@ -6837,7 +7059,7 @@ ring closed through a corridor likewise. On the Svedala model no wire has more t
 only leads into a three-winding transformer's side terminals keep three, and the export round trip stays clean. Test:
 `TestAutoLayoutGeneratorsUnderTransformers` checks the jog.
 
-2026-10-24: User guides: new "CIM files: profiles and names" section (`#cim-files`, before CIM import), in English and
+* 2026-10-24: User guides: new "CIM files: profiles and names" section (`#cim-files`, before CIM import), in English and
 Russian. It explains that a CGMES model is a set of RDF/XML documents, one per profile, linked by object ids and each
 with an `md:FullModel` header (profiles, dependencies); the file-name convention
 `<date>T<time>Z_<process>_<area>_<profile>_<version>.xml` (process codes such as `1D`, `ASSEMBLED`, `_BD` for the
@@ -6849,7 +7071,7 @@ editor does not use them. The CIM import section no longer says the other profil
 gives the equipment, TP a bus-branch model's buses and DL the drawings, and the rest has no effect; the CIM export
 section says only EQ and DL are written, the DL depending on the EQ.
 
-2026-10-24: CIM import of a layout made by another tool: names, and the choice of the automatic layout. Such a layout is
+* 2026-10-24: CIM import of a layout made by another tool: names, and the choice of the automatic layout. Such a layout is
 often a network overview without texts (the CGMES SmallGrid DL: one diagram, 5024 objects, no TextDiagramObject), so its
 pages showed no names at all, while the same model's EQ alone, laid out automatically, came out named, a page per
 substation. Now a foreign DL diagram that writes no texts gets each named device, busbar and line labelled from EQ
@@ -6863,7 +7085,7 @@ also tells who drew it (`Layout`: own, foreign, generated). Tests: `TestCIMNames
 (`foreignLayout` false for an own export, the same connections with `?layout=auto`). User guides: the CIM import section
 describes the question and the names.
 
-2026-10-24: CIM identities are kept. A CIM import now saves in the diagram the `IdentifiedObject.mRID` of what each item
+* 2026-10-24: CIM identities are kept. A CIM import now saves in the diagram the `IdentifiedObject.mRID` of what each item
 stands for (sibling `slddoc`, `identities`; the object's `rdf:ID` without its `_` when it has none): `mrid` on an
 element (its equipment), a port (its Terminal; a busbar's first port), a transformer winding (its PowerTransformerEnd),
 a line or link (its equipment, and `fromMrid`/`toMrid` its Terminals) and a node (its ConnectivityNode; not a bus-branch
@@ -6880,7 +7102,7 @@ round trip clean. The rest of what a CIM model holds (operational limits, the ot
 containers, SSH and GL) is planned in TODO.md. Test: `TestCIMKeepsMRIDs`. Docs: `XSLD_FORMAT.md` §4.9, the user guides'
 CIM import and export sections.
 
-2026-10-24: Fix voltage class. The canvas context menu of a device or wire with a voltage class (not a transformer, nor
+* 2026-10-24: Fix voltage class. The canvas context menu of a device or wire with a voltage class (not a transformer, nor
 anything carrying none) offers **Fix voltage class**: everything electrically joined to it on its voltage level, as a
 trace with switch states ignored and transformers not passed finds it (through every switch, open or closed, up to the
 transformers), takes its class — devices, busbars and wires (those carrying no class left alone), and the winding of
@@ -6888,7 +7110,7 @@ each transformer facing them, its other windings untouched. One edit, undone at 
 in `lib/diagramOps.ts`, on `lib/trace.ts`'s `traceNetwork`). It fixes a feeder imported or drawn with a wrong or unknown
 class (a CIM bay half grey, half blue). User guides: the Tracing section.
 
-2026-10-24: A CIM import no longer depends on the order of the files in the zip. Svedala's SSH describes the in-service
+* 2026-10-24: A CIM import no longer depends on the order of the files in the zip. Svedala's SSH describes the in-service
 state of busbars and transformers by the general class (`<cim:Equipment rdf:about="#…">`), and when the zip listed the
 SSH file before the EQ (as one made by macOS Finder from the model's folder does), every such object kept that first
 class, so it was neither a busbar nor a transformer and wasn't drawn: substations lost their busbars and transformers,
@@ -6898,7 +7120,7 @@ MicroGrid, MiniGrid and SmallGrid import the same with their files in either ord
 automatically although it has a layout says the file's layout was set aside instead of that it has none. Test:
 `TestCIMClassFromAnyOrder`.
 
-2026-10-24: Automatic CIM layout of a model written differently. A model whose voltage levels refer to BaseVoltage
+* 2026-10-24: Automatic CIM layout of a model written differently. A model whose voltage levels refer to BaseVoltage
 objects it doesn't contain (kept in a file not sent along) had no voltages: no voltage classes, and bands in no order
 (the 10 kV switchgear on top), so a three-winding transformer's lead ran straight through another band, across its
 busbars and along one of its bays. Now (sibling `slddoc`): a voltage level without a usable base voltage takes the one
@@ -6916,20 +7138,20 @@ wires of two classes now known cross), and the export round trip stays clean. Th
 no layout had its layout set aside. Tests: `TestAutoLayoutThreeWindings`, `TestRouteAroundBusbar`. User guides: the CIM
 import section.
 
-2026-10-24: `tools/cim-tools` reports a model it can't import instead of crashing: `render`, `layout` and `to-cgmes`
+* 2026-10-24: `tools/cim-tools` reports a model it can't import instead of crashing: `render`, `layout` and `to-cgmes`
 read it through `readModel`, and a PowSyBl import failure ends with `cim-tools: cannot import <file>: <reason>`, a hint
 to run `check -v` for the import report, and exit code 1 (before: an uncaught exception's stack trace). The file is not
 adjusted to make it import. `docs/CIM_INTEROP.md` lists the usual reasons found in files made by other tools: a
 substation without a region (none of its voltage levels created), an `rdf:ID` starting with a digit, a busbar section
 with several terminals.
 
-2026-10-24: CIM identities in Properties and Find. A device or line imported from CIM shows its **mRID** in Properties,
+* 2026-10-24: CIM identities in Properties and Find. A device or line imported from CIM shows its **mRID** in Properties,
 read-only with a **Copy** button (new `components/panels/MridRow.tsx`; nothing for an item without one). Find also
 searches the mRIDs of devices, their terminals and transformer windings, and of lines and their two terminals, in any of
 the forms a CIM file or a tool's message writes them (`969f7caf-…`, the rdf:ID `_969f7caf-…`, the reference
 `#_969f7caf-…`), whole or in part (`lib/find.ts`). User guides: the CIM import and Find sections.
 
-2026-10-26: CIM export closer to the CGMES 3.0 conformity models (sibling `slddoc`, `finish` and `shortCircuit` in
+* 2026-10-26: CIM export closer to the CGMES 3.0 conformity models (sibling `slddoc`, `finish` and `shortCircuit` in
 `cim.go`), found by comparing it class by class with the ENTSO-E Svedala, MicroGrid, MiniGrid and SmallGrid models: the
 EQ header also lists the ShortCircuit profile when the export holds short-circuit data (a line's zero-sequence `r0`/
 `x0`/`b0ch`/`g0ch`, a busbar's `ipMax`, which CGMES 3.0 keeps in that profile); every equipment has
@@ -6942,18 +7164,18 @@ regulating controls. `docs/CIM_INTEROP.md` gets a "What the export conforms to" 
 with the CGMES 3.0 EQ and DL profiles, tested with PowSyBl; not a full CGMES model, not validated against ENTSO-E's
 constraints), as do the user guides' CIM export sections. Test: `TestExportCIMConformity`.
 
-2026-10-26: CIM import warns about an implausible nominal voltage. A BaseVoltage above 2000 kV, which no AC grid has (a
+* 2026-10-26: CIM import warns about an implausible nominal voltage. A BaseVoltage above 2000 kV, which no AC grid has (a
 file writing `nominalVoltage` 33000 for 33 kV, in volts where CIM wants kV), is still taken as it is, but the import log
 now shows a warning naming the base voltage and saying CIM's `nominalVoltage` is in kV (sibling `slddoc`: new
 `CIMPage.Warnings`, `cimMaxNominalKV`; `POST /api/import/cim` sends them with level WARN). Before, the class just came
 in as "33000 kV" and the voltage classes dialog offered it as a new preset. Test: `TestCIMImplausibleVoltage`. User
 guides: the CIM import section.
 
-2026-10-26: Properties' **mRID** row looks like the Name field: the label with a small copy icon on its right (a check
+* 2026-10-26: Properties' **mRID** row looks like the Name field: the label with a small copy icon on its right (a check
 mark once copied; the tooltip says "Copy mRID"), and the mRID in a read-only field below, instead of a "Copy" text
 button beside it (`components/panels/MridRow.tsx`). User guides: the CIM import section.
 
-2026-10-26: Switching devices get a fourth state, 3 **Faulty** (magenta), in `state_colors`
+* 2026-10-26: Switching devices get a fourth state, 3 **Faulty** (magenta), in `state_colors`
 (`backend/config/sld-editor.yaml`), and Intermediate is a darker yellow (`#c9a800` instead of `yellow`). An exported
 breaker's `data-fill` is now `0:red,1:lawngreen,2:#c9a800,3:magenta`: rdss-dms maps a double-point status's Error value
 to 3, so a faulty breaker draws magenta instead of looking the same as one in transit. The Properties panel's State
@@ -6961,7 +7183,7 @@ dropdown offers Faulty, and a trace stops at it like Intermediate. Fault passage
 Diagrams already uploaded to rdss-dms need re-exporting to pick up the new colors. User guides: switch states in
 tracing, the configuration table.
 
-2026-10-26: SVG export warns about switching devices that aren't in a normal position. rdss-dms animates a device's live
+* 2026-10-26: SVG export warns about switching devices that aren't in a normal position. rdss-dms animates a device's live
 state by rotating the blade drawn in the SVG, assuming it shows Open or Close: a breaker exported as Intermediate (a
 diagonal blade) came out wrong in every live state — e.g. an Intermediate fill with a straight blade. After **Download**
 as SVG, the File section lists every switching device whose State is Intermediate, Faulty or unset
@@ -6970,23 +7192,23 @@ as SVG, the File section lists every switching device whose State is Intermediat
 (`SwitchStateWarnings.tsx`, same layout as the CIM notes). The export itself isn't blocked. en/ru strings `svgExport.*`.
 User guides: the Export item of the diagram's file actions.
 
-2026-10-27: Reduced `CLAUDE.md` (~22 KB to ~7 KB) to an index plus non-derivable rules, with a sibling-repository table
+* 2026-10-27: Reduced `CLAUDE.md` (~22 KB to ~7 KB) to an index plus non-derivable rules, with a sibling-repository table
 (slddoc, xsde2svg, rdss-dms as the consumer of exported SVGs, rdss-dms-nca for `sld.sld_element_type` rows, sld-svg, CIM
 interop tools); `../slddoc`'s format doc is `XSLD_FORMAT.md`.
 
-2026-10-27: Canvas context menu **Merge buswork**. Right-clicking within a few screen pixels of a node where exactly two
+* 2026-10-27: Canvas context menu **Merge buswork**. Right-clicking within a few screen pixels of a node where exactly two
 BusWork wires of the same voltage class meet, and no element port (device terminal or busbar connection point) uses it,
 offers Merge buswork: the two wires become one, the one with the lower id keeping its attributes and running on through
 the other's points (points left in a straight line at the joint are dropped), the joint node is removed and the merged
 wire is selected. It is an ordinary undoable edit (`diagramOps.mergeableBusworkAt`/`mergeBuswork`, `Canvas.tsx`'s
 `findMergeableNodeNear`); repair is unchanged. User guides: editing wires.
 
-2026-10-27: The git tag is the only source of the version: the Makefile sets `VERSION` with `override` (a
+* 2026-10-27: The git tag is the only source of the version: the Makefile sets `VERSION` with `override` (a
 `make VERSION=…` is ignored), and `make docker-build` no longer passes it into its container, whose make runs
 `git describe` on the mounted repo itself (`-c safe.directory=*`, since the mount is owned by another user on Linux
 hosts). README's Version section updated.
 
-2026-10-27: CIM auto-layout keeps two rules for transformer leads (sibling `slddoc`, `transformers()` and new
+* 2026-10-27: CIM auto-layout keeps two rules for transformer leads (sibling `slddoc`, `transformers()` and new
 `leadClear` in `cimlayout.go`, `route` in `cimroute.go`). First, a lead never crosses or runs along its own node's
 wires, or itself. Second, it never passes over a symbol: it may reach the transformer only in its last segment, coming
 into the winding from outside. Before, the straight and one-jog shortcuts ignored the transformer's own body, so a lead
@@ -6996,7 +7218,7 @@ a transformer's box across its axis is now half its terminal span plus a margin,
 with no clear route is still drawn, with a WARN in the import log naming the transformer (`CIMPage.Warnings`). Test:
 `TestAutoLayoutTransformerLeads`. User guides: the CIM import section.
 
-2026-10-27: CIM import asks for transformer winding voltages before laying out. If every winding of a transformer has
+* 2026-10-27: CIM import asks for transformer winding voltages before laying out. If every winding of a transformer has
 the same voltage, the model most likely gives one base voltage to all its ends, and everything beyond the transformer
 would land in the wrong voltage band. The new **Transformer winding voltages** dialog
 (`components/CimWindingsDialog.tsx`) shows each such transformer with a kV field per winding. A field starts at the
@@ -7017,7 +7239,7 @@ the layout choice. It also appears for a model with its own layout, and once per
 - Tests: `TestCIMWindingVoltages`, `TestImportCIMWindingVoltages`.
 - User guides: new section "Transformer winding voltages" (`#cim-winding-voltages`).
 
-2026-10-27: CIM auto-layout spacing taken from hand-drawn diagrams (sibling `slddoc`, `cimlayout.go`). The rules were
+* 2026-10-27: CIM auto-layout spacing taken from hand-drawn diagrams (sibling `slddoc`, `cimlayout.go`). The rules were
 measured on a corpus of 32 reference diagrams, with whole-diagram grid shifts and terminals a few units off treated as
 noise:
 
@@ -7044,7 +7266,7 @@ On the six public CGMES test models, wires drawn over a device dropped from 26 t
 the import log already warns about) and from 1 to 0 elsewhere. Test: `TestAutoLayoutSpacing`. User guides: the CIM
 import section.
 
-2026-10-27: CIM auto-layout draws earthing off to the side of a bay (sibling `slddoc`, `earthingChain`, `tapsAt`, `tap`,
+* 2026-10-27: CIM auto-layout draws earthing off to the side of a bay (sibling `slddoc`, `earthingChain`, `tapsAt`, `tap`,
 `deviceSide` in `cimlayout.go`). A bay is one straight run from the busbar to what it feeds, with its breakers and
 disconnectors on it.
 
@@ -7063,7 +7285,7 @@ disconnectors on it.
 - **Tests:** `TestAutoLayoutEarthingTaps`, and `TestAutoLayoutSpacing` (12 steps above 20 kV).
 - **User guides:** the CIM import section.
 
-2026-10-27: CIM auto-layout leaves less empty space (sibling `slddoc`, `cimlayout.go`, `cimlayoutopt.go`).
+* 2026-10-27: CIM auto-layout leaves less empty space (sibling `slddoc`, `cimlayout.go`, `cimlayoutopt.go`).
 
 - **Transformer bands:** a transformer whose node sits in no voltage level now takes its band from the devices on that
   node. Before, it fell into an empty pseudo-band drawn at the very bottom, with a lead running down the whole page.
@@ -7075,7 +7297,7 @@ disconnectors on it.
 - **Page size:** `arrange` also counts the page's width and height in its score (`layoutPageWeight`).
 - **Result on two test models:** one went from 6250 × 1950 to 4790 × 1840, the other from 3960 × 2700 to 3930 × 1530.
 
-2026-10-27: CIM auto-layout puts bands in rows instead of one under another (sibling `slddoc`, `bandTiers`,
+* 2026-10-27: CIM auto-layout puts bands in rows instead of one under another (sibling `slddoc`, `bandTiers`,
 `balanceTiers` in `cimlayout.go`; `placeBlocks` in `cimlayoutopt.go`).
 
 - **Rows:** bands sit side by side in rows, their busbars level, with the transformer row in between. What a transformer
@@ -7100,7 +7322,7 @@ disconnectors on it.
 - **Test:** `TestAutoLayoutThreeWindings` now checks that 35 and 10 kV share a row under 110 kV.
 - **User guides:** the CIM import section.
 
-2026-10-28: CIM import with a layout from another tool (sibling `slddoc`) fixes two wiring faults seen on a layout that
+* 2026-10-28: CIM import with a layout from another tool (sibling `slddoc`) fixes two wiring faults seen on a layout that
 draws each device as a single point and no wires.
 
 - A one-terminal device (load, network infeed, generator) drawn with its symbol over its own wire is turned to point
@@ -7112,7 +7334,7 @@ draws each device as a single point and no wires.
 - **Test:** `TestImportCIMPointLayoutFacesAndDrops` (slddoc).
 - **User guides:** the CIM import section.
 
-2026-10-28: The whole mapping between symbols and CIM classes now lives in one place, the `cim:` section of
+* 2026-10-28: The whole mapping between symbols and CIM classes now lives in one place, the `cim:` section of
 `backend/config/sld-editor.yaml`. It used to be split between that file and built-in tables in the sibling `slddoc`.
 
 - `cim.classes` (export) lists every exported symbol with the CIM classes it can stand for, default first. A symbol with
@@ -7130,7 +7352,7 @@ draws each device as a single point and no wires.
   `cim` section (`newCIMTestServer`), which must validate with no symbol left out.
 - **User guides:** the CIM import and export sections, and the configuration table (`cim.classes`, `cim.import`).
 
-2026-10-28: The CIM import now asks how to draw the model whenever the file has a diagram layout. Before, it asked only
+* 2026-10-28: The CIM import now asks how to draw the model whenever the file has a diagram layout. Before, it asked only
 when another tool made the layout, so a file exported by this editor always came back as drawn, with no way to choose
 the automatic layout.
 
@@ -7144,7 +7366,7 @@ the automatic layout.
 - slddoc: `CIMHeaders`, `CIMLayoutHeader`, `CIMAuthoritySet` (test `TestCIMHeaders`).
 - **User guides:** the CIM import section.
 
-2026-10-28: Text rotation is no longer lost on `.xsde` import (sibling `slddoc`). xsde2svg turns a Modus text by its
+* 2026-10-28: Text rotation is no longer lost on `.xsde` import (sibling `slddoc`). xsde2svg turns a Modus text by its
 orientation (VERTDOWN 90°, REVERSED 180°, VERTUP −90°) minus its tilt angle, as `transform="rotate(a,x,y)"` about the
 Modus origin. Extract dropped that transform, so every label came in level.
 
@@ -7160,7 +7382,7 @@ Modus origin. Extract dropped that transform, so every label came in level.
 - **Test:** `TestExtract_RotatedLabel` (slddoc): extract, render and CIM round trip.
 - **User guides:** turning items, the hot-key table, `.xsde` import.
 
-2026-10-28: Two `.xsde` import faults found on a test sheet of surge arrester name positions (sibling `slddoc`).
+* 2026-10-28: Two `.xsde` import faults found on a test sheet of surge arrester name positions (sibling `slddoc`).
 
 - Mirrored two-terminal devices came in unmirrored: the surge arrester's (29) diagonal arrow, the choke coil's (33)
   loops and the reactor's (37) loop were drawn on the wrong side. Mirror is now read from which side of the symbol's
@@ -7173,7 +7395,7 @@ Modus origin. Extract dropped that transform, so every label came in level.
   `.xsde` imported again.
 - **Test:** `TestExtract_MirroredArresterAndHangingName` (slddoc).
 
-2026-10-28: Switching-state colors (Open/Close/Intermediate/Faulty) are now part of the diagram (`<stateColors>` in the
+* 2026-10-28: Switching-state colors (Open/Close/Intermediate/Faulty) are now part of the diagram (`<stateColors>` in the
 `.xsld`, sibling `slddoc`). The `state_colors` setting is their starting point: a diagram saved without colors of its
 own takes a copy of them (`storage.Store.write`, `slddoc.SeedStateColors`), so a later configuration change no longer
 recolors it. Rendering (canvas and saved `.svg`, `{fill}` and `data-fill`) uses the diagram's colors, falling back to
@@ -7184,7 +7406,7 @@ whole canvas). - `lib/color.ts` `hexColor` now also reads named colors, shared w
 passage indicator colors (`fpi_state_colors`) stay global. - **Test:** `TestSave_SeedsStateColorsFromLegend`. - **User
 guides:** new `#state-colors` section, the `#configuration` table and the yaml comment.
 
-2026-10-29: New element **LED** (320007, sibling `slddoc` `ClassLED`), in the **Indicators** palette group after Lamp on
+* 2026-10-29: New element **LED** (320007, sibling `slddoc` `ClassLED`), in the **Indicators** palette group after Lamp on
 pole. It has no terminals and no state, and is drawn in its voltage class color, like other equipment. It is drawn from
 its `base.xml` template: a diode in a circle with two identical, parallel 45° light arrows, and leads ending at ±10 so
 they end on the default grid. Properties: **Voltage**, **Orientation**, **Mirror** and **Size** (the xsde2svg size step,
@@ -7194,7 +7416,7 @@ own `.svg` carries mirror and scale in the transform; for xsde2svg markup, the s
 radius and mirror from the side the diode and its arrows lean. Checked on a corpus sheet: all 28 LEDs were read. - Not
 exported to CIM. - **Test:** `TestExtract_LED` (slddoc).
 
-2026-10-30: Pictures in the user guide and Print / Save as PDF, as in rdss-dms. Pictures live in
+* 2026-10-30: Pictures in the user guide and Print / Save as PDF, as in rdss-dms. Pictures live in
 `backend/assets/images/` (next to the `user_guide` file; shipped by `make package` and uploaded by `scripts/deploy.sh`)
 and are written `![alt](images/x.png "Caption")`, so the Markdown previews in an editor too. A goldmark AST transformer
 (`guideImageLinks`) points relative ones at the new `GET /api/user-guide/images/:name`, which serves only a plain file
@@ -7211,7 +7433,7 @@ from a hidden iframe as a light A4 page with a table of contents whose links wor
 PDF" gives the file, Cyrillic and pictures included, with no server-side rendering. - **Test:** `TestUserGuideImages`. -
 **User guides:** new `#user-guide` section, the `user_guide` row of `#configuration` and the yaml comment.
 
-2026-10-30: Fault passage indicators and power flow direction indicators show their live state in rdss-dms (sibling
+* 2026-10-30: Fault passage indicators and power flow direction indicators show their live state in rdss-dms (sibling
 `slddoc`). The saved `.svg` used to fix both at save time. The fault passage indicator template (`base.xml`, 320003) now
 writes the `fpi_state_colors` legend on its ring (`{fpiStrokeAttr}`, `data-stroke-style`) and its text (`{fpiFillAttr}`,
 `data-fill`), so rdss-dms recolors it from a status point. The power flow indicator (320001) writes
@@ -7219,7 +7441,7 @@ writes the `fpi_state_colors` legend on its ring (`{fpiStrokeAttr}`, `data-strok
 before need saving again. - **Test:** `TestRender_IndicatorLiveStateLegends` (slddoc). - **User guides:**
 `#state-colors`.
 
-2026-10-30: New Settings option **Wire jumps at same-voltage crossings**, saved with the diagram as
+* 2026-10-30: New Settings option **Wire jumps at same-voltage crossings**, saved with the diagram as
 `<editor jumpSameVoltage="true|false">` (sibling `slddoc` `EditorSettings.JumpSameVoltage`, a `*bool`: absent means the
 configured default, so an explicit off is kept). Its default is the new `editor.jump_same_voltage` setting (`false`),
 served by `GET /api/config` as `editor.jumpSameVoltage` (callers updated: `types/index.ts` `EditorDefaults`,
@@ -7232,22 +7454,63 @@ Like the other jumps it follows the resulting state of an edit, not the drawing 
 change anything already on the diagram. The CIM import is unchanged, since a new diagram starts with the option off. -
 **Test:** `TestEditorSettings_JumpSameVoltageRoundTrip` (slddoc). - **User guides:** `#settings` and `#wiring`.
 
-2026-11-27: `backend/backend.sh` and `frontend/frontend.sh` now free the port when several processes listen on it (e.g. IPv4 and IPv6): the PIDs are passed to `kill` as separate words, not as one quoted string that `kill` rejected.
-2026-11-27: Move to Go 1.27
-2026-12-03: PSCAD `.pscx` import, step 1 (reading and topology, in slddoc `internal/pscx`; no import in the UI yet): component port table `backend/assets/pscx_ports.yaml`, checked at startup (new config key `pscx.ports`, shipped by `make package`). `docs/PSCX_FORMAT.md` corrected against the samples and PSCAD's help: real line counts, line base from the active data set, source models and modes, derived zero sequence, coupled PI section, tap ratios, list of assumptions.
-2026-12-03: PSCAD import, step 2 (model fields; no import in the UI yet): Properties shows and edits the source parameters of generators, synchronous machines and network infeeds (source mode, voltage, angle, setpoint, P/Q, impedance, ideal), load nominal voltage and voltage exponents, shunt zero-sequence B, winding tap ratio and the diagram frequency, and shows imported source data read-only in a collapsed "PSCAD parameters" group (kept by copy, undo and save; a split line keeps it on the piece with the id). Tap constants that touch no tap input are reported, not applied. User guides and `docs/PSCX_FORMAT.md` updated.
-2026-12-03: PSCAD import, step 3: File → Load from file… (and drag and drop) accepts `.pscx` and draws the case with default choices (`POST /api/import/pscx`): PSCAD's layout, buses, transformers, generators, loads, capacitors, lines and notes, the rebuilt connections, the electrical values of `docs/PSCX_FORMAT.md` §6 and every PSCAD parameter on its item or the diagram. The import log lists assumptions, open ends and skipped components, and offers the completeness report as JSON. New config key `pscx.import` (PSCAD component → kind and symbol), checked at startup.
-2026-12-03: Source P/Q from a PSCAD case use the same sign as everywhere else in `electrical.p`/`q` (positive = drawn from the network, as CIM), so a producing generator is negative; the fields are labelled "consumed" accordingly. The CIM export's handling of the new power-flow fields is recorded in `docs/OPEN_QUESTIONS.md`.
-2026-12-03: PSCAD import: the guides say that transformers are drawn at half size; a test pins that an off-nominal winding keeps its own rated voltage, apart from its node's.
-2026-12-03: PSCAD import, step 4: loading a `.pscx` opens a dialog (`POST /api/import/pscx/analyse`) asking about unknown component types (place or skip, optionally remembered in `pscx.import` as kind `placed`), source symbols, buses without voltage, line names disagreeing with the drawing (a moved end is logged and recorded on the line), and scale; open ends are listed and can be shown from the import log; modules with equipment are flattened. Only changed answers go to `POST /api/import/pscx?answers=` (64 KB limit, noted for nginx in the README). User guides, `docs/PSCX_FORMAT.md` and `docs/OPEN_QUESTIONS.md` (a page per module) updated.
-2026-12-03: PSCAD import, step 5: the unknown-type list offers equipment symbols only; the guides describe what is and isn't imported, the conversions, the sign, source-mode and name-conflict rules and the known limits; `docs/PSCX_FORMAT.md` matches the code, with each assumption's covering test; the sample cases are kept only in slddoc's test data; the dev proxy's header limit is noted in the README.
-2026-12-03: PSCAD import from a zip: a `.zip` holding a `.pscx` is imported as PSCAD (several cases: pick one from a list; `?entry=` on both endpoints), the diagram named after the case file; the zip is read in memory with the 64 MB limit on unpacked bytes, and its other files are listed in the import log. Before, it failed as a CIM zip without .xml or .rdf documents.
-2026-12-03: Canvas: the view is reset (the whole page fitted, as the Reset view button does) each time a diagram opens: from the File panel or the page address, after an import, New and draft recovery. Save, Save As and editing keep the view. User guides updated.
-2026-12-03: Elements panel: the open palette groups (custom elements included) stay open when the panel is closed and opened again, for example after a visit to the File panel. A page reload collapses them as before.
-
-2026-12-05: Page title: an `.xsde` import (xsde2svg 1.4.31) and an `.svg` import read the SVG's `<title>`; the title is saved in the `.xsld`, written to the saved and downloaded SVG, and edited in Properties when nothing is selected (**Title**). User guides and slddoc updated.
-
-2026-12-05: Import files dialog: it widens for long file and diagram names (30rem up to 56rem or 90% of the window), and a name still too long wraps at spaces, the “→ diagram” part moving to the next line as a whole.
-
-2026-12-05: Saved, delivered and downloaded SVG files carry a comment after the XML declaration naming the program and its version (`<!-- Generated by sld-editor … -->`); the canvas rendering has none. Existing files get it at their next save.
-\n2026-12-05: “Link to RSDU scheme” window, with export on: create, rename and delete (empty only) scheme folders (`VS_GROUP`; `POST`/`PUT`/`DELETE /api/bindings/scheme-groups`), and register a new scheme (`VS_FORM`) in a folder for the saved diagram, which is saved linked to it (`POST /api/bindings/schemes?name=`); each is written at once. Empty folders are shown there. User guides updated.\n
+* 2026-11-27: `backend/backend.sh` and `frontend/frontend.sh` now free the port when several processes listen on it (e.g.
+IPv4 and IPv6): the PIDs are passed to `kill` as separate words, not as one quoted string that `kill` rejected.
+* 2026-11-27: Move to Go 1.27
+* 2026-12-03: PSCAD `.pscx` import, step 1 (reading and topology, in slddoc `internal/pscx`; no import in the UI yet):
+component port table `backend/assets/pscx_ports.yaml`, checked at startup (new config key `pscx.ports`, shipped by
+`make package`). `docs/PSCX_FORMAT.md` corrected against the samples and PSCAD's help: real line counts, line base from
+the active data set, source models and modes, derived zero sequence, coupled PI section, tap ratios, list of
+assumptions.
+* 2026-12-03: PSCAD import, step 2 (model fields; no import in the UI yet): Properties shows and edits the source
+parameters of generators, synchronous machines and network infeeds (source mode, voltage, angle, setpoint, P/Q,
+impedance, ideal), load nominal voltage and voltage exponents, shunt zero-sequence B, winding tap ratio and the diagram
+frequency, and shows imported source data read-only in a collapsed "PSCAD parameters" group (kept by copy, undo and
+save; a split line keeps it on the piece with the id). Tap constants that touch no tap input are reported, not applied.
+User guides and `docs/PSCX_FORMAT.md` updated.
+* 2026-12-03: PSCAD import, step 3: File → Load from file… (and drag and drop) accepts `.pscx` and draws the case with
+default choices (`POST /api/import/pscx`): PSCAD's layout, buses, transformers, generators, loads, capacitors, lines and
+notes, the rebuilt connections, the electrical values of `docs/PSCX_FORMAT.md` §6 and every PSCAD parameter on its item
+or the diagram. The import log lists assumptions, open ends and skipped components, and offers the completeness report
+as JSON. New config key `pscx.import` (PSCAD component → kind and symbol), checked at startup.
+* 2026-12-03: Source P/Q from a PSCAD case use the same sign as everywhere else in `electrical.p`/`q` (positive = drawn
+from the network, as CIM), so a producing generator is negative; the fields are labelled "consumed" accordingly. The CIM
+export's handling of the new power-flow fields is recorded in `docs/OPEN_QUESTIONS.md`.
+* 2026-12-03: PSCAD import: the guides say that transformers are drawn at half size; a test pins that an off-nominal
+winding keeps its own rated voltage, apart from its node's.
+* 2026-12-03: PSCAD import, step 4: loading a `.pscx` opens a dialog (`POST /api/import/pscx/analyse`) asking about
+unknown component types (place or skip, optionally remembered in `pscx.import` as kind `placed`), source symbols, buses
+without voltage, line names disagreeing with the drawing (a moved end is logged and recorded on the line), and scale;
+open ends are listed and can be shown from the import log; modules with equipment are flattened. Only changed answers go
+to `POST /api/import/pscx?answers=` (64 KB limit, noted for nginx in the README). User guides, `docs/PSCX_FORMAT.md` and
+`docs/OPEN_QUESTIONS.md` (a page per module) updated.
+* 2026-12-03: PSCAD import, step 5: the unknown-type list offers equipment symbols only; the guides describe what is and
+isn't imported, the conversions, the sign, source-mode and name-conflict rules and the known limits;
+`docs/PSCX_FORMAT.md` matches the code, with each assumption's covering test; the sample cases are kept only in slddoc's
+test data; the dev proxy's header limit is noted in the README.
+* 2026-12-03: PSCAD import from a zip: a `.zip` holding a `.pscx` is imported as PSCAD (several cases: pick one from a
+list; `?entry=` on both endpoints), the diagram named after the case file; the zip is read in memory with the 64 MB
+limit on unpacked bytes, and its other files are listed in the import log. Before, it failed as a CIM zip without .xml
+or .rdf documents.
+* 2026-12-03: Canvas: the view is reset (the whole page fitted, as the Reset view button does) each time a diagram opens:
+from the File panel or the page address, after an import, New and draft recovery. Save, Save As and editing keep the
+view. User guides updated.
+* 2026-12-03: Elements panel: the open palette groups (custom elements included) stay open when the panel is closed and
+opened again, for example after a visit to the File panel. A page reload collapses them as before.
+* 2026-12-05: Page title: an `.xsde` import (xsde2svg 1.4.31) and an `.svg` import read the SVG's `<title>`; the title is
+saved in the `.xsld`, written to the saved and downloaded SVG, and edited in Properties when nothing is selected
+(**Title**). User guides and slddoc updated.
+* 2026-12-05: Import files dialog: it widens for long file and diagram names (30rem up to 56rem or 90% of the window), and
+a name still too long wraps at spaces, the “→ diagram” part moving to the next line as a whole.
+* 2026-12-05: Saved, delivered and downloaded SVG files carry a comment after the XML declaration naming the program and
+its version (`<!-- Generated by sld-editor … -->`); the canvas rendering has none. Existing files get it at their next
+save.
+* 2026-12-05: “Link to RSDU scheme” window, with export on: create, rename and delete (empty only) scheme folders
+(`VS_GROUP`; `POST`/`PUT`/`DELETE /api/bindings/scheme-groups`), and register a new scheme (`VS_FORM`) in a folder for
+the saved diagram, which is saved linked to it (`POST /api/bindings/schemes?name=`); each is written at once. Empty
+folders are shown there. User guides updated.
+* 2026-12-06: PSCAD parameters: a plain-number parameter is stored as value and unit in two fields
+(`<param value="100.0" unit="MVA"/>`, not `100.0 [MVA]`); expressions and text stay whole in the value. The values,
+units and script texts in the Properties group "PSCAD parameters" are now editable (undo included); they are the
+imported record and change nothing else. Files saved before keep the unit inside the value. User guides and slddoc
+(XSLD_FORMAT §4.12) updated.

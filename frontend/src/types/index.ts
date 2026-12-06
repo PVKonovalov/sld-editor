@@ -269,13 +269,13 @@ export interface Electrical {
   ideal?: boolean
 }
 
-// Matches slddoc.SourceParams: the parameter data an item was imported from, verbatim and read-only.
+// Matches slddoc.SourceParams: the parameter data an item was imported from, verbatim; its values can be edited.
 export interface SourceParams {
   source: string
   sets: {
     role: string
     defn?: string
-    params?: { name: string; value: string }[]
+    params?: { name: string; value: string; unit?: string }[]
     texts?: { name: string; text: string }[]
   }[]
 }

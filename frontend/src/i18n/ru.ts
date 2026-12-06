@@ -1098,6 +1098,7 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'electrical.tapRatio': 'Коэффициент отпайки',
   'sourceParams.pscad': 'Параметры PSCAD',
   'sourceParams.title': 'Исходные параметры',
+  'sourceParams.unit': 'Ед. изм.',
   'diagram.frequency': 'Частота, Гц',
   'electrical.slope': 'Статизм, кВ/Мвар',
   'properties.cimClass': 'Класс CIM',
