@@ -1229,6 +1229,9 @@ With nothing selected, the **Find** section in Properties searches the diagram (
   with their count. On its own it lists all of them; combined with a type (say, Ground switch) or a search, only
   those. Object links are left out: their arrow end points off the diagram by design. Busbars never count, as
   their connection points only exist where something is attached.
+- **Select all (N)** selects every item the search lists (also those past the 200 shown), for example every Load, so
+  that a command works on them together: right-click the canvas → **Enumerate elements…** with the scope
+  **Selection**.
 - Click a result, or move through the list with **↑**/**↓** and press **Enter**, to select it and center the canvas
   on it. Properties stays on Find, so you can go on through the results; click the item on the canvas to open its
   properties (clear the selection with **Esc**, or click empty canvas, to get back to Find). Items on a hidden layer

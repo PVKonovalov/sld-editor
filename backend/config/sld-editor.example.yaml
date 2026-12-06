@@ -314,6 +314,7 @@ letter_codes:
   "388":    CA   # Capacitor
   "172":    CA   # Capacitor bank
   "24":     WC   # Busbar section
+  "330001": QL   # Load
 
 # Reference designations (Diagram → Enumerate elements…): the letters of the
 # functional hierarchy, =<voltage level>=<unit>-<letter code><number>, e.g.

@@ -7514,3 +7514,7 @@ folders are shown there. User guides updated.
 units and script texts in the Properties group "PSCAD parameters" are now editable (undo included); they are the
 imported record and change nothing else. Files saved before keep the unit inside the value. User guides and slddoc
 (XSLD_FORMAT §4.12) updated.
+
+2026-12-06: TODO.md refreshed: a "PSCAD import" section with the known limits and open questions of the import; the other items were checked against the code and RELEASE.md and are still open.
+
+2026-12-06: Load (330001) has the letter code QL in `letter_codes`, so Enumerate elements designates loads. Find has a **Select all (N)** button that selects every listed result (also past the 200 shown), to enumerate or edit one kind of item together. User guides updated.

@@ -11,7 +11,7 @@ Open tasks only. Finished work is recorded in RELEASE.md.
       switched in Settings or following the OS (`prefers-color-scheme`). Needs the Tailwind `surface-*`/`gray-*`
       colours turned into theme tokens, and a decision on the diagram itself: keep each diagram's own background, or
       offer a light default for new ones.
-- [+] Rotate and mirror shortcuts: `R` turns the selection 90°, `M` mirrors it (today only through Properties).
+- [x] Rotate and mirror shortcuts: `R` turns the selection 90°, `M` mirrors it (today only through Properties).
 - [ ] Align and distribute a multi-selection: left/centre/right, top/middle/bottom, equal spacing (rows of feeder
       bays).
 - [ ] Bulk edit a multi-selection: voltage class, state, size step (today only the layer can be set for several
@@ -22,9 +22,13 @@ Open tasks only. Finished work is recorded in RELEASE.md.
       Properties "Functional unit" section and the Enumerate elements dialog edit it.
 - [ ] CIM export: use the functional hierarchy (paired transformer units, bays as `Bay` containers).
 - [ ] Status bar: selection count, zoom %, the armed tool, next to the cursor coordinates readout.
-- [ ] Minimap in a canvas corner for large diagrams , showing and moving the visible area.
+- [ ] Minimap in a canvas corner for large diagrams, showing and moving the visible area.
 - [ ] Links between diagrams: Ctrl/Cmd-click on an Object link (28) or Connector arrow (83) opens the diagram it
       points to.
+- [ ] Equipment type library: standard line, cable and transformer types (e.g. a conductor with r/x/b per km, a
+      transformer with ratings, uk, pk, i0, p0, vector group) kept in a shared file; assigning a type to an item fills
+      its electrical fields from the type (lines × length), and a later change of the type can be pushed to every
+      item using it. Saves retyping data and keeps power-flow models consistent.
 
 ## Diagram checking
 
@@ -32,6 +36,10 @@ Open tasks only. Finished work is recorded in RELEASE.md.
       terminals and dangling wire ends (Find's "Not connected only" already has these), devices without a voltage
       class or with one differing from their wires, wires crossing a busbar or another wire without a junction,
       duplicate names, unnamed switching devices, zero-length or diagonal wires, labels linked to deleted elements.
+- [ ] Power-flow readiness, as part of Check diagram: islands with no source or slack, equipment missing data a
+      power flow needs (line r/x, transformer ratings and reactance, load P/Q, source voltage), a winding or load whose
+      rated voltage is far from its bus's voltage class (an off-nominal winding within a set tolerance is fine), and
+      zero-impedance branches between different voltage classes.
 
 ## Custom elements
 
@@ -69,6 +77,48 @@ Placing one from the palette works (see RELEASE.md, 2026-09-29). Still to do:
 - [x] Import xsde diagrams
 
 
+## PSCAD import
+
+The `.pscx` import works (see RELEASE.md, 2026-12-03). Still to do (limits as stated in the user guide):
+
+- [ ] Voltage Source Model 2: impedance types other than Resistive are not confirmed, so their impedance is left empty.
+- [ ] Voltage Source Model 1: impedance entered as lumped R and L (meaning of the type unknown) is left empty.
+- [ ] A star-delta transformer's clock number is left empty.
+- [ ] Line data entered as Y and Z data files is not converted.
+- [ ] CIM export of the power-flow fields (`sourceMode`, `uSet`, `uAngle`, `targetU`, source `p`/`q`, `r`/`x`/`r0`/`x0`,
+      `ideal`, `b0PerSection`, load `pExponent`/`qExponent`, winding `tapRatio`, diagram `frequency`) and their read by
+      CIM import; which CIM classes and attributes carry them is open (`docs/OPEN_QUESTIONS.md`).
+- [ ] Optionally, one page per PSCAD module instead of flattening modules with equipment into one diagram (nothing
+      links diagrams yet; `docs/OPEN_QUESTIONS.md`).
+- [ ] Keep the PSCAD parameters (`sourceParams`) and the item's own fields in step: an edit of a rating in Properties
+      does not touch the imported record, and the record's edit touches nothing else (today they are independent by
+      design).
+- [ ] More component types as samples arrive: breakers and switches (`breaker3`/`breaker1`, with their state as the
+      switch state), 3-winding transformers, machines, PI sections. Each needs its ports in `pscx_ports.yaml` (learned
+      from samples, as for the current six), a `pscx.import` row and a check against a technical note.
+- [ ] Named connections on the main canvas (`xnode`, data labels joining points by name); today only module ports
+      use them.
+- [ ] Confirm assumption 7 (a module's inner `xnode` connects at its own position) on a real case with a module that
+      holds equipment; it rests on a made-up test file.
+- [ ] `docs/pscx/probe_topology.py` reads the technical-note PDFs, which aren't in the repository; make it read
+      slddoc's `testdata/notes.json`, as the tests do, so it runs on a fresh clone.
+
+## Power Grid Model
+
+The diagrams feed the Power Grid Model fork (`PVKonovalov/power-grid-model`, input dataset JSON over its gRPC server).
+
+- [ ] Export a diagram as a PGM input dataset (`node`, `line`, `transformer`, `source`, `sym_gen` +
+      `voltage_regulator`, `sym_load`, `shunt`, `link` for closed switches), from the structured fields with the
+      conversions in `docs/PSCX_FORMAT.md` §6: SI units, per-unit values with their own bases, generators negated from
+      the editor's load sign convention, terminal-specified sources as `sym_gen` + `voltage_regulator` and only the
+      slack as a `source`, winding `tapRatio` folded into the transformer voltages. Items it can't express listed in a
+      report.
+- [ ] Run a power flow from the editor through the gRPC server (address in the configuration, off when unset) and
+      show the results on the diagram: bus voltages and angles, branch P/Q and loading, as an overlay that is never
+      saved into the diagram.
+- [ ] Comparison report for imported study cases: the PGM results next to reference values (e.g. the PSCAD and
+      PSS/E columns of a PSCAD technical note's power-flow table), with the differences.
+
 ## CIM import - export
 - [x] Element Object link:28 should be used with CIM class EnergyConsumer or cim:EnergySource
 - [x] CIM classes for elements should be configured in the yaml configuration file. Now its hardcoded.
@@ -95,42 +145,51 @@ Placing one from the palette works (see RELEASE.md, 2026-09-29). Still to do:
         P/Q, set points, tap positions) and GL (coordinates) and write them as SSH and GL files on export. SV (power
         flow results) is left out: it is stale after any edit.
 
+## Other import formats
+
+- [ ] IEC 61850 SCL (`.ssd`, `.scd`): the `Substation` section (voltage levels, bays, conducting equipment,
+      connectivity nodes, and coordinates where present) as a diagram, like CIM import with automatic layout when there
+      are no coordinates; the functional hierarchy (voltage level → bay) maps onto the editor's functional units.
+- [ ] PSS/E `.raw` (network data, no layout): buses, branches, transformers, loads, generators and shunts with
+      automatic layout. Many study cases, including the IEEE benchmarks already imported from PSCAD, exist in this form,
+      which gives a second source to check PGM results against.
+
 ## Shapes not yet ported
 
 xsde2svg `ObjectType` codes still marked not done in `elements.md`. Each one needs a template in
 `backend/assets/elements/base.xml`, `Extract` support in the sibling `slddoc` module, and a `palette` entry.
 
-- [+] 6 Booster/voltage regulator (single-winding power transformer)
-- [+] 10 Connector
-- [+] 11 Backdrop, image file
-- [+] 19 Metal anchor/angle pole
-- [+] 38 Thermal power plant (pictogram)
-- [+] 39 Synchronous motor
-- [+] 44 Knife switch
-- [+] 50 Withdrawable sectionalizer
-- [+] 60 Zone division (inline on a wire, conducting; CIM pass-through)
-- [+] 71 Railway connection, disconnector (drawn as 162)
-- [+] 83 Connector arrow
-- [+] 102 Display panel (Panel/board; Automation device's tile, gray by default)
-- [+] 103 Automation device
-- [+] 130 Device (an energy meter: square, line and "Wh")
-- [+] 146 Power pole
-- [+] 156 Resistor
-- [+] 157 Thyristor
-- [+] 163 Short-circuiter without ground
-- [+] 166 Disconnector-fuse
-- [+] 174 Synchronous compensator
-- [+] 175 3-position knife switch
-- [+] 302 Window icon
-- [+] 310 Container
-- [+] 319 Small window
+- [x] 6 Booster/voltage regulator (single-winding power transformer)
+- [x] 10 Connector
+- [x] 11 Backdrop, image file
+- [x] 19 Metal anchor/angle pole
+- [x] 38 Thermal power plant (pictogram)
+- [x] 39 Synchronous motor
+- [x] 44 Knife switch
+- [x] 50 Withdrawable sectionalizer
+- [x] 60 Zone division (inline on a wire, conducting; CIM pass-through)
+- [x] 71 Railway connection, disconnector (drawn as 162)
+- [x] 83 Connector arrow
+- [x] 102 Display panel (Panel/board; Automation device's tile, gray by default)
+- [x] 103 Automation device
+- [x] 130 Device (an energy meter: square, line and "Wh")
+- [x] 146 Power pole
+- [x] 156 Resistor
+- [x] 157 Thyristor
+- [x] 163 Short-circuiter without ground
+- [x] 166 Disconnector-fuse
+- [x] 174 Synchronous compensator
+- [x] 175 3-position knife switch
+- [x] 302 Window icon
+- [x] 310 Container
+- [x] 319 Small window
 - [!] 320 Custom element - it's a common group name for elements started from type id 320XXX
-- [+] 360 Substation (pictogram)
-- [+] 389 Blocking filter
-- [+] 391 RTF text (imported as a plain Text label (5); not drawn or saved as 391)
-- [+] 3206 Arc-extinguishing contact (written as `data-type="320006"`; a Disconnector, its two Modus names are its states)
-- [+] 320002 Lamp on pole
-- [+] 320007 LED
+- [x] 360 Substation (pictogram)
+- [x] 389 Blocking filter
+- [x] 391 RTF text (imported as a plain Text label (5); not drawn or saved as 391)
+- [x] 3206 Arc-extinguishing contact (written as `data-type="320006"`; a Disconnector, its two Modus names are its states)
+- [x] 320002 Lamp on pole
+- [x] 320007 LED
 
 
 ## Gaps in already-ported shapes

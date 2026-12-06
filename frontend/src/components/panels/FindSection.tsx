@@ -46,6 +46,7 @@ export function FindSection() {
     findFocusSeq,
     focusItem,
     selectFromFind,
+    selectMany,
   } = useDiagramContext()
   const [collapsed, setCollapsed] = useState(() => !findQuery && !findType && !findFree)
   const [active, setActive] = useState(0)
@@ -83,6 +84,11 @@ export function FindSection() {
   function open(r: FindResult) {
     selectFromFind(r.id, r.kind)
     focusItem(r.id, r.kind)
+  }
+
+  // Selects every result, also those past the listed ones. Properties then shows the multi-selection.
+  function selectAll() {
+    selectMany(new Map(results.map(r => [r.id, r.kind])))
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -167,6 +173,15 @@ export function FindSection() {
                 })}
               </ul>
             ))}
+          {results.length > 0 && (findQuery.trim() || findType || findFree) && (
+            <button
+              type="button"
+              onClick={selectAll}
+              className="w-full px-2 py-1 rounded bg-surface-700 hover:bg-surface-600 text-gray-200"
+            >
+              {t('find.selectAll', { count: results.length })}
+            </button>
+          )}
           {results.length > MAX_RESULTS && (
             <p className="text-gray-500">{t('find.more', { count: results.length - MAX_RESULTS })}</p>
           )}

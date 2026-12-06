@@ -391,6 +391,7 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'find.typeLabel': 'Надпись',
   'find.noResults': 'Ничего не найдено.',
   'find.more': '…и ещё {{count}}. Уточните поиск.',
+  'find.selectAll': 'Выделить все ({{count}})',
   'find.hint': 'Щёлкните по результату, чтобы выделить его и показать на холсте. Работают также ↑/↓ и Enter. Ctrl/Cmd+F открывает поиск.',
   'find.unconnectedOnly': 'Только неподключённые',
   'find.freePorts': 'Свободен порт {{ports}}',

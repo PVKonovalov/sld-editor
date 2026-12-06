@@ -395,6 +395,7 @@ export const dictionary = {
   'find.typeLabel': 'Text label',
   'find.noResults': 'Nothing found.',
   'find.more': '…and {{count}} more. Refine the search.',
+  'find.selectAll': 'Select all ({{count}})',
   'find.hint': 'Click a result to select it and show it on the canvas. ↑/↓ and Enter work too. Ctrl/Cmd+F opens Find.',
   'find.unconnectedOnly': 'Not connected only',
   'find.freePorts': 'Port {{ports}} free',
