@@ -29,7 +29,7 @@ import type {
 } from '../types'
 import { t } from '../i18n'
 import { circularArcThrough, defaultArcBulge } from './arc'
-import { nearestPointOnSegment } from './geometry'
+import { nearestPointOnSegment, nearestSegmentOnPolyline } from './geometry'
 import { traceNetwork, type TraceStart } from './trace'
 import { sortByVoltage, voltageOrder } from './voltage'
 
@@ -3969,6 +3969,21 @@ export function isConnectorEndpointMisplaced(
   return !!terminal && !samePoint(node, terminal)
 }
 
+/** The busbar a connector's end taps: the end's Node is a port of exactly one BusBarSection (and of nothing else but
+ * junction dots) and lies on its line. null otherwise (a device's terminal, a junction of wires only, a dangling end). Such an end may be dragged
+ * along the busbar: moveConnectorEndpoint then slides the Node, and every wire end on it, along the line. */
+export function connectorEndBusbar(diagram: Diagram, connector: Connector, end: 'from' | 'to'): DiagramElement | null {
+  const nodeId = end === 'from' ? connector.from : connector.to
+  const node = diagram.nodes.find(n => n.id === nodeId)
+  const owners = diagram.elements.filter(e => (e.ports ?? []).some(p => p.node === nodeId))
+  const buses = owners.filter(e => e.class === 'BusBarSection')
+  if (!node || buses.length !== 1 || owners.some(e => e !== buses[0] && e.class !== 'JunctionPoint')) return null
+  const bus = buses[0]
+  const pts = bus.points
+  if (bus.class !== 'BusBarSection' || !pts || pts.length < 2) return null
+  return pts.some((a, i) => i + 1 < pts.length && isOnSegment(node, a, pts[i + 1])) ? bus : null
+}
+
 /** Drags one of a connector's two true endpoints (points[0] for 'from',
  * points[length - 1] for 'to') to point — but only when
  * isConnectorEndpointDangling says that end is genuinely free; moving an
@@ -3984,7 +3999,9 @@ export function isConnectorEndpointMisplaced(
  * orientation when it's itself free to move, or gets a new bend inserted
  * next to it instead when it's the connector's other true endpoint (a
  * straight two-point wire) and can't. The corresponding Node is moved to
- * match, same as every other connector-endpoint edit in this file. */
+ * match, same as every other connector-endpoint edit in this file. An end tapping a busbar (connectorEndBusbar)
+ * slides along the busbar to the point nearest point instead, its Node and every wire end on it following; it
+ * never lands on another Node. */
 export function moveConnectorEndpoint(
   diagram: Diagram,
   connectorId: number,
@@ -3995,6 +4012,22 @@ export function moveConnectorEndpoint(
   const connector = diagram.connectors.find(c => c.id === connectorId)
   if (!connector) return diagram
   if (!isConnectorEndpointDangling(diagram, connector, end)) {
+    const bus = connectorEndBusbar(diagram, connector, end)
+    if (bus) {
+      const nodeId = end === 'from' ? connector.from : connector.to
+      const node = diagram.nodes.find(n => n.id === nodeId)!
+      const target = nearestSegmentOnPolyline(bus.points!, point).point
+      if (diagram.nodes.some(n => n.id !== nodeId && samePoint(n, target))) return diagram
+      const v = { x: target.x - node.x, y: target.y - node.y }
+      const moved = moveNodeBy(diagram, nodeId, v)
+      // The junction dots on the Node move with it.
+      return {
+        ...moved,
+        elements: moved.elements.map(e =>
+          e.class === 'JunctionPoint' && (e.ports ?? []).some(p => p.node === nodeId) ? { ...e, x: e.x + v.x, y: e.y + v.y } : e,
+        ),
+      }
+    }
     if (!isConnectorEndpointMisplaced(diagram, connector, end, symbols)) return diagram
     const node = diagram.nodes.find(n => n.id === (end === 'from' ? connector.from : connector.to))!
     return moveNodeBy(diagram, node.id, { x: point.x - node.x, y: point.y - node.y })
@@ -5161,8 +5194,8 @@ export function gridReferencePoint(
 
 /** Moves every element, wire and connection point onto the nearest point of
  * a grid of spacing grid, keeping everything connected (the diagram
- * Properties' "Snap to grid" command). Text labels and digital devices are
- * left where they are.
+ * Properties' "Snap to grid" command). Text labels snap by their anchor;
+ * digital devices are left where they are.
  *
  * Connection points come first: every Node and every wire vertex snaps on
  * its own, x and y separately, so a point shared by a busbar, a wire end and
@@ -5255,6 +5288,13 @@ export function snapDiagramToGrid(
     return { ...c, points }
   })
 
+  const labels = diagram.labels.map(l => {
+    const p = snap(l)
+    if (samePoint(p, l)) return l
+    moved++
+    return { ...l, x: p.x, y: p.y }
+  })
+
   const nodes = diagram.nodes.map(n => {
     const p = nodePos.get(n.id)!
     return samePoint(p, n) ? n : { ...n, x: p.x, y: p.y }
@@ -5262,7 +5302,7 @@ export function snapDiagramToGrid(
 
   if (moved === 0 && nodes.every((n, k) => n === diagram.nodes[k])) return { diagram, moved: 0 }
 
-  return { diagram: removeDegenerateConnectors({ ...diagram, elements, connectors, nodes }), moved }
+  return { diagram: removeDegenerateConnectors({ ...diagram, elements, connectors, nodes, labels }), moved }
 }
 
 // ---------------------------------------------------------------------------
@@ -6109,6 +6149,44 @@ export function removeBusbarPort(diagram: Diagram, busId: number, nodeId: number
         : e,
     ),
   }
+}
+
+/** The BusWork wires that only repeat a stretch of a busbar: every point on the busbar's line, both ends on ports of
+ * that busbar, and one end's Node used by nothing but that port and the wire (a stub left by moving a feeder's wire).
+ * Wires carrying a device on either end are never listed. */
+function busStubWires(diagram: Diagram): Connector[] {
+  const uses = new Map<number, number>()
+  const use = (id: number) => uses.set(id, (uses.get(id) ?? 0) + 1)
+  for (const e of diagram.elements) for (const p of e.ports ?? []) use(p.node)
+  for (const c of diagram.connectors) {
+    use(c.from)
+    use(c.to)
+  }
+  return diagram.connectors.filter(c => {
+    if (c.kind !== 'BusWork' || c.from === c.to || c.points.length < 2) return false
+    return diagram.elements.some(bus => {
+      const pts = bus.points
+      if (bus.class !== 'BusBarSection' || !pts || pts.length < 2) return false
+      const ports = new Set((bus.ports ?? []).map(p => p.node))
+      if (!ports.has(c.from) || !ports.has(c.to)) return false
+      if (uses.get(c.from) !== 2 && uses.get(c.to) !== 2) return false
+      return c.points.every(p => pts.some((a, i) => i + 1 < pts.length && isOnSegment(p, a, pts[i + 1])))
+    })
+  })
+}
+
+/** Removes the BusWork wires lying along a busbar between two of its own ports where one end's Node serves nothing
+ * else (busStubWires), with that busbar Port and Node. Moving a feeder's BusWork can leave such stubs; the busbar
+ * conducts along its whole length, so the wire adds no connection. Returns diagram itself when there is none, and
+ * how many wires went. */
+export function removeBusStubs(diagram: Diagram): { diagram: Diagram; removed: number } {
+  let d = diagram
+  let removed = 0
+  for (let stubs = busStubWires(d); stubs.length > 0; stubs = busStubWires(d)) {
+    d = removeConnector(d, stubs[0].id)
+    removed++
+  }
+  return { diagram: d, removed }
 }
 
 const JUNCTION_POINT_SHAPE = '7'

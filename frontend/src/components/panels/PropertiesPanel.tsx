@@ -4,6 +4,7 @@ import { useDiagramContext } from '../../state/useDiagramContext'
 import * as diagramOps from '../../lib/diagramOps'
 import { FindSection } from './FindSection'
 import { SnapToGridSection } from './SnapToGridSection'
+import { BusStubsSection } from './BusStubsSection'
 import { TracingImageSection } from './TracingImageSection'
 import { PanelShell } from './PanelShell'
 import { HistorySection, LayersSection, StateColorsSection, VoltageClassesSection } from './DiagramSections'
@@ -930,6 +931,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
             onChange={sourceParams => updateDiagram(d => ({ ...d, sourceParams }))}
           />
           <SnapToGridSection />
+          <BusStubsSection />
           <TracingImageSection />
           <DiagramFileSection />
           <DiagramBindingsSection provider={bindingProvider} scheme={diagram.scheme} object={diagram.object} />

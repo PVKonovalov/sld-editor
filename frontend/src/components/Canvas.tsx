@@ -702,9 +702,9 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
   // correct regardless.
   // The point of the clicked item a move puts on the grid while Snap to
   // grid is on: an element's gridReferencePoint (its connected terminal,
-  // else its anchor or first vertex) or a wire's first point. null, so the
-  // move snaps only the distance moved, for labels and digital devices
-  // (often deliberately placed between grid points) or with snapping off.
+  // else its anchor or first vertex), a label's anchor or a wire's first
+  // point. null, so the move snaps only the distance moved, for digital
+  // devices or with snapping off.
   function moveGridAnchor(id: number, kind: SelectionKind): Point | null {
     if (!snapEnabled) return null
     if (kind === 'element') {
@@ -712,6 +712,10 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
       return el ? diagramOps.gridReferencePoint(diagram!, el, elements, gridSpacing) : null
     }
     if (kind === 'connector') return diagram!.connectors.find(c => c.id === id)?.points[0] ?? null
+    if (kind === 'label') {
+      const label = diagram!.labels.find(l => l.id === id)
+      return label ? { x: label.x, y: label.y } : null
+    }
     return null
   }
 
@@ -4346,7 +4350,8 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
                         const misplaced =
                           !diagramOps.isConnectorEndpointDangling(diagram!, selectedConnector, end) &&
                           diagramOps.isConnectorEndpointMisplaced(diagram!, selectedConnector, end, elements)
-                        if (!misplaced && !diagramOps.isConnectorEndpointDangling(diagram!, selectedConnector, end))
+                        const onBus = !!diagramOps.connectorEndBusbar(diagram!, selectedConnector, end)
+                        if (!misplaced && !onBus && !diagramOps.isConnectorEndpointDangling(diagram!, selectedConnector, end))
                           return null
                         const p = end === 'from' ? points[0] : points[points.length - 1]
                         return (
@@ -4357,6 +4362,7 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
                           >
                             <circle cx={p.x} cy={p.y} r={9} fill="transparent" />
                             {misplaced && <title>{t('canvas.endOffTerminal')}</title>}
+                            {onBus && <title>{t('canvas.endOnBusbar')}</title>}
                             <rect
                               x={p.x - 4}
                               y={p.y - 4}

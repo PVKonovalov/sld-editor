@@ -600,8 +600,8 @@ click an item to highlight it on the canvas.
 
 An `.svg` or `.xsde` import is repaired as it comes in: every device gets exactly its fixed ports on its terminals,
 a busbar gets a port at each point where something meets it, wire ends and terminals lying on a wire or a junction
-dot are joined to it, voltage classes get the server's standard names, and wires of zero length are removed (see
-[Connections](#connections)). Opening a diagram never changes its connections; it only fixes duplicate or missing
+dot are joined to it, voltage classes get the server's standard names, wires of zero length are removed and so are
+[bus stubs](#bus-stubs) (see [Connections](#connections)). Opening a diagram never changes its connections; it only fixes duplicate or missing
 ids, and then marks the diagram as changed.
 
 A diagram saved before these rules existed, or edited outside the editor, can be repaired by hand: **Repair
@@ -1252,8 +1252,8 @@ A pasted or duplicated copy becomes the new selection. Copies keep their wires a
 (`Breaker-12`). The copy buffer lasts while the browser tab is open and can be pasted into another diagram.
 
 Moving respects **Snap to grid** (Settings): the item you drag lands on a grid point (a device by its connected
-terminal), even if it was off the grid before, and the rest of a moved group keeps its place relative to it. Text
-labels and digital devices move in whole grid steps instead. Wires attached to a moved device follow it. A device
+terminal, a text label by its anchor), even if it was off the grid before, and the rest of a moved group keeps its
+place relative to it. Digital devices move in whole grid steps instead. Wires attached to a moved device follow it. A device
 whose terminal touches another device's terminal directly (a surge arrester standing on a ground, say) stays connected
 when only one of them moves: a short buswork wire joins the two terminals, and it disappears again once you move them
 back together. Moving wires without the devices they end on (a buswork line over a row of disconnectors, say) moves the
@@ -1310,10 +1310,17 @@ selected, **Snap to grid** in Properties moves the whole diagram onto the grid i
   connected snaps by its anchor. Lines, roads, polygons, rectangles and other drawn shapes snap every point.
 - Connections are kept exactly as they were: nothing gets connected just because it now touches something. A wire
   squeezed to zero length is removed and its two ends joined.
-- Text labels and digital devices stay where they are.
+- Text labels snap by their anchor point; digital devices stay where they are.
 
 It uses the grid step from Settings, even when **Snap to grid** is off there. A note under the button tells how many
 items moved; **Ctrl+Z** undoes the whole snap.
+
+### Removing bus stubs {#bus-stubs}
+
+Moving a feeder's BusWork can leave a short wire lying along the busbar, between two ports of that same busbar, with an
+extra busbar port at its far end. It adds no connection, since the busbar conducts along its whole length. With nothing
+selected, **Remove bus stubs** in Properties deletes such wires and the busbar ports they leave unused. A wire whose
+both ends carry a device or another wire is kept. [Repair diagram](#repair) does the same; **Ctrl+Z** undoes the removal.
 
 ### Undo and redo {#undo}
 
@@ -1420,6 +1427,10 @@ A wire end attached to a device terminal can't be dragged, so it is never torn o
 end whose connection point lies off the device's terminal (an imported drawing can leave a wire stopping short of a
 transformer's lead, for example): its end handle is shown in amber. Drag it onto the terminal; the connection is kept
 and every wire ending at that point follows. The handle disappears once the point is on the terminal.
+
+A wire end that taps a busbar has a hollow square handle too: drag it along the busbar to move the connection point,
+for example to arrange feeders. The busbar port and every wire ending at that point follow, the wire stays orthogonal,
+and the point never lands on another connection point of the busbar.
 
 When you open or import a diagram, the editor looks for such points itself: connection points up to 20 units off a
 device's terminal, used by that one device only and carrying only buswork. If it finds any, it lists them and asks

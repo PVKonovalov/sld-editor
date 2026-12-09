@@ -8,8 +8,8 @@ import { GuideButton } from '../GuideButton'
 /** The diagram Properties' "Snap to grid" command: moves every element,
  * wire and connection point onto the nearest point of the diagram's grid
  * (diagramOps.snapDiagramToGrid), keeping connections, as one undo step.
- * Uses the grid spacing even when Settings' Snap to grid is off. Labels and
- * digital devices stay where they are. */
+ * Uses the grid spacing even when Settings' Snap to grid is off. Labels snap
+ * by their anchor; digital devices stay where they are. */
 export function SnapToGridSection() {
   const { diagram, updateDiagram, elements, config } = useDiagramContext()
   const [result, setResult] = useState<string | null>(null)
