@@ -331,6 +331,8 @@ type importReport struct {
 	Nodes          int                  `json:"nodes"`
 	Skipped        []importSkippedEntry `json:"skipped"`
 	Failed         []string             `json:"failed"`
+	// DuplicateIDs are the ids several imported items shared, each holder with the id it was given (empty when none).
+	DuplicateIDs []slddoc.DuplicateGroup `json:"duplicateIds"`
 }
 
 type importSkippedEntry struct {
@@ -340,6 +342,10 @@ type importSkippedEntry struct {
 }
 
 func newImportReport(r slddoc.Report) importReport {
+	duplicateIDs := r.DuplicateIDs
+	if duplicateIDs == nil {
+		duplicateIDs = []slddoc.DuplicateGroup{}
+	}
 	skipped := make([]importSkippedEntry, 0, len(r.Skipped))
 	for code, n := range r.Skipped {
 		skipped = append(skipped, importSkippedEntry{Code: code, Name: slddoc.ObjectTypeName(code), Count: n})
@@ -367,6 +373,7 @@ func newImportReport(r slddoc.Report) importReport {
 		Nodes:          r.Nodes,
 		Skipped:        skipped,
 		Failed:         failed,
+		DuplicateIDs:   duplicateIDs,
 	}
 }
 

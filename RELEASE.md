@@ -7867,3 +7867,6 @@ import section.
   segments, so a feeder can be moved along the bus without leaving a stub. It never lands on another connection point;
   the junction dots on the point move with it (`diagramOps.connectorEndBusbar`, `moveConnectorEndpoint`). User guides
   and strings updated.
+
+- 2026-12-09: Import log lists ids the file gave to several items, each editable (slddoc `Report.DuplicateIDs`).
+- 2026-12-09: Import log window is 20% wider by default and can be resized by dragging its corner.

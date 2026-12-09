@@ -808,6 +808,21 @@ export interface PscadAnswers {
   noNotes?: boolean
 }
 
+// Matches slddoc.DuplicateItem: one holder of an id the source gave to several items.
+export interface DuplicateIdItem {
+  kind: 'element' | 'connector' | 'label' | 'digitalDevice' | 'barInstrument'
+  class?: string
+  name?: string
+  // The id it has in the imported diagram.
+  newId: number
+}
+
+// Matches slddoc.DuplicateGroup: an id of the source, its holders in diagram order (the first kept it).
+export interface DuplicateIdGroup {
+  id: number
+  items: DuplicateIdItem[]
+}
+
 export interface ImportReport {
   elements: number
   connectors: number
@@ -817,6 +832,7 @@ export interface ImportReport {
   nodes: number
   skipped: ImportSkippedEntry[]
   failed: string[]
+  duplicateIds?: DuplicateIdGroup[]
 }
 
 // GET /api/diagrams/open: the diagram as repaired on the server (repaired

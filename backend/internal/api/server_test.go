@@ -512,6 +512,40 @@ func TestImportDiagramSVG(t *testing.T) {
 	}
 }
 
+func TestImportDiagramSVGDuplicateIDs(t *testing.T) {
+	s := newTestServer(t)
+	svgBody := `<?xml version="1.0"?>
+<svg width="400" height="300" xmlns="http://www.w3.org/2000/svg">
+<polyline points="10,40 300,40" style="fill:none;stroke:#962896;stroke-width:2" data-voltage="#962896" data-name="Bus A" data-type="24" id="1" />
+<polyline points="10,90 300,90" style="fill:none;stroke:#962896;stroke-width:2" data-voltage="#962896" data-name="Bus B" data-type="24" id="1" />
+</svg>`
+	req := httptest.NewRequest(http.MethodPost, "/api/import/svg", strings.NewReader(svgBody))
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("import svg: status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		Diagram slddoc.Diagram `json:"diagram"`
+		Report  importReport   `json:"report"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatal(err)
+	}
+
+	groups := resp.Report.DuplicateIDs
+	if len(groups) != 1 || groups[0].ID != 1 || len(groups[0].Items) != 2 {
+		t.Fatalf("duplicateIds = %+v, want one group of id 1 with two holders", groups)
+	}
+	first, second := groups[0].Items[0], groups[0].Items[1]
+	if first.Name != "Bus A" || second.Name != "Bus B" || first.NewID != 1 || second.NewID == 1 || second.NewID == 0 {
+		t.Errorf("items = %+v, want the first holder to keep 1 and the second to get a new id", groups[0].Items)
+	}
+	if resp.Diagram.Elements[second.Index].ID != second.NewID {
+		t.Errorf("the reported new id %d is not the diagram's: %+v", second.NewID, resp.Diagram.Elements)
+	}
+}
+
 // testXsde is a two-page .xsde: page 1 holds a busbar, page 2 a busbar and an object type xsde2svg doesn't draw.
 const testXsde = `<?xml version="1.0" encoding="Windows-1251"?>
 <SDEDocument Version="520">

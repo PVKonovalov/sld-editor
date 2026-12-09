@@ -6189,6 +6189,44 @@ export function removeBusStubs(diagram: Diagram): { diagram: Diagram; removed: n
   return { diagram: d, removed }
 }
 
+/** Whether id is held by any node, element, connector, label, digital device, bar instrument, voltage class, layer or
+ * function of diagram. */
+export function idInUse(diagram: Diagram, id: number): boolean {
+  const held = (list: { id: number }[] | undefined) => !!list && list.some(x => x.id === id)
+  return (
+    held(diagram.nodes) ||
+    held(diagram.elements) ||
+    held(diagram.connectors) ||
+    held(diagram.labels) ||
+    held(diagram.digitalDevices) ||
+    held(diagram.barInstruments) ||
+    held(diagram.voltageClasses) ||
+    held(diagram.layers) ||
+    held(diagram.functions)
+  )
+}
+
+/** Gives the item of the given kind and id the id newId, the labels linked to it (For) following. Returns diagram
+ * itself when newId is not a whole number from 1 to 2147483647, is held by anything else (idInUse) or no such item
+ * exists. */
+export function setItemId(
+  diagram: Diagram,
+  kind: 'element' | 'connector' | 'label' | 'digitalDevice' | 'barInstrument',
+  id: number,
+  newId: number,
+): Diagram {
+  if (id === newId) return diagram
+  if (!Number.isInteger(newId) || newId <= 0 || newId > 2147483647 || idInUse(diagram, newId)) return diagram
+  const rename = <T extends { id: number }>(list: T[]): T[] => list.map(x => (x.id === id ? { ...x, id: newId } : x))
+  const key = ({ element: 'elements', connector: 'connectors', label: 'labels', digitalDevice: 'digitalDevices', barInstrument: 'barInstruments' } as const)[kind]
+  if (!diagram[key].some(x => x.id === id)) return diagram
+  let next: Diagram = { ...diagram, [key]: rename(diagram[key] as { id: number }[]), lastId: Math.max(diagram.lastId ?? 0, newId) }
+  if (kind === 'element' || kind === 'connector') {
+    next = { ...next, labels: next.labels.map(l => (l.for === id ? { ...l, for: newId } : l)) }
+  }
+  return next
+}
+
 const JUNCTION_POINT_SHAPE = '7'
 
 /** The Nodes where a busbar's port meets a buswork wire's end. */

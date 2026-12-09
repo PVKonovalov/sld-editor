@@ -1,11 +1,86 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useDiagramContext } from '../state/useDiagramContext'
 import * as diagramOps from '../lib/diagramOps'
 import { sortByVoltage, voltageOrder } from '../lib/voltage'
 import { t } from '../i18n'
+import type { DuplicateIdGroup, DuplicateIdItem } from '../types'
 import { downloadText, stripDiagramExtension } from '../lib/fileTransfer'
 import { GuideButton } from './GuideButton'
 import { ConverterMessages } from './ConverterMessages'
+
+/** The importLog's duplicate ids as a table: per id the file gave to several items, each holder's type, name and
+ * the id it has now, editable. A new id is applied to the diagram (setItemId, one undo step) when the field is left
+ * or Enter pressed; an id that is taken, or not a whole number from 1 to 2147483647, is refused with a note. */
+function DuplicateIds({ groups }: { groups: DuplicateIdGroup[] }) {
+  const { diagram, updateDiagram } = useDiagramContext()
+  const [current, setCurrent] = useState<Record<string, number>>({})
+  const [draft, setDraft] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
+
+  function commit(key: string, kind: DuplicateIdItem['kind'], was: number) {
+    const text = draft[key]
+    if (text === undefined || text.trim() === String(was)) return
+    const id = Number(text)
+    if (!diagram || diagramOps.setItemId(diagram, kind, was, id) === diagram) {
+      setError(t('importLog.duplicateIdTaken', { id: text }))
+      setDraft(({ [key]: _dropped, ...rest }) => rest)
+      return
+    }
+    setError(null)
+    updateDiagram(d => diagramOps.setItemId(d, kind, was, id))
+    setCurrent(c => ({ ...c, [key]: id }))
+    setDraft(({ [key]: _dropped, ...rest }) => rest)
+  }
+
+  return (
+    <section>
+      <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.duplicateIds')}</h3>
+      <p className="text-gray-500 mb-1">{t('importLog.duplicateIdsHint')}</p>
+      <table className="w-full">
+        <thead>
+          <tr className="text-left text-gray-400">
+            <th className="font-normal">{t('importLog.duplicateOldId')}</th>
+            <th className="font-normal">{t('importLog.duplicateType')}</th>
+            <th className="font-normal">{t('importLog.duplicateName')}</th>
+            <th className="font-normal">{t('importLog.duplicateNewId')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {groups.flatMap(g =>
+            g.items.map((it, k) => {
+              const key = `${g.id}-${k}`
+              const now = current[key] ?? it.newId
+              const exists = !!diagram && diagramOps.idInUse(diagram, now)
+              return (
+                <tr key={key} className={k === 0 ? 'border-t border-surface-600' : ''}>
+                  <td className="text-gray-400 tabular-nums">{k === 0 ? g.id : ''}</td>
+                  <td className="text-gray-100 pr-2">{it.class ? `${it.kind} ${it.class}` : it.kind}</td>
+                  <td className="text-gray-100 pr-2 max-w-[8rem] truncate" title={it.name}>
+                    {it.name}
+                  </td>
+                  <td>
+                    {exists ? (
+                      <input
+                        className="w-16 bg-surface-800 border border-surface-600 rounded px-1 py-0.5 tabular-nums"
+                        value={draft[key] ?? String(now)}
+                        onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))}
+                        onBlur={() => commit(key, it.kind, now)}
+                        onKeyDown={e => e.key === 'Enter' && commit(key, it.kind, now)}
+                      />
+                    ) : (
+                      <span className="text-gray-500">{t('importLog.duplicateIdGone')}</span>
+                    )}
+                  </td>
+                </tr>
+              )
+            }),
+          )}
+        </tbody>
+      </table>
+      {error && <p className="text-red-300 mt-1">{error}</p>}
+    </section>
+  )
+}
 
 /** A centered modal (backdrop click or Esc dismisses, same as
  * NewDiagramDialog) showing the last .svg/.xsde import's own log — xsde2svg's
@@ -58,7 +133,7 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
     <>
       <div className="fixed inset-0 z-30 bg-black/50" onClick={onClose} />
       <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none">
-        <div className="pointer-events-auto w-[28rem] max-h-[80vh] overflow-y-auto rounded border border-surface-600 bg-surface-700 p-4 shadow-lg space-y-3 text-xs">
+        <div className="pointer-events-auto w-[33.6rem] min-w-[20rem] min-h-[12rem] max-w-[95vw] max-h-[95vh] resize overflow-auto rounded border border-surface-600 bg-surface-700 p-4 shadow-lg space-y-3 text-xs">
           <div>
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-100">
               {t('importLog.title')}
@@ -143,6 +218,8 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
               </label>
             )}
           </section>
+
+          {(report.duplicateIds?.length ?? 0) > 0 && <DuplicateIds groups={report.duplicateIds!} />}
 
           <section>
             <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.skipped')}</h3>

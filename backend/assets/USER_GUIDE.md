@@ -194,7 +194,11 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
 - Several files at once are saved straight into the current folder; existing names are skipped, and the summary
   dialog can overwrite them.
 - An `.svg` import (an xsde2svg drawing) shows an **import log**: what was recognised, the voltage classes found and
-  what was skipped. **File → Show import log** reopens it.
+  what was skipped. **File → Show import log** reopens it. When the file gives one id to several items (a Powerflow
+  arrow and its reading, say), the log has a **Duplicate ids** table: the id in the file, each item's type and name,
+  and the id it has now. The first item keeps its id and the others were renumbered automatically; to choose your own,
+  type a free whole number in the last column and leave the field (**Ctrl+Z** undoes it). Labels linked to the item
+  follow its new id.
 - An `.xsde` import's log also lists the **converter messages**: errors, warnings and notes from xsde2svg (an object
   type it can't draw, a custom element that wasn't found…). For several pages or files, the summary shows how many
   messages each page has; click the count to see them. A file that can't be converted at all (e.g. damaged XML) is
