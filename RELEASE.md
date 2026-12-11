@@ -7883,3 +7883,4 @@ import section.
 - 2026-12-11: UI says Connection (not unit/bay) for functional units; Check names lists names not matching their connection.
 - 2026-12-11: Enumerate lists connections it cannot tell (several ends) as Needs a decision, marked on the canvas.
 - 2026-12-11: Hand-made connection assignments and connections are pinned; Enumerate and Renumber keep them.
+- 2026-12-11: A VT is a connection end only alone in its part; designations.end_classes sets the end classes.

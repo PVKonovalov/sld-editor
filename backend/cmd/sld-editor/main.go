@@ -102,6 +102,9 @@ func main() {
 	if err := cfg.ValidateDesignations(); err != nil {
 		llog.Logger.Fatalf("validating designations configuration: %v", err)
 	}
+	if err := lib.ValidateEndClasses(cfg.Designations.EndClasses); err != nil {
+		llog.Logger.Fatalf("validating designations configuration: %v", err)
+	}
 
 	cimClasses, unlisted, err := slddoc.NewCIMClassTable(lib.Classes(), cfg.CIM.Classes, cfg.CIM.Import)
 	if err != nil {

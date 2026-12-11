@@ -85,6 +85,14 @@ func TestPlanDesignations_LevelMembers(t *testing.T) {
 	}
 }
 
+func TestDesignateOptions_EndClasses(t *testing.T) {
+	s := newTestServer(t)
+	s.cfg.Designations.EndClasses = []string{"Load"}
+	if got := s.designateOptions(10).EndClasses; len(got) != 1 || got[0] != slddoc.ClassLoad {
+		t.Errorf("end classes = %v", got)
+	}
+}
+
 func TestPlanDesignations_Decisions(t *testing.T) {
 	s := newTestServer(t)
 	s.cfg.LetterCodes = map[string]string{"41": "QA", "24": "WC"}

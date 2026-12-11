@@ -32,6 +32,9 @@ func (s *Server) designateOptions(grid float64) slddoc.DesignateOptions {
 	for _, v := range d.VoltageLevels {
 		opt.VoltageLevels = append(opt.VoltageLevels, slddoc.VoltageCode{MaxKV: v.MaxKV, Code: v.Code})
 	}
+	for _, c := range d.EndClasses {
+		opt.EndClasses = append(opt.EndClasses, slddoc.Class(c))
+	}
 	for kind, u := range d.Units {
 		opt.Units[slddoc.FunctionKind(config.DesignationUnitKinds[kind])] = slddoc.UnitCode{Code: u.Code, Digits: u.Digits}
 	}

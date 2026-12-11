@@ -151,6 +151,16 @@ func TestValidatePalette(t *testing.T) {
 	}
 }
 
+func TestValidateEndClasses(t *testing.T) {
+	lib := &Library{Symbols: []Symbol{{Shape: "41", Class: "Breaker"}}}
+	if err := lib.ValidateEndClasses([]string{"Breaker"}); err != nil {
+		t.Errorf("a library class: %v", err)
+	}
+	if err := lib.ValidateEndClasses([]string{"Load"}); err == nil {
+		t.Error("a class no symbol has should be refused")
+	}
+}
+
 func TestValidateLetterCodes(t *testing.T) {
 	lib := &Library{Symbols: []Symbol{{Shape: "41"}, {Shape: "162"}}}
 	if err := lib.ValidateLetterCodes(map[string]string{"41": "QA", "162": "Q"}); err != nil {

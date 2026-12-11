@@ -37,9 +37,7 @@ Open tasks only. Finished work is recorded in RELEASE.md.
       power flow needs (line r/x, transformer ratings and reactance, load P/Q, source voltage), a winding or load whose
       rated voltage is far from its bus's voltage class (an off-nominal winding within a set tolerance is fine), and
       zero-impedance branches between different voltage classes.
-- [ ] Enumerate: make the classes that count as a connection end configurable (`designations.end_classes` in the
-      YAML; today `slddoc.DefaultEndClasses`, `designate.Options.EndClasses`). A VT on a line feeder counts as a second
-      end and lists the feeder under Needs a decision; decide whether a VT should count only when it is alone.
+
 
 ## Custom elements
 

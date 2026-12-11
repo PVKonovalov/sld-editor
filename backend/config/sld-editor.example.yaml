@@ -353,6 +353,23 @@ designations:
     busbar:          { code: W, digits: 1 }   # busbar system
     measuring:       { code: Y, digits: 1 }   # VT bay
     other:           { code: X, digits: 2 }
+  # The classes of the elements a connection exists for; lines always are. A part
+  # of the diagram holding more than one of them (a VT counts only when it is the
+  # part's only end) is listed by Enumerate elements as needing a decision. Empty
+  # or left out: this list.
+  end_classes:
+    - PowerTransformer
+    - Booster
+    - Generator
+    - SynchronousCompensator
+    - SynchronousMotor
+    - NetworkInfeed
+    - Load
+    - CapacitorBank
+    - Capacitor
+    - ReactorShunt
+    - StaticVarCompensator
+    - VoltageTransformer
 
 # CIM export and import: the whole mapping between symbols and CIM classes.
 #

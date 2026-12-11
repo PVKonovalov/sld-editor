@@ -14,6 +14,9 @@ type Designations struct {
 	FallbackVoltageCode string `yaml:"fallback_voltage_code" json:"fallbackVoltageCode"`
 	// Units maps each unit kind (DesignationUnitKinds) to its letter and number width.
 	Units map[string]UnitCode `yaml:"units" json:"units"`
+	// EndClasses are the element classes a connection exists for (lines always are); Enumerate lists an element of a part
+	// holding several ends as needing a decision. Empty: slddoc.DefaultEndClasses.
+	EndClasses []string `yaml:"end_classes" json:"endClasses"`
 }
 
 // VoltageLevelCode is one row of designations.voltage_levels.
@@ -77,6 +80,13 @@ func (c *Config) ValidateDesignations() error {
 		if u.Digits < 0 || u.Digits > 3 {
 			return fmt.Errorf("designations.units.%s: digits %d: want 0 to 3", kind, u.Digits)
 		}
+	}
+	seen := map[string]bool{}
+	for i, c := range d.EndClasses {
+		if c == "" || seen[c] {
+			return fmt.Errorf("designations.end_classes[%d]: %q: want a class name given once", i, c)
+		}
+		seen[c] = true
 	}
 	for kind := range DesignationUnitKinds {
 		if _, ok := d.Units[kind]; !ok {
