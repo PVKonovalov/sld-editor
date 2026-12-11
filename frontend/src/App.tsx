@@ -24,6 +24,7 @@ import { DraftRecoveryDialog } from './components/DraftRecoveryDialog'
 import { UnsavedChangesDialog } from './components/UnsavedChangesDialog'
 import { VoltageMismatchDialog } from './components/VoltageMismatchDialog'
 import { VoltageColorsDialog } from './components/VoltageColorsDialog'
+import { CheckNamesDialog } from './components/CheckNamesDialog'
 import { EnumerateDialog } from './components/EnumerateDialog'
 import { CimLayoutDialog } from './components/CimLayoutDialog'
 import { CimWindingsDialog } from './components/CimWindingsDialog'
@@ -73,6 +74,7 @@ function Shell() {
     config,
     bindingImport,
     enumeratePrompt,
+    checkNamesPrompt,
   } = useDiagramContext()
   const bindingProvider = config?.bindings?.provider ?? ''
   // An import of bindings is compared in the overview.
@@ -247,6 +249,7 @@ function Shell() {
         <VoltageMismatchDialog />
         <VoltageColorsDialog />
         {enumeratePrompt && <EnumerateDialog />}
+        {checkNamesPrompt && <CheckNamesDialog />}
         <CimLayoutDialog />
         <CimWindingsDialog />
         <PscadCaseDialog />

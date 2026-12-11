@@ -194,6 +194,9 @@ func (s *Server) saveDiagram(c *gin.Context) {
 	if missing := slddoc.MissingMRIDs(&d); len(missing) > 0 {
 		warn = errors.Join(warn, fmt.Errorf("%d items have no mRID (opening the diagram assigns them)", len(missing)))
 	}
+	if rep := slddoc.CheckNames(&d); len(rep.Conflicts) > 0 {
+		warn = errors.Join(warn, fmt.Errorf("%d names are not unique in their bay, diagram or lines (Check names in the file panel)", len(rep.Conflicts)))
+	}
 	if shared := s.sharedMRIDs(&d, name); len(shared) > 0 {
 		warn = errors.Join(warn, fmt.Errorf("mRIDs of this diagram are held by other diagrams too (%s): the DMS would join that equipment", strings.Join(shared, ", ")))
 	}

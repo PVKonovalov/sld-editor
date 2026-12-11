@@ -699,6 +699,24 @@ In **Properties**, **Functional unit** shows which unit the element belongs to a
 change the unit's kind, code or number (which renames its elements), confirm a guessed feeder, or make a **new unit
 from the selection**. Moving an element doesn't rename it: run the command to give it its number there.
 
+### Checking names {#check-names}
+
+The DMS identifies equipment by its name inside a bay, so names must not repeat. **Diagram → Check names…** lists:
+
+- **Names that are not unique.** A name must be unique among the equipment of its own bay (or voltage level), among the
+  equipment in no bay (all of it in a diagram without bays), and among the overhead and cable lines of the diagram (a
+  line belongs to no bay). The same name in two bays, or the same line on two diagrams, is fine. Busbar wires don't
+  count.
+- **Items with no name.**
+- **Names mixing Latin and Cyrillic letters**, even without a duplicate, each with **Convert to Latin** and **Convert
+  to Cyrillic** (one undo step; unavailable when a letter has no lookalike in the other alphabet).
+
+Names are compared ignoring case, surrounding spaces and runs of spaces, and with Cyrillic letters that look like Latin
+ones read as the Latin letter, so "В-10" (Cyrillic В) and "B-10" are the same name. The pairs are А=A В=B Е=E К=K М=M
+Н=H О=O Р=P С=C Т=T Х=X У=Y І=I and а=a е=e о=o р=p с=c у=y х=x і=i. The dialog shows names as written; click **Show**
+to select an item and edit its name in place. The check also runs after **Enumerate elements** (the dialog opens only
+when there is something to report), and a save adds a warning when names repeat; saving is never refused.
+
 ### Unsaved changes {#unsaved}
 
 - Opening another diagram, creating a new one, or importing a file while the open diagram has unsaved edits first

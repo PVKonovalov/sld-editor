@@ -413,6 +413,9 @@ export interface DiagramContextValue {
   // presets to the server's voltage_colors, in its configuration file too.
   voltageColorsPrompt: VoltageColorsPrompt | null
   // Set while EnumerateDialog is open: the selected element ids it was opened with (empty: none selected).
+  // Set while CheckNamesDialog is open; auto: opened by Enumerate, shown only when there is something to report.
+  checkNamesPrompt: { auto?: boolean } | null
+  setCheckNamesPrompt: (prompt: { auto?: boolean } | null) => void
   enumeratePrompt: { selection: number[] } | null
   setEnumeratePrompt: (prompt: { selection: number[] } | null) => void
   resolveVoltageColorsPrompt: (colors: Map<string, string>) => void

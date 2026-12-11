@@ -80,6 +80,7 @@ export function EnumerateDialog() {
     diagram,
     enumeratePrompt,
     setEnumeratePrompt,
+    setCheckNamesPrompt,
     updateDiagram,
     config,
     elements,
@@ -179,6 +180,7 @@ export function EnumerateDialog() {
     const { labels } = placeLabels(diagram, accepted, format, elements, grid, snap)
     updateDiagram(d => diagramOps.applyDesignations(d, plan, checked, labels, t('designations.layerName'), format))
     close()
+    setCheckNamesPrompt({ auto: true })
   }
 
   // With short labels, the short texts more than one designated element would show once the plan is applied.

@@ -45,6 +45,7 @@ import type {
   CimLayoutKind,
   CimSameVoltageTransformer,
   VoltageColor,
+  NameReport,
 } from '../types'
 import { stripPictureHrefs } from './picture'
 import { t } from '../i18n'
@@ -198,6 +199,14 @@ export async function planDesignations(
   const res = await fetch(`${BASE}/designations`, await jsonBody('POST', { diagram, scope, renumber, format }))
   const plan = await asJSON<DesignationPlan>(res)
   return { functions: plan.functions ?? [], rows: plan.rows ?? [], unplaced: plan.unplaced ?? [], levels: plan.levels ?? [] }
+}
+
+/** Checks the equipment names of a diagram (POST /api/names/check): duplicates per bay, per diagram and among lines,
+ * empty names and names mixing Latin and Cyrillic letters. Changes nothing. */
+export async function checkNames(diagram: Diagram): Promise<NameReport> {
+  const res = await fetch(`${BASE}/names/check`, await jsonBody('POST', diagram))
+  const rep = await asJSON<NameReport>(res)
+  return { conflicts: rep.conflicts ?? [], unnamed: rep.unnamed ?? [], mixed: rep.mixed ?? [], lookalikes: rep.lookalikes ?? {} }
 }
 
 /** Repairs a diagram's topology on the server (POST /api/repair: fixed ports, busbar ports, wire splits, ids,

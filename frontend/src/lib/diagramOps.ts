@@ -6646,3 +6646,14 @@ export function setItemMrid(diagram: Diagram, target: MridTarget, mrid: string):
     }),
   }
 }
+
+/** diagram with the name of the element or connector id replaced by name (the Check names fix); diagram itself when
+ * nothing changes. */
+export function setItemName(diagram: Diagram, kind: 'element' | 'connector', id: number, name: string): Diagram {
+  if (kind === 'connector') {
+    if (diagram.connectors.find(c => c.id === id)?.name === name) return diagram
+    return { ...diagram, connectors: diagram.connectors.map(c => (c.id === id ? { ...c, name } : c)) }
+  }
+  if (diagram.elements.find(e => e.id === id)?.name === name) return diagram
+  return { ...diagram, elements: diagram.elements.map(e => (e.id === id ? { ...e, name } : e)) }
+}

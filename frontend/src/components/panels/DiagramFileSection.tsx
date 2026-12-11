@@ -51,6 +51,7 @@ export function DiagramFileSection() {
     clearError,
     selection,
     setEnumeratePrompt,
+    setCheckNamesPrompt,
   } = useDiagramContext()
   const [saveAsName, setSaveAsName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -233,6 +234,15 @@ export function DiagramFileSection() {
           {t('file.enumerate')}
         </button>
         <p className="text-[11px] text-gray-500 mt-1">{t('file.enumerateHint')}</p>
+        <button
+          type="button"
+          disabled={!diagram}
+          onClick={() => setCheckNamesPrompt({})}
+          className="w-full mt-2 px-2 py-1 text-xs rounded border border-surface-600 hover:bg-surface-600 disabled:opacity-50 text-gray-200"
+        >
+          {t('file.checkNames')}
+        </button>
+        <p className="text-[11px] text-gray-500 mt-1">{t('file.checkNamesHint')}</p>
       </div>
 
       {(localError || error) && <p className="text-xs text-red-400">{localError ?? error}</p>}

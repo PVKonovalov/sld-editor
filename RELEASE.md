@@ -7876,3 +7876,4 @@ import section.
 - 2026-12-11: .xsld import lists mRIDs held by other stored diagrams and offers "Assign new mRIDs"; Cut command added.
 - 2026-12-11: Cut pasted into another diagram checks stored diagrams for its mRIDs; save and batch import warn of shared ones.
 - 2026-12-11: Set mRID… on a device or wire, recorded as mridChange in the save history; batch import flags shared mRIDs.
+- 2026-12-11: Check names: unique per bay, diagram and lines; Cyrillic lookalikes; convert mixed names.

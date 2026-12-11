@@ -64,4 +64,7 @@ const tr: any = { ...el(3, 'tr'), windings: [{ mrid: 'w0' }, { mrid: 'w1' }] }
 const wset = ops.setItemMrid({ ...base, elements: [tr] }, { kind: 'element', id: 3, winding: 1 }, 'w1-new')
 check(wset.elements[0].windings![1].mrid === 'w1-new' && wset.elements[0].windings![0].mrid === 'w0' && wset.mridChanges![0].winding === 1, 'set mRID: a winding, recorded by position')
 check(ops.ensureMrids(set) === set, 'a deliberately set mRID is never replaced afterwards')
+const named = ops.setItemName(two, 'element', 1, 'QF1')
+check(named.elements[0].name === 'QF1' && named.elements[1] === two.elements[1] && ops.setItemName(named, 'element', 1, 'QF1') === named, 'setItemName: renames one element and changes nothing for the same name')
+check(ops.setItemName(two, 'connector', 7, 'L1').connectors[0].name === 'L1', 'setItemName: a connector')
 process.exit(failed ? 1 : 0)

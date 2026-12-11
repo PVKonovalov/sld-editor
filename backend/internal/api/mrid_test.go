@@ -230,3 +230,33 @@ func TestSaveRecordsMRIDChanges(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckNamesEndpointAndSaveWarning(t *testing.T) {
+	s := newTestServer(t)
+	ports := []slddoc.Port{{Name: "1"}, {Name: "2"}}
+	d := slddoc.Diagram{Width: 100, Height: 100, LastID: 2, Elements: []slddoc.Element{
+		{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Name: "QF1", Ports: ports},
+		{ID: 2, Class: slddoc.ClassBreaker, Shape: "41", Name: "qf1", Ports: ports},
+	}}
+	rec := doJSON(t, s, http.MethodPost, "/api/names/check", d)
+	var rep struct {
+		Conflicts  []slddoc.NameConflict `json:"conflicts"`
+		Lookalikes map[string]string     `json:"lookalikes"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &rep); err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Conflicts) != 1 || len(rep.Conflicts[0].Items) != 2 || rep.Lookalikes["В"] != "B" {
+		t.Errorf("report = %+v", rep)
+	}
+	rec = doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=n", d)
+	var saved struct {
+		Warning string `json:"warning"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusOK || !strings.Contains(saved.Warning, "names are not unique") {
+		t.Errorf("save: %d warning %q (saving must not be refused)", rec.Code, saved.Warning)
+	}
+}

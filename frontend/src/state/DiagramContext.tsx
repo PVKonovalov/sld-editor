@@ -128,6 +128,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
   // A CIM import's voltage classes no preset names, asked about by VoltageColorsDialog (see askVoltageColors).
   const [voltageColorsPrompt, setVoltageColorsPrompt] = useState<VoltageColorsPrompt | null>(null)
   const [enumeratePrompt, setEnumeratePrompt] = useState<{ selection: number[] } | null>(null)
+  const [checkNamesPrompt, setCheckNamesPrompt] = useState<{ auto?: boolean } | null>(null)
   const voltageColorsResolverRef = useRef<((colors: Map<string, string>) => void) | null>(null)
   // A CIM import with a diagram layout, asked about by CimLayoutDialog (see chooseCimLayout).
   const [cimLayoutPrompt, setCimLayoutPrompt] = useState<CimLayoutPrompt | null>(null)
@@ -1589,6 +1590,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       resolveVoltageColorsPrompt,
       enumeratePrompt,
       setEnumeratePrompt,
+      checkNamesPrompt,
+      setCheckNamesPrompt,
       cimLayoutPrompt,
       resolveCimLayoutPrompt,
       cimWindingsPrompt,
@@ -1718,6 +1721,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       resolveVoltageColorsPrompt,
       enumeratePrompt,
       setEnumeratePrompt,
+      checkNamesPrompt,
+      setCheckNamesPrompt,
       cimLayoutPrompt,
       resolveCimLayoutPrompt,
       cimWindingsPrompt,

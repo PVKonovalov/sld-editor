@@ -921,6 +921,37 @@ export interface MridChange {
   to: string
 }
 
+// Matches slddoc.NameItem / NameConflict / MixedName / NameReport (POST /api/names/check).
+export interface NameItem {
+  kind: 'element' | 'connector'
+  id: number
+  index: number
+  class?: string
+  name?: string
+}
+
+export interface NameConflict {
+  scope: 'function' | 'diagram' | 'lines'
+  function?: number
+  designation?: string
+  key: string
+  items: NameItem[]
+}
+
+export interface MixedName {
+  item: NameItem
+  latin?: string
+  cyrillic?: string
+}
+
+export interface NameReport {
+  conflicts: NameConflict[]
+  unnamed: NameItem[]
+  mixed: MixedName[]
+  // Cyrillic letter → the Latin letter it is compared as.
+  lookalikes: Record<string, string>
+}
+
 export interface Diagram {
   width: number
   height: number
