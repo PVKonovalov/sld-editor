@@ -750,7 +750,7 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'contextMenu.group': 'Сгруппировать',
   'contextMenu.ungroup': 'Разгруппировать',
   'customElement.saveTitle': 'Сохранить как пользовательский элемент',
-  'customElement.namePlaceholder': 'например, Ячейка выключателя',
+  'customElement.namePlaceholder': 'например, Присоединение выключателя',
   'customElement.exists': 'Пользовательский элемент «{{name}}» уже существует. Перезаписать его?',
   'customElement.overwrite': 'Перезаписать',
   'customElement.save': 'Сохранить',

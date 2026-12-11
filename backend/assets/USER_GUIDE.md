@@ -32,8 +32,8 @@ printout starts with a table of contents, and its links work inside the PDF.
 
 ## How to: draw a diagram step by step {#how-to}
 
-This walk-through builds a simple feeder bay: a busbar, a disconnector and a breaker below it, a ground switch between
-them, and a cable line leaving the bay. Each step links to the section that describes it in full.
+This walk-through builds a simple outgoing connection: a busbar, a disconnector and a breaker below it, a ground switch between
+them, and a cable line leaving it. Each step links to the section that describes it in full.
 
 ### Step 1. Create the diagram {#how-to-create}
 
@@ -74,7 +74,7 @@ See [Placing elements](#placing).
 4. To move a device, hold **Ctrl** (**Cmd** on a Mac) and drag it. A plain drag pans the canvas.
 
 Tip: a device whose terminal is dropped exactly onto the busbar is connected to it without a wire. See
-[Moving, copying and deleting](#moving) and [Connections](#connections).
+[Moving, copying and deleting](#moving) and [Wiring](#wiring).
 
 ### Step 5. Connect with wires {#how-to-wiring}
 
@@ -117,13 +117,13 @@ See [Properties](#properties).
 3. Fix a gap by drawing a wire to it, or right-click → **Topology** → **Connect to…** where the drawing already
    touches.
 
-See [Connections](#connections).
+See [Wiring](#wiring).
 
-### Step 10. Repeat bays quickly {#how-to-repeat}
+### Step 10. Repeat connections quickly {#how-to-repeat}
 
-- Select the finished bay (hold **Ctrl**/**Cmd** and drag a frame around it), then press **Ctrl+C** / **Ctrl+V**, or
+- Select the finished connection (hold **Ctrl**/**Cmd** and drag a frame around it), then press **Ctrl+C** / **Ctrl+V**, or
   **Alt**-drag it to place a copy with its wires.
-- To reuse the bay in other diagrams, right-click → **Save as custom element…**; it appears in the Elements panel's
+- To reuse the connection in other diagrams, right-click → **Save as custom element…**; it appears in the Elements panel's
   **Custom elements** group.
 
 See [Selecting](#selecting) and [Custom elements](#custom-elements).
@@ -635,7 +635,7 @@ click an item to highlight it on the canvas.
 An `.svg` or `.xsde` import is repaired as it comes in: every device gets exactly its fixed ports on its terminals,
 a busbar gets a port at each point where something meets it, wire ends and terminals lying on a wire or a junction
 dot are joined to it, voltage classes get the server's standard names, wires of zero length are removed and so are
-[bus stubs](#bus-stubs) (see [Connections](#connections)). Opening a diagram never changes its connections; it only fixes duplicate or missing
+[bus stubs](#bus-stubs) (see [Wiring](#wiring)). Opening a diagram never changes its connections; it only fixes duplicate or missing
 ids, and then marks the diagram as changed.
 
 A diagram saved before these rules existed, or edited outside the editor, can be repaired by hand: **Repair
@@ -686,7 +686,7 @@ its label will read (the old label's text first, when it has one). An element wi
 bindings already exported starts **unchecked**, as renaming it may break something outside the editor. Duplicate
 names, labels that couldn't be placed clear of everything, elements **not connected to a busbar** (in a diagram that
 has busbars: usually a wire end not joined to a terminal — a piece like that also becomes a voltage level of its own;
-check it with [Connections](#connections) or **Repair diagram**), and elements no connection was found for are reported. Guessed
+check it with [Wiring](#wiring) or **Repair diagram**), and elements no connection was found for are reported. Guessed
 feeders are listed above the table: **Confirm** keeps the kind, **Flip** swaps incoming and outgoing.
 
 **Apply** is one step that **Undo** reverts. Each designation gets a label on the **Designations** layer (created on
@@ -755,7 +755,9 @@ The DMS identifies equipment by its name inside a connection, so names must not 
   count.
 - **Items with no name.**
 - **Names that don't match their connection**: a designation such as `=E1=H03-QA1` on an element that is in another
-  connection (it was moved with its name kept), with a one-click **Rename** by Designate.
+  connection (it was moved with its name kept), with a one-click **Rename** by Designate. Only full designations are
+  checked (a name that starts with `=`): a name without the connection part, such as `QA1`, carries no connection and is
+  never reported. The labels' short format doesn't matter: names always keep the full designation.
 - **Names mixing Latin and Cyrillic letters**, even without a duplicate, each with **Convert to Latin** and **Convert
   to Cyrillic** (one undo step; unavailable when a letter has no lookalike in the other alphabet).
 
@@ -1298,7 +1300,7 @@ a thin dashed box too; when a single device or link to object is selected, every
 
 ### Grouping {#grouping}
 
-Items that belong together, such as a device and its caption or a whole bay, can be grouped so they are picked
+Items that belong together, such as a device and its caption or a whole connection, can be grouped so they are picked
 as one:
 
 - **Group**: select two or more items and press **Ctrl+G** (**Cmd+G**), or right-click → **Group**, or click
@@ -1542,7 +1544,7 @@ device's terminal, used by that one device only and carrying only buswork. If it
 **Move onto terminals** (each point moves onto its terminal and the buswork ends follow; the devices stay where they
 are; one step of Undo) or **Leave as is** (the amber handles stay for fixing them one by one).
 
-## Connections {#connections}
+## Wiring {#wiring}
 
 - Every device has a fixed number of connection points, defined by its shape: for example a breaker or a
   disconnector has two, a ground switch has one, and an enclosed substation has four, one in the middle of each

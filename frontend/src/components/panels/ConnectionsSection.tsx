@@ -106,7 +106,7 @@ export function ConnectionsSection({ element, connector }: { element?: DiagramEl
         label={t('properties.connections')}
         collapsed={collapsed}
         onToggle={() => setCollapsed(c => !c)}
-        topic="connections"
+        topic="wiring"
       />
       {!collapsed && (
         <div className="space-y-2 text-xs">
