@@ -1,6 +1,7 @@
 package storage
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -348,5 +349,82 @@ func TestSave_SeedsStateColorsFromLegend(t *testing.T) {
 	}
 	if !slices.Equal(got.StateColors, own) {
 		t.Errorf("a diagram's own state colors should be kept, got %+v", got.StateColors)
+	}
+}
+
+func writeUnassigned(t *testing.T, s *Store, name string, d *slddoc.Diagram) {
+	t.Helper()
+	var b bytes.Buffer
+	if err := d.Save(&b); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.dir, name+".xsld"), b.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestLoadAssigningMRIDs(t *testing.T) {
+	s := newTestStore(t)
+	writeUnassigned(t, s, "a", &slddoc.Diagram{Width: 10, Height: 10, LastID: 3,
+		Elements: []slddoc.Element{
+			{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", MRID: "same", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}},
+			{ID: 2, Class: slddoc.ClassBreaker, Shape: "41", MRID: "same", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}},
+			{ID: 3, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}},
+		}})
+	path := filepath.Join(s.dir, "a.xsld")
+	old := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	rev := slddoc.Revision{Time: time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC), IP: "10.0.0.1"}
+	d, dups, assigned, err := s.LoadAssigningMRIDs("a", rev)
+	if err != nil || !assigned {
+		t.Fatalf("LoadAssigningMRIDs = assigned %v, err %v", assigned, err)
+	}
+	if len(dups) != 1 || dups[0].MRID != "same" || len(dups[0].Items) != 2 || dups[0].Items[1].NewMRID == "same" {
+		t.Errorf("duplicates = %+v", dups)
+	}
+	if d.Elements[0].MRID != "same" || d.Elements[1].MRID == "same" || d.Elements[2].MRID == "" {
+		t.Errorf("mRIDs = %q %q %q", d.Elements[0].MRID, d.Elements[1].MRID, d.Elements[2].MRID)
+	}
+
+	onDisk, err := s.Load("a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if onDisk.Elements[2].MRID != d.Elements[2].MRID || onDisk.Elements[1].MRID != d.Elements[1].MRID {
+		t.Error("the assigned mRIDs were not written")
+	}
+	if n := len(onDisk.History); n != 1 || onDisk.History[0].Note != slddoc.NoteMRIDs || onDisk.History[0].IP != "10.0.0.1" {
+		t.Errorf("history = %+v, want one revision noted %q", onDisk.History, slddoc.NoteMRIDs)
+	}
+	if info, _ := os.Stat(path); !info.ModTime().Equal(old) {
+		t.Errorf("modification time = %v, want it kept (%v)", info.ModTime(), old)
+	}
+
+	again, dups, assigned, err := s.LoadAssigningMRIDs("a", rev)
+	if err != nil || assigned || len(dups) != 0 || again.Elements[2].MRID != d.Elements[2].MRID {
+		t.Errorf("second open: assigned %v, duplicates %v, err %v; want nothing written", assigned, dups, err)
+	}
+	if again, _ := s.Load("a"); len(again.History) != 1 {
+		t.Errorf("history grew to %d on the second open", len(again.History))
+	}
+
+	if _, _, _, err := s.LoadAssigningMRIDs("missing", rev); !errors.Is(err, ErrNotFound) {
+		t.Errorf("missing diagram: err = %v, want ErrNotFound", err)
+	}
+}
+
+func TestSaveAssignsMRIDs(t *testing.T) {
+	s := newTestStore(t)
+	d := &slddoc.Diagram{Width: 10, Height: 10, LastID: 1,
+		Elements: []slddoc.Element{{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}}}}
+	if _, err := s.Save("a", d); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Load("a")
+	if err != nil || got.Elements[0].MRID == "" || got.Elements[0].MRID != d.Elements[0].MRID {
+		t.Errorf("saved mRID = %q (diagram %q), err %v", got.Elements[0].MRID, d.Elements[0].MRID, err)
 	}
 }

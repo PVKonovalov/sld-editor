@@ -9,8 +9,9 @@ import (
 )
 
 // prepareDiagram repairs d in place: ids backfilled and made unique (slddoc.EnsureIDs), voltage classes still named
-// after their color renamed to the configured preset, and the topology repaired (slddoc.Repair). It runs only where
-// a diagram is first produced from an .svg or .xsde import (extracted, which also gets its most-used voltage class
+// after their color renamed to the configured preset, the topology repaired (slddoc.Repair) and the mRIDs assigned
+// (slddoc.EnsureMRIDs, last: repair adds the ports that make an element equipment). It runs only where a diagram is
+// first produced from an .svg or .xsde import (extracted, which also gets its most-used voltage class
 // as the default voltage and its elements' size steps, slddoc.InferSizeSteps) and on the client's explicit request
 // (POST /repair); opening a diagram only runs slddoc.EnsureIDs. Returns whether d changed.
 func (s *Server) prepareDiagram(d *slddoc.Diagram, extracted bool) bool {
@@ -38,7 +39,8 @@ func (s *Server) prepareDiagram(d *slddoc.Diagram, extracted bool) bool {
 			dropDefaultBarColors(&d.BarInstruments[i], defaults)
 		}
 	}
-	return slddoc.Repair(d, terminals) || changed
+	changed = slddoc.Repair(d, terminals) || changed
+	return slddoc.EnsureMRIDs(d) || changed
 }
 
 // applyPresetVoltageNames renames every voltage class still named after its own color (or not named at all) to the

@@ -29,6 +29,7 @@ import type {
 } from '../types'
 import { t } from '../i18n'
 import { circularArcThrough, defaultArcBulge } from './arc'
+import { newMrid } from './mrid'
 import { nearestPointOnSegment, nearestSegmentOnPolyline } from './geometry'
 import { traceNetwork, type TraceStart } from './trace'
 import { sortByVoltage, voltageOrder } from './voltage'
@@ -6523,4 +6524,47 @@ export function refreshBindings(
   const object = diagram.object ? refresh(diagram.object, null) : undefined
   if (object !== diagram.object) next = { ...next, object }
   return { diagram: next, updated, stale }
+}
+
+const MRID_CONNECTORS: ReadonlySet<string> = new Set(['BusWork', 'OverheadLine', 'CableLine', 'LinkToObject'])
+
+/** diagram with an mRID on every equipment item that lacks one (and a new one on a later holder of an mRID another
+ * item holds): an element with ports or windings, each transformer winding, and a BusWork, OverheadLine, CableLine
+ * or LinkToObject connector. The same rule as slddoc EnsureMRIDs; an mRID present is never replaced, and untouched
+ * items keep their reference (diagram itself when nothing is missing). */
+export function ensureMrids(diagram: Diagram): Diagram {
+  const seen = new Set<string>()
+  const take = (mrid: string | undefined) => {
+    if (mrid && !seen.has(mrid)) {
+      seen.add(mrid)
+      return mrid
+    }
+    const fresh = newMrid()
+    seen.add(fresh)
+    return fresh
+  }
+  let changed = false
+  const elements = diagram.elements.map(e => {
+    if (!(e.ports?.length || e.windings?.length)) return e
+    const mrid = take(e.mrid)
+    let windings = e.windings
+    if (windings) {
+      const next = windings.map(w => {
+        const m = take(w.mrid)
+        return m === w.mrid ? w : { ...w, mrid: m }
+      })
+      if (next.some((w, i) => w !== windings![i])) windings = next
+    }
+    if (mrid === e.mrid && windings === e.windings) return e
+    changed = true
+    return { ...e, mrid, windings }
+  })
+  const connectors = diagram.connectors.map(c => {
+    if (!MRID_CONNECTORS.has(c.kind)) return c
+    const mrid = take(c.mrid)
+    if (mrid === c.mrid) return c
+    changed = true
+    return { ...c, mrid }
+  })
+  return changed ? { ...diagram, elements, connectors } : diagram
 }

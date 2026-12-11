@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { t } from '../../i18n'
 
-/** The CIM identity (mRID) an item was imported with, read-only, with a Copy icon; nothing when it has none.
+/** The item's identity (mRID), read-only, with a Copy icon; nothing when it has none (an item that is not equipment).
  * Keyed by the caller on the mRID, so "Copied" lasts until another item is shown. */
 export function MridRow({ mrid }: { mrid?: string }) {
   const [copied, setCopied] = useState(false)

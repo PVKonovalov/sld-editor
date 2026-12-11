@@ -1,5 +1,6 @@
 import type {
   Binding,
+  DuplicateMridGroup,
   ProviderScheme,
   SchemeCandidate,
   ExportCheck,
@@ -267,15 +268,16 @@ export async function exportDiagramCIM(
 }
 
 /** Parses a raw .xsld file's own text (loaded from the user's machine, e.g.
- * via a file picker or drag-and-drop) into a Diagram, the same shape
- * getDiagram returns for one opened from the server's own diagrams list. */
-export async function importDiagramXML(xmlText: string): Promise<Diagram> {
+ * via a file picker or drag-and-drop) into a Diagram with its missing mRIDs assigned, and lists the mRIDs several
+ * items held (the later holders got new ones). */
+export async function importDiagramXML(xmlText: string): Promise<{ diagram: Diagram; mridDuplicates: DuplicateMridGroup[] }> {
   const res = await fetch(`${BASE}/import/xml`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/xml' },
     body: xmlText,
   })
-  return normalizeDiagram(await asJSON<DiagramWire>(res))
+  const data = await asJSON<{ diagram: DiagramWire; mridDuplicates?: DuplicateMridGroup[] }>(res)
+  return { diagram: normalizeDiagram(data.diagram), mridDuplicates: data.mridDuplicates ?? [] }
 }
 
 // Reconstructs a diagram from a dropped/picked xsde2svg-style .svg

@@ -172,6 +172,40 @@ func (s *Store) Load(name string) (*slddoc.Diagram, error) {
 	return d, nil
 }
 
+// LoadAssigningMRIDs is Load for opening a diagram: when it lacks mRIDs (slddoc.EnsureMRIDs) the diagram is written
+// at once, atomically under the store lock, as its own history revision (rev with Note slddoc.NoteMRIDs), and
+// returned with them; the file's modification time stays as it was, since nothing the user edited changed. Load and
+// write happen under one lock, so two opens at once assign once. duplicates lists the mRIDs several items held,
+// each holder with the one it has now; assigned tells whether the file was written.
+func (s *Store) LoadAssigningMRIDs(name string, rev slddoc.Revision) (d *slddoc.Diagram, duplicates []slddoc.MRIDGroup, assigned bool, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if d, err = s.Load(name); err != nil {
+		return nil, nil, false, err
+	}
+	duplicates = slddoc.DuplicateMRIDs(d)
+	if !slddoc.EnsureMRIDs(d) {
+		return d, nil, false, nil
+	}
+	slddoc.FillNewMRIDs(d, duplicates)
+	path, err := s.xmlPath(name)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("storage: %w", err)
+	}
+	rev.Note = slddoc.NoteMRIDs
+	if _, err = s.saveRevision(name, d, rev); err != nil {
+		return nil, nil, false, err
+	}
+	if err = os.Chtimes(path, info.ModTime(), info.ModTime()); err != nil {
+		return nil, nil, false, fmt.Errorf("storage: %w", err)
+	}
+	return d, duplicates, true, nil
+}
+
 // Create writes a brand-new diagram, failing with ErrExists if name is
 // already taken (New in the frontend's File menu). See Save for the
 // returned renderWarning.
@@ -271,7 +305,7 @@ func (s *Store) saveRevision(name string, d *slddoc.Diagram, rev slddoc.Revision
 }
 
 // write saves d's .xsld and .svg, each replacing the old file atomically; a name ending in ".tracing" is refused. A diagram with no state colors of its own
-// takes the store's legend. d's tracing image is matched to its stored file (syncTracingImage).
+// takes the store's legend, and every item that is equipment has an mRID (slddoc.EnsureMRIDs). d's tracing image is matched to its stored file (syncTracingImage).
 func (s *Store) write(name string, d *slddoc.Diagram) (renderWarning, err error) {
 	if err := checkDiagramName(name); err != nil {
 		return nil, err
@@ -294,6 +328,7 @@ func (s *Store) write(name string, d *slddoc.Diagram) (renderWarning, err error)
 		return nil, err
 	}
 	slddoc.SeedStateColors(d, s.stateColors)
+	slddoc.EnsureMRIDs(d)
 	if err := syncTracingImage(xmlPath, d); err != nil {
 		return nil, err
 	}

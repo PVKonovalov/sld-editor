@@ -100,10 +100,14 @@ func (s *Server) createDiagram(c *gin.Context) {
 // for one consistent scheme.
 //
 // The diagram's ids are checked (slddoc.EnsureIDs, no topology repair: see prepareDiagram) and it is rendered for
-// the live canvas here, so opening one is a single request: responds {diagram, svg, repaired, warning?}, repaired
-// telling whether the id check changed anything (the editor then marks it unsaved). Nothing is written to disk.
+// the live canvas here, so opening one is a single request: responds {diagram, svg, repaired, mridsAssigned,
+// mridDuplicates, warning?}, repaired telling whether the id check changed anything (the editor then marks it
+// unsaved). A diagram lacking mRIDs gets them and is written at once (Store.LoadAssigningMRIDs): mridsAssigned says
+// so, mridDuplicates lists the mRIDs several items held, each holder with its new one.
 func (s *Server) getDiagram(c *gin.Context) {
-	d, err := s.store.Load(c.Query("name"))
+	name := c.Query("name")
+	rev := newRevision(c)
+	d, duplicates, assigned, err := s.store.LoadAssigningMRIDs(name, rev)
 	if errors.Is(err, storage.ErrNotFound) {
 		errJSON(c, http.StatusNotFound, err)
 		return
@@ -116,13 +120,20 @@ func (s *Server) getDiagram(c *gin.Context) {
 		errJSON(c, http.StatusInternalServerError, err)
 		return
 	}
+	if assigned {
+		rev.Note = slddoc.NoteMRIDs
+		s.presence.Saved(name, rev)
+	}
 	repaired := slddoc.EnsureIDs(d)
 	var buf bytes.Buffer
 	renderErr := s.store.Render(d, &buf, slddoc.Interactive)
-	resp := gin.H{"diagram": d, "svg": buf.String(), "repaired": repaired}
+	if duplicates == nil {
+		duplicates = []slddoc.MRIDGroup{}
+	}
+	resp := gin.H{"diagram": d, "svg": buf.String(), "repaired": repaired, "mridsAssigned": assigned, "mridDuplicates": duplicates}
 	warnings := slddoc.ValidateBarInstruments(d)
 	for _, w := range warnings {
-		llog.Logger.Warnf("diagram %q: %s", c.Query("name"), w)
+		llog.Logger.Warnf("diagram %q: %s", name, w)
 	}
 	if renderErr != nil {
 		warnings = append([]string{renderErr.Error()}, warnings...)
@@ -134,7 +145,8 @@ func (s *Server) getDiagram(c *gin.Context) {
 }
 
 // saveDiagram implements both File > Save (name unchanged) and File > Save
-// As (client sends the new name, and from, the diagram's old one, whose tracing image is copied along): it always
+// As (client sends the new name, and from, the diagram's old one, whose tracing image is copied along and whose
+// equipment gets new mRIDs, being a copy): it always
 // upserts, since a distinct
 // "don't clobber an existing name" check belongs to the Save As UI flow
 // (checking the diagram list before submitting), not this endpoint.
@@ -152,10 +164,15 @@ func (s *Server) saveDiagram(c *gin.Context) {
 	// The history is kept server-side: SaveRevision replaces d's own with
 	// the one on disk, plus this save.
 	name := c.Query("name")
-	if from := c.Query("from"); from != "" && from != name && d.TracingImage != nil {
-		if err := s.store.CopyTracingImage(from, name); err != nil {
-			storageError(c, err)
-			return
+	from := c.Query("from")
+	if from != "" && from != name {
+		// A copy of another diagram: its equipment is not the original's, so it gets identities of its own.
+		slddoc.RenewMRIDs(&d)
+		if d.TracingImage != nil {
+			if err := s.store.CopyTracingImage(from, name); err != nil {
+				storageError(c, err)
+				return
+			}
 		}
 	}
 	rev := newRevision(c)
@@ -286,9 +303,8 @@ func (s *Server) exportDiagramSVG(c *gin.Context) {
 }
 
 // importDiagramXML parses a raw .xsld file dropped/picked on the client
-// (see Load's own doc comment) and hands back the same JSON shape
-// getDiagram does, so the frontend can treat a locally loaded file exactly
-// like one opened from the server's own diagrams list.
+// (see Load's own doc comment): responds {diagram, mridDuplicates?}, the diagram with its ids checked and its
+// missing mRIDs assigned (they reach disk when the client saves it).
 func (s *Server) importDiagramXML(c *gin.Context) {
 	body, err := io.ReadAll(c.Request.Body)
 	if err != nil {
@@ -301,7 +317,14 @@ func (s *Server) importDiagramXML(c *gin.Context) {
 		return
 	}
 	slddoc.EnsureIDs(d)
-	c.JSON(http.StatusOK, d)
+	duplicates := slddoc.DuplicateMRIDs(d)
+	slddoc.EnsureMRIDs(d)
+	slddoc.FillNewMRIDs(d, duplicates)
+	resp := gin.H{"diagram": d}
+	if len(duplicates) > 0 {
+		resp["mridDuplicates"] = duplicates
+	}
+	c.JSON(http.StatusOK, resp)
 }
 
 // repairDiagram: POST /repair repairs the posted diagram (prepareDiagram), the client's "Repair diagram" for one

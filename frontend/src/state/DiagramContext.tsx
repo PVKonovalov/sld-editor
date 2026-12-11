@@ -4,7 +4,7 @@ import { hasPendingBindings, trackBindingChanges } from '../lib/bindingStatus'
 import * as diagramOps from '../lib/diagramOps'
 import { baseName, joinDiagramPath, parentDir } from '../lib/diagramPath'
 import { diagramFileKind, stripDiagramExtension } from '../lib/fileTransfer'
-import { ExistingNames, prepareImport, recolorVoltageClasses, type PreparedFile, type PreparedImport } from '../lib/importDiagram'
+import { ExistingNames, mridLogReport, prepareImport, recolorVoltageClasses, type PreparedFile, type PreparedImport } from '../lib/importDiagram'
 import { deleteDraft, getDraft, listDrafts, putDraft, renameDrafts, type Draft } from '../lib/drafts'
 import {
   deleteLegacyTracingImage,
@@ -716,8 +716,12 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       setDirty(opened.repaired)
       setDefaultVoltage(d.editor?.defaultVoltage)
       clearSelection()
-      setImportLog(null)
-      setImportLogOpen(false)
+      // A file that held one mRID on several items is reported like an import: the later holders got new ones.
+      const mridLog: ImportLog | null = opened.mridDuplicates?.length
+        ? { fileName: name, report: mridLogReport(d, opened.mridDuplicates), messages: null }
+        : null
+      setImportLog(mridLog)
+      setImportLogOpen(mridLog !== null)
       setDefaultVoltagePromptOpen(diagramOps.needsVoltagePrompt(d, config))
       setMisplacedPorts(diagramOps.misplacedPortNodes(d, elements))
       // Keeps the File panel's own browser showing wherever this diagram
@@ -1188,11 +1192,12 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     [currentDir, browseDir, commitDiagram],
   )
 
-  // Records next, made from prev, as one edit (undo step, dirty flag), with its export statuses unless untracked.
+  // Records next, made from prev, as one edit (undo step, dirty flag), with its export statuses unless untracked and
+  // an mRID on every new equipment item.
   const applyEdit = useCallback(
     (prev: Diagram, edited: Diagram, untracked?: boolean) => {
       if (edited === prev) return
-      const next = untracked ? edited : trackBindingChanges(prev, edited)
+      const next = diagramOps.ensureMrids(untracked ? edited : trackBindingChanges(prev, edited))
       const h = historyRef.current
       const field = editingField()
       const now = Date.now()

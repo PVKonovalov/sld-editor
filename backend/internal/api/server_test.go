@@ -450,10 +450,13 @@ func TestExportImportXML(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("import xml: status = %d, body = %s", rec.Code, rec.Body.String())
 	}
-	var imported slddoc.Diagram
-	if err := json.Unmarshal(rec.Body.Bytes(), &imported); err != nil {
+	var importedResp struct {
+		Diagram slddoc.Diagram `json:"diagram"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &importedResp); err != nil {
 		t.Fatal(err)
 	}
+	imported := importedResp.Diagram
 	if len(imported.Elements) != 1 || imported.Elements[0].ID != 1 {
 		t.Errorf("imported diagram = %+v, want one element with id 1", imported)
 	}

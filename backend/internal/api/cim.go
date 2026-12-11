@@ -168,6 +168,7 @@ func (s *Server) prepareCIM(d *slddoc.Diagram) {
 		d.Editor.DefaultVoltage = v
 	}
 	slddoc.EnsureIDs(d)
+	slddoc.EnsureMRIDs(d)
 	s.applyPresetVoltageNames(d)
 }
 

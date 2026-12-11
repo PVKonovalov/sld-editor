@@ -3,7 +3,7 @@ import { useDiagramContext } from '../state/useDiagramContext'
 import * as diagramOps from '../lib/diagramOps'
 import { sortByVoltage, voltageOrder } from '../lib/voltage'
 import { t } from '../i18n'
-import type { DuplicateIdGroup, DuplicateIdItem } from '../types'
+import type { DuplicateIdGroup, DuplicateIdItem, DuplicateMridGroup } from '../types'
 import { downloadText, stripDiagramExtension } from '../lib/fileTransfer'
 import { GuideButton } from './GuideButton'
 import { ConverterMessages } from './ConverterMessages'
@@ -82,6 +82,56 @@ function DuplicateIds({ groups }: { groups: DuplicateIdGroup[] }) {
   )
 }
 
+/** The importLog's duplicate mRIDs as a table: per mRID the file gave to several items, each holder's type and name
+ * and the mRID it has now (the first holder kept it); Show selects the item on the canvas. */
+function DuplicateMrids({ groups, onShow }: { groups: DuplicateMridGroup[]; onShow: (id: number, kind: 'element' | 'connector') => void }) {
+  const { diagram } = useDiagramContext()
+  return (
+    <section>
+      <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.duplicateMrids')}</h3>
+      <p className="text-gray-500 mb-1">{t('importLog.duplicateMridsHint')}</p>
+      <table className="w-full">
+        <thead>
+          <tr className="text-left text-gray-400">
+            <th className="font-normal">{t('importLog.duplicateType')}</th>
+            <th className="font-normal">{t('importLog.duplicateName')}</th>
+            <th className="font-normal">{t('importLog.mridNow')}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {groups.flatMap(g =>
+            g.items.map((it, k) => {
+              const kind = it.kind === 'connector' ? 'connector' : 'element'
+              const id = (kind === 'connector' ? diagram?.connectors : diagram?.elements)?.[it.index]?.id
+              return (
+                <tr key={`${g.mrid}-${k}`} className={k === 0 ? 'border-t border-surface-600' : ''}>
+                  <td className="text-gray-100 pr-2">
+                    {it.kind === 'winding' ? t('importLog.winding', { n: (it.winding ?? 0) + 1 }) : it.class ? `${it.kind} ${it.class}` : it.kind}
+                  </td>
+                  <td className="text-gray-100 pr-2 max-w-[8rem] truncate" title={it.name}>
+                    {it.name}
+                  </td>
+                  <td className="font-mono text-gray-300 pr-2 max-w-[10rem] truncate" title={it.newMrid}>
+                    {k === 0 ? t('importLog.mridKept') : it.newMrid}
+                  </td>
+                  <td>
+                    {id !== undefined && (
+                      <button type="button" className="text-accent underline" onClick={() => onShow(id, kind)}>
+                        {t('importLog.show')}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              )
+            }),
+          )}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
 /** A centered modal (backdrop click or Esc dismisses, same as
  * NewDiagramDialog) showing the last .svg/.xsde import's own log — xsde2svg's
  * messages for an .xsde, then what
@@ -113,9 +163,9 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
     setDefaultVoltage(voltage)
   }
 
-  function show(id: number) {
+  function show(id: number, known?: 'connector' | 'element') {
     onClose()
-    const kind: 'connector' | 'element' = diagram?.connectors.some(c => c.id === id) ? 'connector' : 'element'
+    const kind: 'connector' | 'element' = known ?? (diagram?.connectors.some(c => c.id === id) ? 'connector' : 'element')
     selectMany(new Map([[id, kind]]))
     focusItem(id, kind)
   }
@@ -220,6 +270,7 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
           </section>
 
           {(report.duplicateIds?.length ?? 0) > 0 && <DuplicateIds groups={report.duplicateIds!} />}
+          {(report.duplicateMrids?.length ?? 0) > 0 && <DuplicateMrids groups={report.duplicateMrids!} onShow={show} />}
 
           <section>
             <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.skipped')}</h3>

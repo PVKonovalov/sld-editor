@@ -311,7 +311,7 @@ export function HistorySection() {
               .map((rev, i) => (
                 <div key={i} className="flex gap-2 text-gray-300" title={rev.time}>
                   <span className="flex-1">{formatTimestamp(rev.time)}</span>
-                  <span className="flex-1 truncate">{rev.ip ?? ''}</span>
+                  <span className="flex-1 truncate">{rev.note === 'mrids' ? t('diagram.historyMrids') : (rev.ip ?? '')}</span>
                 </div>
               ))}
           </div>

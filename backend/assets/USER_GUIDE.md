@@ -143,6 +143,17 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
 - **File → New** asks for a name, the page width and height, and a default voltage. The diagram is created in the
   folder the File panel currently shows; a name may contain `/` to create it in a subfolder.
 - **File → Open** is a folder browser: click a folder to enter it, `..` to go up, a diagram to open it.
+- Every item that is equipment has an **mRID**, its identity: a UUID version 7 given when the item is created (placed,
+  drawn, pasted, duplicated, inserted as a custom element, or split off a wire). It covers each device with terminals,
+  each transformer winding and each buswork, overhead line, cable line or link-to-object wire; labels, digital
+  devices and bar instruments have none. The same equipment on two diagrams is recognised by the same mRID, so keep
+  it: a copy of an item always gets a new one. A diagram saved before this had none: opening it assigns them and
+  writes the file at once (one history entry, "mRIDs assigned"), without an unsaved-changes prompt. If a file gave one
+  mRID to several items, the first keeps it, the others get new ones, and the import log lists them. An mRID already
+  there (from a CIM import, a UUID or not) is never replaced. **Save As**, and any copy of a diagram made in the
+  editor, gives every item in the copy new mRIDs; renaming or moving a diagram keeps them. A file copied outside the
+  editor (in the file manager, or exported and imported) cannot be told from the original: it keeps the original's
+  mRIDs, so give it new ones by opening it and using **Save As**.
 - When an opened diagram has no default voltage, the editor asks for one. It is used for newly placed elements and
   wires.
 - Other systems draw the same voltage level in slightly different colors. When a diagram's voltage class color is
@@ -586,10 +597,11 @@ constraints, so it is not a full CGMES model (no SSH, TP or SV). Unsaved edits a
 - Text labels become text objects, linked to their device; layers become visibility layers. Decorative shapes,
   digital devices and pictures of substations or power plants are not exported.
 - Identifiers (mRIDs): what came from a CIM import keeps its own (devices, lines, their terminals, transformer windings,
-  and a connectivity node whose wires and terminals all came from the same one). Everything else gets one derived from
-  the diagram's name and item ids, so exporting the same diagram again keeps them too: what is drawn here, a copy
-  (paste, duplicate, custom elements; a copy is new equipment), a node joining two imported ones, and the substations,
-  voltage levels and other containers the export builds. A line cut in two keeps its identity on the first piece. An
+  and a connectivity node whose wires and terminals all came from the same one). Equipment drawn here has an mRID of its own (see
+  [Creating and opening](#create-open)), which the export writes. Everything else gets one derived from the diagram's
+  name and item ids, so exporting the same diagram again keeps them too: a node joining two imported ones, terminals,
+  and the substations, voltage levels and other containers the export builds. A line cut in two keeps its identity on
+  the first piece, the new piece gets a new one. An
   identity found twice (a file edited by hand) is kept once; the others get new ones, listed under the Export row.
   A kept identity that is not a UUID (from a source that doesn't follow CGMES 3.0) is written as it is and listed
   there too.

@@ -7870,3 +7870,4 @@ import section.
 
 - 2026-12-09: Import log lists ids the file gave to several items, each editable (slddoc `Report.DuplicateIDs`).
 - 2026-12-09: Import log window is 20% wider by default and can be resized by dragging its corner.
+- 2026-12-11: mRID (UUID v7) on every equipment item, winding and wire; assigned on open, new on Save As.

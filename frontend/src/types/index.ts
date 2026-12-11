@@ -540,8 +540,8 @@ export interface DiagramElement {
   electrical?: Electrical
   // The CIM class this element exports as, one of its symbol's cim list; unset means the default.
   cim?: string
-  // The mRID of the CIM equipment it was imported from, which a CIM export keeps; unset for items drawn here or
-  // copied (lib/diagramOps' placeCustomElement and extractSelection drop it).
+  // The item's identity, a UUID v7 the editor assigns (diagramOps.ensureMrids); the CIM equipment's mRID when
+  // imported from CIM, which a CIM export keeps. A copy (placeCustomElement, extractSelection) drops it and gets a new one.
   mrid?: string
   // The functional unit (DiagramFunction.id) it belongs to; absent = none.
   function?: number
@@ -823,6 +823,23 @@ export interface DuplicateIdGroup {
   items: DuplicateIdItem[]
 }
 
+// Matches slddoc.MRIDItem: one holder of an mRID several items held (a winding: index is its element's).
+export interface DuplicateMridItem {
+  kind: 'element' | 'connector' | 'winding'
+  index: number
+  winding?: number
+  class?: string
+  name?: string
+  // The mRID it has now.
+  newMrid: string
+}
+
+// Matches slddoc.MRIDGroup: an mRID several items held, its holders in diagram order (the first kept it).
+export interface DuplicateMridGroup {
+  mrid: string
+  items: DuplicateMridItem[]
+}
+
 export interface ImportReport {
   elements: number
   connectors: number
@@ -833,6 +850,7 @@ export interface ImportReport {
   skipped: ImportSkippedEntry[]
   failed: string[]
   duplicateIds?: DuplicateIdGroup[]
+  duplicateMrids?: DuplicateMridGroup[]
 }
 
 // GET /api/diagrams/open: the diagram as repaired on the server (repaired
@@ -842,6 +860,9 @@ export interface OpenedDiagram {
   diagram: Diagram
   svg: string
   repaired: boolean
+  // The server gave the diagram mRIDs and wrote it (a history revision with note 'mrids').
+  mridsAssigned?: boolean
+  mridDuplicates?: DuplicateMridGroup[]
   warning?: string
 }
 
@@ -930,6 +951,8 @@ export interface CIMWarning {
 export interface Revision {
   time: string
   ip?: string
+  // Why, when it was not an ordinary save: 'mrids', the server assigned mRIDs when the diagram was opened.
+  note?: string
 }
 
 // Matches backend presence.Status (POST /api/presence).
