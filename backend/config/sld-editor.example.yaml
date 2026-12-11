@@ -268,7 +268,7 @@ palette:
 # rotate/mirror). Item: a code that's in the palette above. Mistakes stop the
 # server at startup. Leave the section out for no hot keys.
 hot_keys:
-  t: "47"    # Power transformer
+  t: "5"     # Text
   c: "41"    # Breaker
   d: "162"   # Disconnector
   b: "24"    # Busbar section
