@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-11: Hierarchy tree: helpers out of the pool (shown under the connection they touch); opening it edits nothing.
 - 2026-12-11: Hierarchy: drawing helpers never belong to a connection; helper-only ones count as empty; Delete names blockers.
 - 2026-12-11: Hierarchy tree: no editing strip; rename in the row (F2), row context menu, delete; empty unpinned connections dropped; drawing helpers make none.
 - 2026-12-11: Unassigned pool per level replaces Needs a decision; own-branch elements go to their end; drag and drop to distribute; pins without function; splitters.

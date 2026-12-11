@@ -1921,8 +1921,11 @@ by a splitter you can drag, and so are the overview and the canvas, so the diagr
   **Delete**; right-click a voltage level for **Delete empty connections**. A merge is refused, with the reason, across
   levels, with a busbar system, and for a transformer's paired connection; Delete is refused while the connection holds
   elements (move or release them first). An empty connection you made or edited by hand stays, dimmed, until you delete
-  it; drawing helpers (junction points, grounds, connectors) never belong to a connection: a saved function on one is ignored and cleared by the next hierarchy edit, and a connection holding only helpers counts as empty. An empty one nobody touched is dropped automatically, when a hierarchy is saved, when the tree opens and after a
-  move that empties it.
+  it; an empty one nobody touched, or one holding only drawing helpers, is hidden and dropped by the next hierarchy edit
+  or Save hierarchy. Opening the tree never changes the diagram. Drawing helpers (junction points, grounds,
+  connectors) are not equipment and never belong to a connection: a saved function on one is ignored and cleared by the
+  next hierarchy edit. The pool holds equipment only; a helper with a binding is listed, read-only, under the connection
+  it touches, and one without a binding is not shown.
 - **Move elements** by dragging them (all the selected ones, when you drag a selected one) onto a connection or a voltage
   level, or right-click → **Move to connection**. Moving never renames. In a diagram that uses designations you are asked
   whether to rename the moved elements the way Enumerate would; one with SCADA bindings, a CIM identity or an export

@@ -1,8 +1,8 @@
-import type { Binding, BindingKind, Diagram, DiagramFunction, ElementSymbol } from '../types'
+import type { Binding, BindingKind, Diagram, DiagramElement, DiagramFunction, ElementSymbol } from '../types'
 import { functionSegment, type BindingTarget } from './diagramOps'
 import { elementDisplayName } from './elementCatalogI18n'
 import { t, type TranslationKey } from '../i18n'
-import { expectsBinding } from './helperClasses'
+import { expectsBinding, isHelper } from './helperClasses'
 import { BAR_INSTRUMENT_SHAPE, DIGITAL_DEVICE_SHAPE, LABEL_SHAPE } from './paletteItem'
 
 export const BINDING_KINDS: BindingKind[] = ['equipment', 'meas1', 'meas2', 'jump']
@@ -138,6 +138,58 @@ export function overviewRows(diagram: Diagram, symbols: ElementSymbol[], names: 
     }))
 }
 
+/** Where each drawing helper (isHelper) is shown: the function of the nearest equipment it touches by topology, going
+ * through wires and other helpers, the first in reading order when several are equally near. assign is the function a
+ * proposal gives equipment that has none yet. A helper that reaches no equipment in a function is not in the map. */
+export function helperHomes(diagram: Diagram, assign: ReadonlyMap<number, number> = new Map()): Map<number, number> {
+  const onNode = new Map<number, { elements: DiagramElement[]; wires: number[] }>()
+  const at = (n: number) => {
+    let v = onNode.get(n)
+    if (!v) onNode.set(n, (v = { elements: [], wires: [] }))
+    return v
+  }
+  for (const e of diagram.elements) for (const p of e.ports ?? []) at(p.node).elements.push(e)
+  diagram.connectors.forEach((c, i) => {
+    at(c.from).wires.push(i)
+    at(c.to).wires.push(i)
+  })
+  const order = new Map(diagram.elements.map((e, i) => [e.id, i]))
+  const homes = new Map<number, number>()
+  for (const h of diagram.elements) {
+    if (!isHelper(h) || !h.ports?.length) continue
+    const seen = new Set<number>(h.ports.map(p => p.node))
+    let frontier = [...seen]
+    const walked = new Set<number>([h.id])
+    for (let depth = 0; depth < 64 && frontier.length > 0 && !homes.has(h.id); depth++) {
+      const found: DiagramElement[] = []
+      const next: number[] = []
+      for (const n of frontier) {
+        const v = onNode.get(n)
+        if (!v) continue
+        for (const e of v.elements) {
+          if (walked.has(e.id)) continue
+          walked.add(e.id)
+          if (!isHelper(e)) {
+            if (e.function || assign.has(e.id)) found.push(e)
+            continue
+          }
+          for (const p of e.ports ?? []) if (!seen.has(p.node)) (seen.add(p.node), next.push(p.node))
+        }
+        for (const w of v.wires) {
+          const c = diagram.connectors[w]
+          for (const m of [c.from, c.to]) if (!seen.has(m)) (seen.add(m), next.push(m))
+        }
+      }
+      if (found.length > 0) {
+        found.sort((a, b) => order.get(a.id)! - order.get(b.id)!)
+        homes.set(h.id, found[0].function || assign.get(found[0].id)!)
+      }
+      frontier = next
+    }
+  }
+  return homes
+}
+
 /** A node of the overview tree: a function of the hierarchy, an Unassigned pool (pool: the voltage level's id, 0 for the
  * items in no level), a "+ New connection" row (create: the level it creates in), or the items in no function (fn null,
  * no pool). It holds its own designation segment, its child nodes and its own rows. */
@@ -160,12 +212,15 @@ const blank = (key: string): OverviewNode => ({ key, fn: null, segment: '', chil
 /** Returns rows arranged by the hierarchy: voltage level → Unassigned pool, "+ New connection", busbar systems and
  * connections (the pool only when it holds elements). An element goes to its row's function; with none, to assign's (a proposal that is not saved yet), else to
  * the pool of its level (pool, from the topology) or of no level. Items other than elements and the elements of no level
- * are in the top pool. Functions with negative ids are only proposed. */
+ * are in the top pool. Functions with negative ids are only proposed. Drawing helpers are not equipment: one with a binding is listed under
+ * the connection it touches (homes), one without is not shown. A connection nobody made by hand (not pinned) with no
+ * equipment is hidden. */
 export function hierarchyTree(
   functions: DiagramFunction[],
   assign: ReadonlyMap<number, number>,
   rows: OverviewRow[],
   pool: ReadonlyMap<number, number> = new Map(),
+  homes: ReadonlyMap<number, number> = new Map(),
 ): OverviewNode[] {
   const nodes = new Map<number, OverviewNode>()
   for (const f of functions) {
@@ -181,6 +236,12 @@ export function hierarchyTree(
   const top = poolOf(0)
   for (const r of rows) {
     let target: OverviewNode | undefined
+    if (r.helper) {
+      const home = homes.get(r.id)
+      const node = home !== undefined ? nodes.get(home) : undefined
+      if (node && node.fn?.kind !== 'voltageLevel') node.rows.push(r)
+      continue
+    }
     if (r.kind === 'element') {
       const own = !r.helper && r.function && nodes.has(r.function) ? r.function : undefined
       const fn = r.helper ? undefined : (own ?? assign.get(r.id))
@@ -197,7 +258,10 @@ export function hierarchyTree(
     else roots.push(n)
   }
   const sort = (list: OverviewNode[]): OverviewNode[] =>
-    list.map(n => ({ ...n, children: sort(n.children) })).sort(nodeOrder)
+    list
+      .map(n => ({ ...n, children: sort(n.children) }))
+      .filter(n => !n.fn || n.fn.kind === 'voltageLevel' || n.fn.pinned || n.rows.some(r => !r.helper) || n.children.length > 0)
+      .sort(nodeOrder)
   const out = sort(roots)
   for (const n of out) {
     if (n.fn?.kind !== 'voltageLevel') continue

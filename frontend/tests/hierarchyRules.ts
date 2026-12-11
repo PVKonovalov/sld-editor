@@ -1,6 +1,6 @@
 // The hierarchy edits (connections: create, move, merge, split, delete) and the tree; run with `npm run test:hierarchy`.
 import * as ops from '../src/lib/diagramOps'
-import { hierarchyTree, nodeRows } from '../src/lib/bindingOverview'
+import { hierarchyTree, helperHomes, nodeRows } from '../src/lib/bindingOverview'
 import { buildHierarchy, isConnection, nameMismatch } from '../src/lib/hierarchy'
 
 let failed = 0
@@ -123,9 +123,9 @@ const poolTree = hierarchyTree(built.functions, new Map(), poolRows as any, new 
 const poolNode = poolTree.find((n: any) => n.fn?.name === '110 kV').children.find((n: any) => n.pool !== undefined)
 check(poolNode.rows.map((r: any) => r.id).join() === '15,16', 'tree: an element the topology puts in a level, and one saved directly under it, are in its pool')
 check(poolTree.at(-1).pool === 0 && poolTree.at(-1).rows.map((r: any) => r.id).join() === '17', 'tree: an element in no level is in the top pool')
-const withEmptyTree = hierarchyTree([...built.functions, { id: 99, parent: built.functions[0].id, kind: 'busbar', code: 'W', number: 1 }], new Map(), [])
+const withEmptyTree = hierarchyTree([...built.functions, { id: 99, parent: built.functions[0].id, kind: 'busbar', code: 'W', number: 1, pinned: true }], new Map(), [])
 const kids = withEmptyTree.find((n: any) => n.fn?.kind === 'voltageLevel').children
-check(kids[1].fn.kind === 'busbar' && kids.length === 3, 'tree: empty functions stay, busbar systems first among them')
+check(kids[1].fn.kind === 'busbar' && kids.length === 2, 'tree: empty pinned functions stay, busbar systems first among them')
 check(ops.functionTitle({ id: 1, kind: 'outgoingFeeder', code: 'H', number: 3, name: '' } as any, 'Feeder') === 'Feeder 3' && ops.functionTitle({ id: 1, name: 'Line A' } as any, 'Feeder') === 'Line A', 'title: name first, else kind and number')
 check(ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).elements[0].name === '=E1=H01-QA1' && ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).functions[2].pinned === true, 'naming a connection renames nothing and pins it')
 
@@ -170,5 +170,35 @@ check(ops.deleteFunction(helped, 3).elements.find((e: any) => e.id === 51).funct
 const rowsH: any[] = [{ id: 53, kind: 'element', name: '', typeName: 'J', bindings: {}, function: 4, helper: true }, { id: 52, kind: 'element', name: 'Q1', typeName: 'B', bindings: {}, function: 4 }]
 const treeH = hierarchyTree(helperFns, new Map([[53, 4]]), rowsH)
 check(nodeRows(treeH[0].children.find((n: any) => n.fn?.id === 4)).map((r: any) => r.id).join() === '52', 'tree: a helper row is not in the connection its function names')
+
+// helpers: not in the pool, shown under the connection they touch, hidden when unbound; the view never edits
+const blankNode = () => ({ key: '', fn: null, segment: '', children: [] as any[], rows: [] as any[] })
+const hq = (id: number, cls: string, fn: number | undefined, nodes: number[]): any => ({ id, class: cls, shape: cls === 'JunctionPoint' ? '7' : '41', layer: 1, x: 0, y: 0, name: cls === 'Breaker' ? `Q${id}` : '', function: fn, ports: nodes.map((n, i) => ({ name: String(i + 1), node: n })) })
+const topo: any = {
+  ...plain,
+  functions: [{ id: 1, kind: 'voltageLevel', code: 'E', number: 1 }, { id: 2, parent: 1, kind: 'outgoingFeeder', code: 'H', number: 1 }, { id: 3, parent: 1, kind: 'outgoingFeeder', code: 'H', number: 2 }, { id: 4, parent: 1, kind: 'other', code: 'X', number: 1 }],
+  elements: [hq(10, 'Breaker', 3, [1, 2]), hq(11, 'Breaker', 2, [4, 5]), hq(20, 'JunctionPoint', 4, [2, 3]), hq(21, 'JunctionPoint', undefined, [5]), hq(22, 'JunctionPoint', undefined, [99])],
+  connectors: [{ id: 30, kind: 'BusWork', layer: 1, from: 3, to: 4, points: [] }],
+}
+const homes = helperHomes(topo)
+check(homes.get(20) === 3 && homes.get(21) === 2 && !homes.has(22), 'helper homes: the nearest equipment by topology, through wires; none when it touches nothing')
+const rowsT: any[] = [
+  { id: 10, kind: 'element', name: 'Q10', typeName: 'B', bindings: {}, function: 3 },
+  { id: 11, kind: 'element', name: 'Q11', typeName: 'B', bindings: {}, function: 2 },
+  { id: 20, kind: 'element', name: '', typeName: 'J', bindings: {}, function: 4, helper: true },
+  { id: 21, kind: 'element', name: '', typeName: 'J', bindings: {}, helper: true },
+  { id: 22, kind: 'element', name: '', typeName: 'J', bindings: {}, helper: true },
+]
+const treeT = hierarchyTree(topo.functions, new Map(), rowsT, new Map(), homes)
+const topLevel = treeT.find((n: any) => n.fn?.kind === 'voltageLevel')
+const byFn = (id: number) => topLevel.children.find((n: any) => n.fn?.id === id)
+check(byFn(3).rows.map((r: any) => r.id).join() === '10,20' && byFn(2).rows.map((r: any) => r.id).join() === '11,21', 'tree: a helper with bindings is under the connection it touches')
+check(byFn(4) === undefined, 'tree: an unpinned connection with only helpers is hidden')
+check(nodeRows({ ...blankNode(), children: treeT }).every((r: any) => r.id !== 22) && !topLevel.children.some((n: any) => n.pool !== undefined && n.rows.some((r: any) => r.helper)), 'tree: a helper that touches nothing is not shown and no pool holds helpers')
+const before = JSON.stringify(topo)
+hierarchyTree(topo.functions, new Map(), rowsT, new Map(), homes)
+check(JSON.stringify(topo) === before && ops.clearHelperFunctions(topo) !== topo, 'opening the tree reads the diagram only; the edit that clears helpers is a separate one')
+const pinnedEmpty = hierarchyTree([...topo.functions.slice(0, 3), { ...topo.functions[3], pinned: true }], new Map(), rowsT, new Map(), homes)
+check(pinnedEmpty.find((n: any) => n.fn?.kind === 'voltageLevel').children.some((n: any) => n.fn?.id === 4), 'tree: a pinned empty connection stays')
 
 process.exit(failed ? 1 : 0)

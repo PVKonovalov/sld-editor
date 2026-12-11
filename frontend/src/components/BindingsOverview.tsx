@@ -31,6 +31,7 @@ import {
   overviewCsv,
   overviewRows,
   hierarchyTree,
+  helperHomes,
   overviewTypeNames,
   type GapKind,
   type OverviewNode,
@@ -239,14 +240,10 @@ export function BindingsOverview({
       ...poolHint,
       ...(proposal?.pool ?? []).map((p): [number, number] => [p.element, p.function]),
     ]);
-    if (saved) return hierarchyTree(diagram.functions ?? [], new Map(), rows, pool);
+    if (saved) return hierarchyTree(diagram.functions ?? [], new Map(), rows, pool, helperHomes(diagram));
     if (!proposal) return [];
-    return hierarchyTree(
-      proposal.functions,
-      new Map(proposal.assign.map((a) => [a.element, a.function])),
-      rows,
-      pool,
-    );
+    const assign = new Map(proposal.assign.map((a): [number, number] => [a.element, a.function]));
+    return hierarchyTree(proposal.functions, assign, rows, pool, helperHomes(diagram, assign));
   }, [view, diagram, saved, proposal, rows, poolHint]);
   const kindName = (k: DiagramFunction["kind"]) =>
     t(FUNCTION_KIND_LABEL[k] as TranslationKey);
@@ -285,13 +282,6 @@ export function BindingsOverview({
       window.removeEventListener("keydown", close);
     };
   }, [menu, fnMenu]);
-  // Opening the tree drops the empty connections nobody made by hand (one undoable edit).
-  useEffect(() => {
-    if (view !== "tree" || !saved || !diagram) return;
-    if (diagramOps.pruneEmptyConnections(diagram) !== diagram) {
-      updateDiagram(diagramOps.pruneEmptyConnections);
-    }
-  }, [view, saved, diagram, updateDiagram]);
   useEffect(() => {
     if (view !== "tree" || !saved || active === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -460,7 +450,7 @@ export function BindingsOverview({
     const el: DiagramElement | undefined =
       r.kind === "element" ? elementById.get(r.id) : undefined;
     const want = designated && el ? nameMismatch(diagram, el) : null;
-    const inTree = editable && !!el;
+    const inTree = editable && !!el && !r.helper;
     return (
       <tr
         key={`${r.kind}-${r.id}`}

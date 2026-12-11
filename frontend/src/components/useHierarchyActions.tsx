@@ -94,14 +94,14 @@ export function useHierarchyActions(): {
       if (chosen.length === 0) updateDiagram(tidy(add))
       else void run(tidy(add), chosen)
     },
-    confirm: f => updateDiagram(d => diagramOps.updateFunction(d, f.id, { guessed: undefined })),
+    confirm: f => updateDiagram(tidy(d => diagramOps.updateFunction(d, f.id, { guessed: undefined }))),
     flip(f) {
       const kind: ConnectionKind = f.kind === 'incomingFeeder' ? 'outgoingFeeder' : 'incomingFeeder'
       const code = unitCode(kind)
       void rename(f.id, { kind, ...(code ? { code: code.code, digits: code.digits || undefined } : {}) })
     },
     patch(id, p) {
-      if (Object.keys(p).length === 1 && 'name' in p) updateDiagram(d => diagramOps.updateFunction(d, id, p, new Set()))
+      if (Object.keys(p).length === 1 && 'name' in p) updateDiagram(tidy(d => diagramOps.updateFunction(d, id, p, new Set())))
       else void rename(id, p)
     },
   }
