@@ -1,5 +1,6 @@
 // The hierarchy edits (connections: create, move, merge, split, delete) and the tree; run with `npm run test:hierarchy`.
 import * as ops from '../src/lib/diagramOps'
+import { hierarchyTree } from '../src/lib/bindingOverview'
 import { buildHierarchy, isConnection, nameMismatch } from '../src/lib/hierarchy'
 
 let failed = 0
@@ -89,4 +90,30 @@ check(released.elements[0].pinned === undefined && released.functions.find((f: a
 const one = ops.releasePins(ops.moveElementsToFunction(ops.moveElementsToFunction(withEmpty, new Set([10]), 4), new Set([11]), 4), new Set([10]), new Set())
 check(one.elements[0].pinned === undefined && one.elements[1].pinned === true && one.functions.find((f: any) => f.id === 41).pinned === true, 'release only the chosen ones')
 check(ops.releasePins(base) === base, 'nothing pinned: same diagram')
+
+// the hierarchy is not the designations
+const plain: any = { ...base, editor: undefined, elements: base.elements.map((e: any) => ({ ...e, ports: [{ name: '1' }], name: 'QF' + e.id })) }
+check(!ops.usesDesignations(plain), 'plain equipment names: no designations')
+check(ops.usesDesignations({ ...base, elements: base.elements.map((e: any) => ({ ...e, ports: [{ name: '1' }] })) }), 'names starting with = : designations (the fallback)')
+check(ops.usesDesignations({ ...plain, editor: { designationFormat: 'full' } }), 'designationFormat set: designations')
+const proposal: any = {
+  functions: [{ id: -1, kind: 'voltageLevel', code: 'E', number: 1, name: '110 kV' }, { id: -2, parent: -1, kind: 'outgoingFeeder', code: 'H', number: 1, name: 'Line A' }, { id: 3, parent: 1, kind: 'other', code: 'X', number: 9 }],
+  assign: [{ element: 15, function: -2 }, { element: 10, function: -2 }, { element: 16, function: 3 }],
+  unplaced: [], decisions: [], differences: [],
+}
+const bare: any = { ...plain, functions: undefined, elements: plain.elements.map((e: any) => ({ ...e, function: undefined, pinned: undefined })) }
+const built = ops.applyHierarchy(bare, proposal)
+check(built.lastId === bare.lastId + 2 && built.functions.length === 3 && built.functions[1].parent === built.functions[0].id, 'build: new functions get ids, parents re-pointed')
+check(built.elements.find((e: any) => e.id === 15).function === built.functions[1].id, 'build: an element without a function gets one')
+check(built.elements.every((e: any, i: number) => e.name === bare.elements[i].name), 'build: no element name changes')
+check(built.labels === bare.labels, 'build: labels untouched')
+const keep = ops.applyHierarchy({ ...bare, functions: [{ id: 3, kind: 'other', code: 'X', number: 9 }], elements: bare.elements.map((e: any) => (e.id === 10 ? { ...e, function: 3 } : e)) }, proposal)
+check(keep.elements.find((e: any) => e.id === 10).function === 3, 'build: an element that has a function is never moved')
+const tr = hierarchyTree(built.functions, new Map(), plain.elements.map((e: any) => ({ id: e.id, kind: 'element', name: e.name, typeName: '', bindings: {}, function: built.elements.find((x: any) => x.id === e.id).function })))
+const lvl = tr.find((n: any) => n.fn?.name === '110 kV')
+check(!!lvl && lvl.children[0].fn.name === 'Line A' && lvl.children[0].rows.length === 2 && tr.at(-1).fn === null, 'tree: levels, connections, their rows; the rest in a last group')
+const withEmptyTree = hierarchyTree([...built.functions, { id: 99, parent: built.functions[0].id, kind: 'busbar', code: 'W', number: 1 }], new Map(), [])
+check(withEmptyTree[0].children[0].fn.kind === 'busbar' && withEmptyTree[0].children.length === 3, 'tree: empty functions stay, busbar systems first')
+check(ops.functionTitle({ id: 1, kind: 'outgoingFeeder', code: 'H', number: 3, name: '' } as any, 'Feeder') === 'Feeder 3' && ops.functionTitle({ id: 1, name: 'Line A' } as any, 'Feeder') === 'Line A', 'title: name first, else kind and number')
+check(ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).elements[0].name === '=E1=H01-QA1' && ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).functions[2].pinned === true, 'naming a connection renames nothing and pins it')
 process.exit(failed ? 1 : 0)

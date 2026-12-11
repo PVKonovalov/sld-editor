@@ -25,6 +25,7 @@ import type {
   BindingResolved,
   DesignationFormat,
   DesignationPlan,
+  HierarchyProposal,
   DiagramFunction,
   TransformerWinding,
 } from '../types'
@@ -3414,7 +3415,7 @@ export function updateFunction(
   only?: ReadonlySet<number>,
 ): Diagram {
   const before = diagram.functions ?? []
-  const byHand = ['kind', 'code', 'number', 'digits'].some(k => k in patch)
+  const byHand = ['kind', 'code', 'number', 'digits', 'name'].some(k => k in patch)
   const functions = before.map(f =>
     f.id === id
       ? {
@@ -6811,4 +6812,39 @@ export function releasePins(diagram: Diagram, ids?: ReadonlySet<number>, functio
     elements: diagram.elements.map(e => (element(e) ? { ...e, pinned: undefined } : e)),
     functions: diagram.functions?.map(f => (fn(f) ? { ...f, pinned: undefined } : f)),
   }
+}
+
+/** Whether the diagram's equipment names are reference designations: <editor designationFormat> is set (written when
+ * designations are assigned), else most of its named equipment is named "=...". */
+export function usesDesignations(diagram: Diagram): boolean {
+  if (diagram.editor?.designationFormat) return true
+  const named = diagram.elements.filter(e => (e.ports?.length ?? 0) > 0 && (e.name ?? '').trim() !== '')
+  return named.length > 0 && named.filter(e => (e.name ?? '').startsWith('=')).length * 2 > named.length
+}
+
+/** Saves a hierarchy proposal (POST /api/hierarchy/build) into diagram: its functions (new ones, negative ids, get
+ * ids here) replace the function list, and the elements without a function get theirs. An element that has a function
+ * is never moved, and no name or label changes. */
+export function applyHierarchy(diagram: Diagram, h: HierarchyProposal): Diagram {
+  const ids = new IdSequence(diagram)
+  const remap = new Map<number, number>()
+  for (const f of h.functions) if (f.id < 0) remap.set(f.id, ids.take())
+  const fresh = (id: number | undefined) => (id === undefined ? undefined : id < 0 ? remap.get(id) : id)
+  const functions = h.functions.map(f => ({ ...f, id: fresh(f.id)!, parent: fresh(f.parent), pair: fresh(f.pair) }))
+  const known = new Set(functions.map(f => f.id))
+  const assigned = new Map(h.assign.map(a => [a.element, fresh(a.function)]))
+  return {
+    ...diagram,
+    lastId: ids.lastId,
+    functions,
+    elements: diagram.elements.map(e => {
+      const fn = assigned.get(e.id)
+      return fn !== undefined && known.has(fn) && !(e.function && known.has(e.function)) ? { ...e, function: fn } : e
+    }),
+  }
+}
+
+/** What a function is called in the tree: its name, else its kind and number. */
+export function functionTitle(f: DiagramFunction, kindLabel: string): string {
+  return f.name || `${kindLabel} ${f.number}`
 }

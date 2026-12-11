@@ -171,3 +171,35 @@ func TestPlanDesignations_Decisions(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildHierarchyEndpoint(t *testing.T) {
+	s := newTestServer(t)
+	d := slddoc.Diagram{
+		VoltageClasses: []slddoc.VoltageClass{{ID: 1, Name: "10 kV", Color: "#962896"}},
+		Nodes:          []slddoc.Node{{ID: 2, X: 100, Y: 100}, {ID: 3, X: 100, Y: 140}},
+		Elements: []slddoc.Element{
+			{ID: 4, Class: slddoc.ClassBusBarSection, Shape: "24", Name: "BUS1", Voltage: 1, Ports: []slddoc.Port{{Name: "1", Node: 2}}, Points: []slddoc.Point{{X: 0, Y: 100}, {X: 200, Y: 100}}},
+			{ID: 5, Class: slddoc.ClassBreaker, Shape: "41", Name: "QF1", Voltage: 1, X: 100, Y: 120, Ports: []slddoc.Port{{Name: "1", Node: 2}, {Name: "2", Node: 3}}},
+		},
+		Connectors: []slddoc.Connector{{ID: 6, Kind: slddoc.KindOverheadLine, From: 3, To: 7, Name: "Line 1", Voltage: 1}},
+		LastID:     7,
+	}
+	rec := doJSON(t, s, http.MethodPost, "/api/hierarchy/build", d)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	var h slddoc.Hierarchy
+	if err := json.Unmarshal(rec.Body.Bytes(), &h); err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, f := range h.Functions {
+		names[f.Name] = true
+	}
+	if !names["10 kV"] || !names["BUS1"] || !names["Line 1"] || len(h.Assign) < 2 {
+		t.Errorf("hierarchy = %+v", h)
+	}
+	if d.Elements[1].Name != "QF1" || len(d.Functions) != 0 {
+		t.Error("nothing is renamed")
+	}
+}

@@ -646,6 +646,11 @@ it. "Nothing to repair" means the diagram already follows every rule.
 
 ### Reference designations {#designations}
 
+The hierarchy (voltage levels, busbar systems, connections) comes from the topology and the element types, never from
+names, and building it never renames anything: use **Build hierarchy** (import log or the [hierarchy tree](#hierarchy)).
+Reference designations are an optional second step for those who want them; imported diagrams keep their own dispatch
+names. **Enumerate elements…** (also called Assign designations) works on the hierarchy that exists.
+
 **Enumerate elements…** (the diagram's Properties with nothing selected, or the canvas context menu) gives the
 equipment IEC 81346 reference designations built from the diagram's topology, and writes each as the element's name:
 `=E1=T1-QA1` is voltage level E1, transformer connection T1, breaker 1. The letter code of an element (`QA`, `QB`, `TA`, …)
@@ -704,10 +709,10 @@ A pinned element decides only itself: the other elements of its part stay undeci
 its connection to them. **Apply** with elements still undecided asks once more, then leaves them as they are, not
 renamed.
 
-**Pinned.** A connection assignment made by hand (the Connections panel, **Properties**, or a decision here) is
+**Pinned.** A connection assignment made by hand (the hierarchy tree, **Properties**, or a decision here) is
 pinned, and so is a connection you created or edited by hand (kind, code, number, merge). Enumerate, **Renumber**
 included, never moves a pinned element to another connection and never deletes a pinned connection; it may renumber
-them, but keeps a pinned connection's kind and code. The Connections panel shows a pin on pinned rows; the pin on a
+them, but keeps a pinned connection's kind and code. The hierarchy tree shows a pin on pinned rows; the pin on a
 connection releases all its pins, and a right-click on an element offers **Release pin**. Confirming a guessed feeder
 pins nothing; flipping it does.
 
@@ -719,40 +724,11 @@ old name).
 
 In **Properties**, **Connection** shows which connection the element belongs to and lets you move it to another one, change
 the connection's kind, code or number (which renames its elements), confirm a guessed feeder, or make a **new
-connection from the selection**. Moving an element there doesn't rename it; the [Connections panel](#hierarchy) moves
-and renames in one step.
+connection from the selection**. Moving an element there doesn't rename it; the [hierarchy tree](#hierarchy) moves
+elements by drag and drop.
 
 A **busbar system** (a function of the busbar kind: a system or one of its sections) is not a connection: a connection
 links an element to the busbars. The editor lists busbar systems apart from connections everywhere.
-
-### Connections panel {#hierarchy}
-
-The **Connections** panel (the tree icon in the left bar) shows the diagram's functional hierarchy: its voltage levels,
-in each the busbar systems and the **connections** (what links one line, transformer, generator or other element to
-the busbars, with its breakers, disconnectors, instrument transformers…), and under each connection its elements.
-Elements in no connection are listed in their own group, in their voltage level or outside any. A transformer's two
-paired connections each sit in their own voltage level, pointing to the other side (`⇄`), so the transformer is visible
-from either; the other side's elements can be opened under it. The search box filters by name.
-
-Clicking an element selects it on the diagram (Shift/Ctrl/Cmd-click adds), clicking a connection selects all its
-elements, and what you select on the diagram is highlighted and shown in the tree.
-
-- **New** makes a connection of the kind in the selected voltage level, holding the elements selected on the diagram
-  (named by Designate), or empty.
-- Select a connection to change its **kind, code and number** (its elements are renamed), **merge** it into another
-  one of the same voltage level, **split** the elements selected on the diagram off into a new connection of the same
-  kind, or **delete** it when it is empty. A merge is refused, with the reason, across voltage levels, between a
-  connection and a busbar system, and for a transformer's paired connection.
-- **Move elements** by dragging them (all the selected ones, when you drag a selected one) onto a connection or a
-  voltage level, or by right-click → **Move to connection**.
-- A **guessed** feeder shows its mark, with **Confirm** and **Flip incoming / outgoing**.
-
-Moving, merging, splitting and creating from elements rename the moved elements the way Enumerate elements does
-(`=E1=H03-QA1` becomes `=E1=H05-QA2` in its new connection), in one undoable step together with the change. An element
-with SCADA bindings, a CIM identity or an export behind it is listed first with its name **unchecked**: it moves but
-keeps its name unless you tick it. An element whose name doesn't start with its connection's designation (it was moved
-with its name kept) is marked `≠`, and **Check names** lists it under *Name doesn't match its connection* with a
-one-click **Rename**. A connection emptied by a move stays until you delete it.
 
 ### Winding order {#winding-order}
 
@@ -1913,17 +1889,40 @@ name and type only, without the binding columns and without the controls about g
 The two buttons beside the counts switch between two views:
 
 - **Table**: one row per item.
-- **Tree by designation hierarchy**: the items grouped by the hierarchy that
-  [Enumerate elements](#designations) works out from the connections (voltage level, then unit), whatever the
-  elements are named. Each group shows its own part of the designation (`=E1`, `=Q01`), its kind (a voltage level
-  also its voltage, e.g. *Voltage level, 110 kV*) and how many items it holds. Units already applied keep their
-  numbers; the ones not applied yet are shown in italics.
-  Items that belong to no unit, such as busbars without a letter code, sit directly under their voltage level; the
-  rest (digital devices, items connected to nothing) are in the last group, **Not designated**. The tree follows every
-  edit and changes nothing in the diagram. The arrow of a group expands or collapses it; the buttons beside the view switch expand or collapse
-  them all. Click a group to select every item in it, Ctrl-click (Cmd on macOS) to add them to the selection. Filter,
-  sorting and **Unbound only** work within each group; a group with nothing left is hidden. The editor remembers the
-  view.
+- **Tree by hierarchy**: the items grouped by the diagram's functional hierarchy (see below).
+
+#### Hierarchy tree {#hierarchy}
+
+The tree view shows the functional hierarchy: voltage levels, in each the busbar systems and the **connections** (what
+links one line, transformer, generator or other element to the busbars, with its breakers, disconnectors, instrument
+transformers…), and under each connection its elements, as rows with the binding columns (hidden when bindings are off).
+A group shows its **name** first (a connection is named after its line, transformer or generator; a busbar system after
+its busbar; a level after its voltage class, with its busbar's name added when several levels share a class), and the
+reference designation second, only in a diagram that uses designations. Items in no connection sit in their own group.
+A transformer's two paired connections each sit in their own voltage level, pointing to the other side (`⇄`).
+
+With no saved hierarchy the tree shows the **proposal** that **Build hierarchy** would make, marked *not saved*;
+**Save hierarchy** (or **Build hierarchy** in the import log) writes it. Building creates levels, busbar systems and
+connections and assigns the elements without a connection; it renames nothing, never moves an element that already has a
+connection (pinned or not), and where its proposal differs from what is saved it only lists the differences. Editing
+is disabled until the hierarchy is saved. Elements that need a decision (see [Reference designations](#designations)) are
+listed above the tree.
+
+With a saved hierarchy every edit works in the tree:
+
+- **New** makes a connection of the chosen kind in the selected voltage level, holding the elements selected on the
+  diagram, or empty. Select a connection to edit its **name, kind, code and number**, **merge** it into another one of the
+  same level, **split** the selected elements off into a new one, or **delete** it when empty. A merge is refused, with
+  the reason, across levels, with a busbar system, and for a transformer's paired connection.
+- **Move elements** by dragging them (all the selected ones, when you drag a selected one) onto a connection or a voltage
+  level, or right-click → **Move to connection**. Moving never renames. In a diagram that uses designations you are asked
+  whether to rename the moved elements the way Enumerate would; one with SCADA bindings, a CIM identity or an export
+  behind it starts unchecked.
+- A **guessed** feeder shows its mark with **Confirm** and **Flip incoming / outgoing**. Pinned rows show a pin; the pin
+  on a connection releases all its pins; right-click → **Release pin** on an element.
+- In a diagram that uses designations an element whose name doesn't start with its connection's designation is marked
+  `≠` (see **Check names**). Names that aren't designations are never checked this way.
+
 
 - **Unbound** chooses what counts as a gap: *no binding at all*, or no binding of one kind (for example no
   **Parameters**). The header counts the listed items and the gaps.

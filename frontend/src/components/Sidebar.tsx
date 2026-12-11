@@ -1,12 +1,11 @@
-import { Folder, Boxes, ListTree, Database, TableProperties, Settings as SettingsIcon, SlidersHorizontal, Info, CircleHelp, type LucideIcon } from 'lucide-react'
+import { Folder, Boxes, Database, TableProperties, Settings as SettingsIcon, SlidersHorizontal, Info, CircleHelp, type LucideIcon } from 'lucide-react'
 import { t } from '../i18n'
 
-export type PanelId = 'file' | 'elements' | 'hierarchy' | 'objects' | 'settings' | 'properties'
+export type PanelId = 'file' | 'elements' | 'objects' | 'settings' | 'properties'
 
 const ITEMS: { id: PanelId; icon: LucideIcon; label: string }[] = [
   { id: 'file', icon: Folder, label: t('sidebar.file') },
   { id: 'elements', icon: Boxes, label: t('sidebar.elements') },
-  { id: 'hierarchy', icon: ListTree, label: t('sidebar.hierarchy') },
   { id: 'objects', icon: Database, label: t('sidebar.objects') },
   { id: 'settings', icon: SettingsIcon, label: t('sidebar.settings') },
   { id: 'properties', icon: SlidersHorizontal, label: t('sidebar.properties') },

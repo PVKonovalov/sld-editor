@@ -1,4 +1,4 @@
-import type { Binding, BindingKind, DesignationPlan, Diagram, DiagramElement, DiagramFunction, ElementSymbol } from '../types'
+import type { Binding, BindingKind, Diagram, DiagramElement, DiagramFunction, ElementSymbol } from '../types'
 import { functionSegment, type BindingTarget } from './diagramOps'
 import { elementDisplayName } from './elementCatalogI18n'
 import { t, type TranslationKey } from '../i18n'
@@ -161,8 +161,8 @@ export function overviewRows(diagram: Diagram, symbols: ElementSymbol[], names: 
     }))
 }
 
-/** A node of the overview tree: a function of the designation hierarchy (fn null: the items in no function), its
- * own designation segment, its child functions and its own rows. */
+/** A node of the overview tree: a function of the hierarchy (fn null: the items in no function), its own designation
+ * segment, its child functions and its own rows. */
 export interface OverviewNode {
   key: string
   fn: DiagramFunction | null
@@ -171,22 +171,22 @@ export interface OverviewNode {
   rows: OverviewRow[]
 }
 
-/** Returns rows arranged by the hierarchy of plan (voltage level → unit, worked out from the topology as Enumerate
- * elements does; functions with negative ids are only proposed): an element goes to its plan row's or level's function,
- * else to its own. Rows keep their order within a node, nodes are sorted by segment, functions without rows below
- * them are left out, and the rows in no known function go to a last node with fn null. */
-export function overviewTree(plan: DesignationPlan, rows: OverviewRow[]): OverviewNode[] {
+const nodeOrder = (a: OverviewNode, b: OverviewNode) =>
+  Number(b.fn?.kind === 'busbar') - Number(a.fn?.kind === 'busbar') ||
+  (a.fn?.name || a.segment).localeCompare(b.fn?.name || b.segment, undefined, { numeric: true })
+
+/** Returns rows arranged by the hierarchy functions (voltage level → busbar systems and connections): an element goes to
+ * its row's function (assign gives it one for an element that has none, as in a proposal that is not saved yet), else
+ * to the last node with fn null. Every function is a node, empty or not; functions with negative ids are only
+ * proposed. Busbar systems come before connections, then nodes are sorted by name. */
+export function hierarchyTree(functions: DiagramFunction[], assign: ReadonlyMap<number, number>, rows: OverviewRow[]): OverviewNode[] {
   const nodes = new Map<number, OverviewNode>()
-  for (const f of plan.functions) {
+  for (const f of functions) {
     nodes.set(f.id, { key: `f${f.id}`, fn: f, segment: functionSegment(f), children: [], rows: [] })
   }
-  const planned = new Map<number, number>([
-    ...plan.levels.map((m): [number, number] => [m.element, m.function]),
-    ...plan.rows.map((r): [number, number] => [r.element, r.function]),
-  ])
   const none: OverviewNode = { key: 'none', fn: null, segment: '', children: [], rows: [] }
   for (const r of rows) {
-    const fn = r.kind === 'element' ? (planned.get(r.id) ?? r.function) : undefined
+    const fn = r.kind === 'element' ? (r.function && nodes.has(r.function) ? r.function : assign.get(r.id)) : undefined
     ;(fn !== undefined ? (nodes.get(fn) ?? none) : none).rows.push(r)
   }
   const roots: OverviewNode[] = []
@@ -195,12 +195,9 @@ export function overviewTree(plan: DesignationPlan, rows: OverviewRow[]): Overvi
     if (parent && !reaches(nodes, parent, n)) parent.children.push(n)
     else roots.push(n)
   }
-  const prune = (list: OverviewNode[]): OverviewNode[] =>
-    list
-      .map(n => ({ ...n, children: prune(n.children) }))
-      .filter(n => n.rows.length > 0 || n.children.length > 0)
-      .sort((a, b) => a.segment.localeCompare(b.segment, undefined, { numeric: true }))
-  const out = prune(roots)
+  const sort = (list: OverviewNode[]): OverviewNode[] =>
+    list.map(n => ({ ...n, children: sort(n.children) })).sort(nodeOrder)
+  const out = sort(roots)
   if (none.rows.length > 0) out.push(none)
   return out
 }

@@ -1,5 +1,6 @@
 import type {
   Binding,
+  HierarchyProposal,
   DuplicateMridGroup,
   MridConflict,
   ProviderScheme,
@@ -200,6 +201,20 @@ export async function planDesignations(
   const res = await fetch(`${BASE}/designations`, await jsonBody('POST', { diagram, scope, renumber, format }))
   const plan = await asJSON<DesignationPlan>(res)
   return { functions: plan.functions ?? [], rows: plan.rows ?? [], unplaced: plan.unplaced ?? [], levels: plan.levels ?? [], decisions: plan.decisions ?? [] }
+}
+
+/** Proposes the diagram's hierarchy from its topology (POST /api/hierarchy/build): names and renames nothing, moves
+ * nothing that has a function. Changes nothing. */
+export async function buildHierarchy(diagram: Diagram): Promise<HierarchyProposal> {
+  const res = await fetch(`${BASE}/hierarchy/build`, await jsonBody('POST', diagram))
+  const h = await asJSON<HierarchyProposal>(res)
+  return {
+    functions: h.functions ?? [],
+    assign: h.assign ?? [],
+    unplaced: h.unplaced ?? [],
+    decisions: h.decisions ?? [],
+    differences: h.differences ?? [],
+  }
 }
 
 /** Checks the equipment names of a diagram (POST /api/names/check): duplicates per bay, per diagram and among lines,

@@ -415,6 +415,7 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
           {(report.mridConflicts?.length ?? 0) > 0 && <MridConflicts conflicts={report.mridConflicts!} />}
           {(report.duplicateMrids?.length ?? 0) > 0 && <DuplicateMrids groups={report.duplicateMrids!} onShow={show} />}
           <WindingOrder onShow={show} />
+          <BuildHierarchy />
 
           <section>
             <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.skipped')}</h3>
@@ -469,5 +470,40 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </>
+  )
+}
+
+/** Import log → Hierarchy: builds the voltage levels, busbar systems and connections from the topology and the element
+ * types (POST /api/hierarchy/build) as one undoable edit. It adds what is missing, moves nothing that has a function
+ * and changes no name or label. */
+function BuildHierarchy() {
+  const { diagram, updateDiagram } = useDiagramContext()
+  const [state, setState] = useState<{ busy: boolean; done?: number; error?: string }>({ busy: false })
+  if (!diagram) return null
+  async function build() {
+    setState({ busy: true })
+    try {
+      const h = await api.buildHierarchy(diagram!)
+      updateDiagram(d => diagramOps.applyHierarchy(d, h))
+      setState({ busy: false, done: h.assign.length })
+    } catch (e) {
+      setState({ busy: false, error: (e as Error).message })
+    }
+  }
+  return (
+    <section>
+      <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.hierarchy')}</h3>
+      <p className="text-gray-400 mb-1">{t('importLog.hierarchyHint')}</p>
+      <button
+        type="button"
+        disabled={state.busy}
+        onClick={() => void build()}
+        className="rounded border border-surface-500 px-2 py-0.5 hover:bg-surface-600 disabled:opacity-40"
+      >
+        {t('hierarchy.build')}
+      </button>
+      {state.done !== undefined && <span className="ml-2 text-gray-300">{t('importLog.hierarchyDone', { count: state.done })}</span>}
+      {state.error && <p className="text-red-400">{state.error}</p>}
+    </section>
   )
 }

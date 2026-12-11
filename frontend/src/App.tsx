@@ -7,7 +7,6 @@ import { ElementsPanel } from './components/panels/ElementsPanel'
 import { SettingsPanel } from './components/panels/SettingsPanel'
 import { PropertiesPanel } from './components/panels/PropertiesPanel'
 import { ObjectsPanel } from './components/panels/ObjectsPanel'
-import { HierarchyPanel } from './components/panels/HierarchyPanel'
 import { Canvas } from './components/Canvas'
 import { BindingsOverview } from './components/BindingsOverview'
 import { SchemeOfferBanner } from './components/SchemeOfferBanner'
@@ -212,7 +211,6 @@ function Shell() {
             <ObjectsPanel provider={bindingProvider} onClose={() => setActiveLeftPanel(null)} />
           </div>
         )}
-        {activeLeftPanel === 'hierarchy' && <HierarchyPanel onClose={() => setActiveLeftPanel(null)} />}
         {activeLeftPanel === 'settings' && <SettingsPanel onClose={() => setActiveLeftPanel(null)} />}
         <div className="flex-1 min-w-0 flex flex-col">
           <Canvas unboundGap={bindingProvider && highlightUnbound ? gap : null} />

@@ -69,3 +69,35 @@ func (s *Server) planDesignations(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, plan)
 }
+
+// buildHierarchy proposes the diagram's voltage levels, busbar systems and connections from its topology
+// (slddoc.BuildHierarchy): it names and renames nothing, never moves an element that has a function, and changes
+// nothing in the diagram itself.
+func (s *Server) buildHierarchy(c *gin.Context) {
+	var d slddoc.Diagram
+	if err := c.ShouldBindJSON(&d); err != nil {
+		errJSON(c, http.StatusBadRequest, err)
+		return
+	}
+	grid := s.cfg.Editor.GridSpacing
+	if e := d.Editor; e != nil && e.GridSpacing > 0 {
+		grid = e.GridSpacing
+	}
+	h := slddoc.BuildHierarchy(&d, s.designateOptions(grid))
+	if h.Functions == nil {
+		h.Functions = []slddoc.Function{}
+	}
+	if h.Assign == nil {
+		h.Assign = []slddoc.Assignment{}
+	}
+	if h.Unplaced == nil {
+		h.Unplaced = []int{}
+	}
+	if h.Decisions == nil {
+		h.Decisions = []slddoc.Decision{}
+	}
+	if h.Differences == nil {
+		h.Differences = []slddoc.Difference{}
+	}
+	c.JSON(http.StatusOK, h)
+}

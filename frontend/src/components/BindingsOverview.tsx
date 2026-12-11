@@ -15,6 +15,7 @@ import {
   ChevronsUpDown,
   Download,
   ListTree,
+  Pin,
   Search,
   Table,
   X,
@@ -29,7 +30,7 @@ import {
   nodeRows,
   overviewCsv,
   overviewRows,
-  overviewTree,
+  hierarchyTree,
   overviewTypeNames,
   type GapKind,
   type OverviewNode,
@@ -42,14 +43,25 @@ import {
   type SelectionKind,
 } from "../state/useDiagramContext";
 import { BindingImportView } from "./BindingImportView";
+import { HierarchyToolbar } from "./HierarchyToolbar";
+import { useHierarchyActions } from "./useHierarchyActions";
+import { FUNCTION_KIND_LABEL } from "../lib/functionKinds";
+import { isConnection, nameMismatch } from "../lib/hierarchy";
 import { GuideButton } from "./GuideButton";
-import type { BindingKind, DesignationPlan, Diagram } from "../types";
+import type {
+  BindingKind,
+  DiagramElement,
+  Diagram,
+  DiagramFunction,
+  HierarchyProposal,
+} from "../types";
 
 const MIN_HEIGHT = 120;
 const DEFAULT_HEIGHT = 240;
 const HEIGHT_KEY = "sld-editor.overviewHeight";
 const VIEW_KEY = "sld-editor.overviewView";
 const INDENT = 14;
+const DRAG_TYPE = "application/x-sld-elements";
 const IS_MAC =
   typeof navigator !== "undefined" &&
   /Mac|iPhone|iPad/.test(navigator.platform);
@@ -74,13 +86,13 @@ function storedHeight(): number {
   }
 }
 
-/** The designation plan of diagram (the hierarchy worked out from its topology) while enabled: one request at a
- * time, never cancelled; a diagram edited meanwhile is planned once the request ends. */
-function useDesignationPlan(
+/** The hierarchy BuildHierarchy proposes for diagram while enabled: one request at a time, never cancelled; a diagram
+ * edited meanwhile is built once the request ends. */
+function useHierarchyProposal(
   diagram: Diagram | null,
   enabled: boolean,
-): { plan: DesignationPlan | null; error: string | null } {
-  const [plan, setPlan] = useState<DesignationPlan | null>(null);
+): { proposal: HierarchyProposal | null; error: string | null } {
+  const [proposal, setProposal] = useState<HierarchyProposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef({ diagram, enabled });
   const busy = useRef(false);
@@ -93,10 +105,10 @@ function useDesignationPlan(
       if (!d || !on) return;
       busy.current = true;
       api
-        .planDesignations(d, [], false, d.editor?.designationFormat ?? "full")
+        .buildHierarchy(d)
         .then(
           (p) => {
-            setPlan(p);
+            setProposal(p);
             setError(null);
           },
           (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
@@ -116,7 +128,7 @@ function useDesignationPlan(
     [],
   );
 
-  return { plan, error };
+  return { proposal, error };
 }
 
 function cellText(r: OverviewRow, key: SortKey): string {
@@ -204,18 +216,44 @@ export function BindingsOverview({
           ) * dir || a.id - b.id,
     );
   }, [all, query, bindingsOn, unboundOnly, gap, sort]);
-  const designation = useDesignationPlan(diagram, view === "tree");
-  const voltageNames = useMemo(
-    () => new Map((diagram?.voltageClasses ?? []).map((v) => [v.id, v.name])),
-    [diagram?.voltageClasses],
-  );
-  const tree = useMemo(
-    () =>
-      view === "tree" && designation.plan
-        ? overviewTree(designation.plan, rows)
-        : [],
-    [view, designation.plan, rows],
-  );
+  const hierarchy = useHierarchyProposal(diagram, view === "tree");
+  const proposal = hierarchy.proposal;
+  const saved = (diagram?.functions?.length ?? 0) > 0;
+  const designated = !!diagram && diagramOps.usesDesignations(diagram);
+  const [active, setActive] = useState<number | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; ids: number[] } | null>(null);
+  const [dropOn, setDropOn] = useState<string | null>(null);
+  const actions = useHierarchyActions(active, setActive);
+  const tree = useMemo(() => {
+    if (view !== "tree" || !diagram) return [];
+    if (saved) return hierarchyTree(diagram.functions ?? [], new Map(), rows);
+    if (!proposal) return [];
+    return hierarchyTree(
+      proposal.functions,
+      new Map(proposal.assign.map((a) => [a.element, a.function])),
+      rows,
+    );
+  }, [view, diagram, saved, proposal, rows]);
+  const kindName = (k: DiagramFunction["kind"]) =>
+    t(FUNCTION_KIND_LABEL[k] as TranslationKey);
+  const functions = diagram?.functions ?? [];
+  const fnTitle = (id: number) => {
+    const f = functions.find((g) => g.id === id);
+    return f ? diagramOps.functionTitle(f, kindName(f.kind)) : String(id);
+  };
+  const buildHierarchy = () => {
+    if (proposal) updateDiagram((d) => diagramOps.applyHierarchy(d, proposal));
+  };
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", close);
+    };
+  }, [menu]);
   const unboundCount = useMemo(
     () => all.filter((r) => isUnbound(r.bindings, gap)).length,
     [all, gap],
@@ -319,13 +357,62 @@ export function BindingsOverview({
 
   const columns = 3 + kinds.length;
 
+  const editable = view === "tree" && saved;
+  const elementById = new Map(diagram.elements.map((e) => [e.id, e]));
+  const selectedElementIds = [...selection]
+    .filter(([, kind]) => kind === "element")
+    .map(([id]) => id);
+  const dragIds = (r: OverviewRow) =>
+    selection.get(r.id) === "element" ? selectedElementIds : [r.id];
+  const dropProps = (key: string, target: number) =>
+    editable
+      ? {
+          onDragOver: (ev: React.DragEvent) => {
+            if (ev.dataTransfer.types.includes(DRAG_TYPE)) {
+              ev.preventDefault();
+              setDropOn(key);
+            }
+          },
+          onDragLeave: () => setDropOn((d) => (d === key ? null : d)),
+          onDrop: (ev: React.DragEvent) => {
+            setDropOn(null);
+            const raw = ev.dataTransfer.getData(DRAG_TYPE);
+            if (!raw) return;
+            ev.preventDefault();
+            actions.moveTo(JSON.parse(raw) as number[], target);
+          },
+        }
+      : {};
+
   const row = (r: OverviewRow, depth: number) => {
     const isSelected = selection.get(r.id) === r.kind;
+    const el: DiagramElement | undefined =
+      r.kind === "element" ? elementById.get(r.id) : undefined;
+    const want = designated && el ? nameMismatch(diagram, el) : null;
+    const inTree = editable && !!el;
     return (
       <tr
         key={`${r.kind}-${r.id}`}
+        data-element={r.kind === "element" ? r.id : undefined}
         onClick={(e) => click(e, r)}
         aria-selected={isSelected}
+        draggable={inTree}
+        onDragStart={
+          inTree
+            ? (ev) => {
+                ev.dataTransfer.setData(DRAG_TYPE, JSON.stringify(dragIds(r)));
+                ev.dataTransfer.effectAllowed = "move";
+              }
+            : undefined
+        }
+        onContextMenu={
+          inTree
+            ? (ev) => {
+                ev.preventDefault();
+                setMenu({ x: ev.clientX, y: ev.clientY, ids: dragIds(r) });
+              }
+            : undefined
+        }
         className={`cursor-pointer border-t border-surface-700 ${isSelected ? "bg-accent/30" : "hover:bg-surface-700"}`}
       >
         <td
@@ -336,6 +423,21 @@ export function BindingsOverview({
         </td>
         <td className="px-2 py-0.5 max-w-48 truncate" title={r.name}>
           {r.name}
+          {el?.pinned && (
+            <Pin
+              size={10}
+              className="inline ml-1 text-gray-400"
+              aria-label={t("hierarchy.pinned")}
+            />
+          )}
+          {want && (
+            <span
+              className="ml-1 text-amber-300"
+              title={t("hierarchy.mismatch", { name: want })}
+            >
+              ≠
+            </span>
+          )}
         </td>
         <td
           className="px-2 py-0.5 max-w-48 truncate text-gray-400"
@@ -366,10 +468,15 @@ export function BindingsOverview({
     return [
       <tr
         key={n.key}
-        onClick={(e) => clickNode(e, n)}
+        data-function={n.fn?.id}
+        onClick={(e) => {
+          clickNode(e, n);
+          if (editable) setActive(n.fn?.id ?? null);
+        }}
         aria-selected={allSelected}
         aria-expanded={open}
-        className={`cursor-pointer border-t border-surface-700 ${allSelected ? "bg-accent/30" : "hover:bg-surface-700"}`}
+        {...dropProps(n.key, n.fn?.id ?? 0)}
+        className={`cursor-pointer border-t border-surface-700 ${dropOn === n.key ? "bg-accent/30" : allSelected ? "bg-accent/30" : active !== null && active === n.fn?.id ? "bg-surface-600" : "hover:bg-surface-700"}`}
       >
         <td
           colSpan={columns}
@@ -389,13 +496,74 @@ export function BindingsOverview({
           </button>
           {n.fn ? (
             <span className={n.fn.id < 0 ? "italic" : undefined}>
-              <span className="font-mono text-gray-100">{n.segment}</span>{" "}
-              <span className="text-gray-400">
-                {t(`designations.kind.${n.fn.kind}` as TranslationKey)}
-                {n.fn.kind === "voltageLevel" &&
-                  voltageNames.get(n.fn.voltage ?? 0) &&
-                  `, ${voltageNames.get(n.fn.voltage ?? 0)}`}
-              </span>
+              <span className="text-gray-100">
+                {diagramOps.functionTitle(n.fn, kindName(n.fn.kind))}
+              </span>{" "}
+              {designated && (
+                <span className="font-mono text-gray-400">
+                  {diagramOps.functionDesignation(functions, n.fn.id) ||
+                    n.segment}
+                </span>
+              )}{" "}
+              <span className="text-gray-500">{kindName(n.fn.kind)}</span>
+              {n.fn.pair && (
+                <span
+                  className="ml-1 text-gray-400"
+                  title={t("hierarchy.otherSideHint")}
+                >
+                  ⇄ {fnTitle(n.fn.pair)}
+                </span>
+              )}
+              {n.fn.guessed && saved && (
+                <span className="ml-2 text-amber-300">
+                  {t("hierarchy.guessed")}{" "}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      actions.confirm(n.fn!);
+                    }}
+                  >
+                    {t("properties.functionConfirm")}
+                  </button>{" "}
+                  {(n.fn.kind === "incomingFeeder" ||
+                    n.fn.kind === "outgoingFeeder") && (
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        actions.flip(n.fn!);
+                      }}
+                    >
+                      {t("hierarchy.flip")}
+                    </button>
+                  )}
+                </span>
+              )}
+              {saved &&
+                (n.fn.pinned ||
+                  n.rows.some((r) => elementById.get(r.id)?.pinned)) && (
+                  <button
+                    type="button"
+                    className="ml-1 text-gray-400 hover:text-white"
+                    title={t("hierarchy.releaseAll")}
+                    aria-label={t("hierarchy.releaseAll")}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      updateDiagram((d) =>
+                        diagramOps.releasePins(
+                          d,
+                          new Set(n.rows.map((r) => r.id)),
+                          new Set([n.fn!.id]),
+                        ),
+                      );
+                    }}
+                  >
+                    <Pin size={10} className="inline" />
+                  </button>
+                )}
             </span>
           ) : (
             <span className="text-gray-400">{t("overview.noFunction")}</span>
@@ -603,6 +771,32 @@ export function BindingsOverview({
               <X size={14} />
             </button>
           </div>
+          {view === "tree" &&
+            (saved ? (
+              <HierarchyToolbar
+                active={active}
+                onActive={setActive}
+                proposal={proposal}
+                onBuild={buildHierarchy}
+                actions={actions}
+              />
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 px-2 py-1.5 border-b border-surface-600 text-amber-300">
+                <span>{t("hierarchy.notSaved")}</span>
+                <button
+                  type="button"
+                  disabled={!proposal || proposal.functions.length === 0}
+                  onClick={buildHierarchy}
+                  title={t("hierarchy.saveHint")}
+                  className="rounded border border-surface-500 px-2 py-0.5 text-gray-100 hover:bg-surface-600 disabled:opacity-40"
+                >
+                  {t("hierarchy.save")}
+                </button>
+                <span className="text-gray-500">
+                  {t("hierarchy.editDisabled")}
+                </span>
+              </div>
+            ))}
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full border-collapse">
               <thead>
@@ -624,14 +818,14 @@ export function BindingsOverview({
             {rows.length === 0 && (
               <p className="px-2 py-3 text-gray-500">{t("overview.empty")}</p>
             )}
-            {view === "tree" && designation.error && (
+            {view === "tree" && hierarchy.error && (
               <p className="px-2 py-3 text-red-400">
-                {t("overview.hierarchyError", { error: designation.error })}
+                {t("overview.hierarchyError", { error: hierarchy.error })}
               </p>
             )}
             {view === "tree" &&
-              !designation.plan &&
-              !designation.error &&
+              !proposal &&
+              !hierarchy.error &&
               rows.length > 0 && (
                 <p className="px-2 py-3 text-gray-500">
                   {t("overview.hierarchyLoading")}
@@ -639,6 +833,45 @@ export function BindingsOverview({
               )}
           </div>
         </>
+      )}
+      {menu && (
+        <div
+          className="fixed z-50 max-h-72 overflow-auto rounded border border-surface-600 bg-surface-700 shadow-lg py-1 text-xs"
+          style={{ left: menu.x, top: menu.y }}
+        >
+          <div className="px-3 py-1 text-gray-400">{t("hierarchy.moveTo")}</div>
+          {functions.filter(isConnection).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className="block w-full text-left px-3 py-1 hover:bg-surface-600"
+              onClick={() => actions.moveTo(menu.ids, f.id)}
+            >
+              {diagramOps.functionTitle(f, kindName(f.kind))} — {kindName(f.kind)}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="block w-full text-left px-3 py-1 hover:bg-surface-600 border-t border-surface-600"
+            onClick={() => actions.moveTo(menu.ids, 0)}
+          >
+            {t("hierarchy.moveToNone")}
+          </button>
+          {diagram.elements.some((e) => menu.ids.includes(e.id) && e.pinned) && (
+            <button
+              type="button"
+              className="block w-full text-left px-3 py-1 hover:bg-surface-600"
+              onClick={() => {
+                updateDiagram((d) =>
+                  diagramOps.releasePins(d, new Set(menu.ids), new Set()),
+                );
+                setMenu(null);
+              }}
+            >
+              {t("hierarchy.release")}
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

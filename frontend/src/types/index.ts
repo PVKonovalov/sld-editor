@@ -100,6 +100,8 @@ export interface DiagramFunction {
   guessed?: boolean
   // Made by hand: Designate keeps its kind and code and never drops it.
   pinned?: boolean
+  // The dispatch name of the connection, level or busbar system (never part of a designation).
+  name?: string
 }
 
 // Matches the shared slddoc module's Class (github.com/PVKonovalov/slddoc).
@@ -1290,6 +1292,16 @@ export interface DesignationPlan {
   // Elements in no unit (busbars, shapes without a letter code) and the voltage level function they lie in.
   levels: { element: number; function: number }[]
   decisions: DesignationDecision[]
+}
+
+// POST /api/hierarchy/build: slddoc.Hierarchy. Functions it creates have negative ids; nothing is named or renamed.
+export interface HierarchyProposal {
+  functions: DiagramFunction[]
+  assign: { element: number; function: number }[]
+  unplaced: number[]
+  decisions: DesignationDecision[]
+  // Elements whose saved function differs from the proposed one (a negative proposed is a function it would create).
+  differences: { element: number; saved: number; proposed: number }[]
 }
 
 // slddoc.Decision: an element whose connection the topology can't tell.

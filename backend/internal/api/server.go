@@ -140,6 +140,7 @@ func (s *Server) routes() {
 	grp.POST("/renew-mrids", s.renewMRIDs)
 	grp.POST("/mrids/holders", s.mridHolders)
 	grp.POST("/designations", s.planDesignations)
+	grp.POST("/hierarchy/build", s.buildHierarchy)
 	grp.POST("/names/check", s.checkNames)
 	grp.POST("/windings/check", s.checkWindings)
 	grp.POST("/windings/reorder", s.reorderWindings)

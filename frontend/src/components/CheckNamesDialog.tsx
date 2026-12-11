@@ -4,6 +4,7 @@ import { t } from '../i18n'
 import * as api from '../lib/api'
 import * as diagramOps from '../lib/diagramOps'
 import { useDiagramContext } from '../state/useDiagramContext'
+import { usesDesignations } from '../lib/diagramOps'
 import { useRedesignation } from './useRedesignation'
 import type { Diagram, NameItem, NameReport } from '../types'
 
@@ -16,6 +17,8 @@ import type { Diagram, NameItem, NameReport } from '../types'
 export function CheckNamesDialog() {
   const { diagram, checkNamesPrompt, setCheckNamesPrompt, updateDiagram, focusItem } = useDiagramContext()
   const [report, setReport] = useState<NameReport | null>(null)
+  // Only a diagram whose names are designations has names that can fail to match their connection.
+  const designated = !!diagram && usesDesignations(diagram)
   const [error, setError] = useState<string | null>(null)
   const request = useRef(0)
   const redesignation = useRedesignation()
@@ -31,8 +34,8 @@ export function CheckNamesDialog() {
       .checkNames(diagram as Diagram)
       .then(r => {
         if (n !== request.current) return
-        setReport(r)
-        if (auto && !shown.current && r.conflicts.length + r.mixed.length + r.unnamed.length + r.mismatched.length === 0) close()
+        setReport(designated ? r : { ...r, mismatched: [] })
+        if (auto && !shown.current && r.conflicts.length + r.mixed.length + r.unnamed.length + (designated ? r.mismatched.length : 0) === 0) close()
         else shown.current = true
       })
       .catch(e => n === request.current && setError((e as Error).message))
