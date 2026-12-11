@@ -103,4 +103,6 @@ make | make linux|windows|macos|linux-en|macos-arm64-ru|docker-build|package|rel
 - The symbol ↔ CIM class mapping, both ways, lives only in the YAML's `cim:` (`classes` for export, `import` for
   import); slddoc has no built-in table. A new exported symbol needs a `classes` row, a new CIM class an `import` row.
 - Router trusts `X-Forwarded-For` only from loopback.
+- UI convention (owner, 2026-12-11): actions in trees and tables are in context menus. Drag and drop is only a shortcut
+  that ends in the same menu or action. No separate action rows or toolbar buttons for them.
 - `DiagramContext` is split into two files to keep Vite Fast Refresh working.

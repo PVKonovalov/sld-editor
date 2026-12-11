@@ -45,9 +45,9 @@ import {
 } from "../state/useDiagramContext";
 import { BindingImportView } from "./BindingImportView";
 import { HierarchyBar } from "./HierarchyToolbar";
+import { ElementMenu } from "./ElementMenu";
 import { FunctionMenu } from "./FunctionMenu";
 import { useHierarchyActions } from "./useHierarchyActions";
-import { NewConnectionForm } from "./NewConnectionForm";
 import { FUNCTION_KIND_LABEL } from "../lib/functionKinds";
 import { isConnection, nameMismatch } from "../lib/hierarchy";
 import { GuideButton } from "./GuideButton";
@@ -225,12 +225,11 @@ export function BindingsOverview({
   const saved = (diagram?.functions?.length ?? 0) > 0;
   const designated = !!diagram && diagramOps.usesDesignations(diagram);
   const [active, setActive] = useState<number | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; ids: number[] } | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; ids: number[]; drop?: number } | null>(null);
   const [dropOn, setDropOn] = useState<string | null>(null);
   const actions = useHierarchyActions();
   const [fnMenu, setFnMenu] = useState<{ x: number; y: number; id: number } | null>(null);
   const [renaming, setRenaming] = useState<number | null>(null);
-  const [creating, setCreating] = useState<{ level: number; ids: number[] } | null>(null);
   // The level an element was in when the user put it in the pool, until the next proposal says where the pool is.
   const [poolHint, setPoolHint] = useState<ReadonlyMap<number, number>>(new Map());
   const [reveal, setReveal] = useState<number | null>(null);
@@ -260,6 +259,11 @@ export function BindingsOverview({
     }
     return 0;
   };
+  const levelOfIds = (ids: number[]): number => {
+    const levels = tree.filter((n) => n.fn?.kind === "voltageLevel");
+    const own = levels.find((n) => nodeRows(n).some((r) => r.kind === "element" && ids.includes(r.id)));
+    return (own ?? levels[0])?.fn?.id ?? 0;
+  };
   const moveTo = (ids: number[], target: number) => {
     if (target === 0) {
       setPoolHint((h) => new Map([...h, ...ids.map((id): [number, number] => [id, levelOfElement(id)])]));
@@ -275,11 +279,15 @@ export function BindingsOverview({
       setMenu(null);
       setFnMenu(null);
     };
+    const closeOnKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" && (e.target as HTMLElement | null)?.closest("input, select, textarea")) return;
+      close();
+    };
     window.addEventListener("click", close);
-    window.addEventListener("keydown", close);
+    window.addEventListener("keydown", closeOnKey);
     return () => {
       window.removeEventListener("click", close);
-      window.removeEventListener("keydown", close);
+      window.removeEventListener("keydown", closeOnKey);
     };
   }, [menu, fnMenu]);
   useEffect(() => {
@@ -439,7 +447,7 @@ export function BindingsOverview({
             const raw = ev.dataTransfer.getData(DRAG_TYPE);
             if (!raw) return;
             ev.preventDefault();
-            if (target < 0) setCreating({ level: -target, ids: JSON.parse(raw) as number[] });
+            if (target < 0) setMenu({ x: ev.clientX, y: ev.clientY, ids: JSON.parse(raw) as number[], drop: -target });
             else moveTo(JSON.parse(raw) as number[], target);
           },
         }
@@ -529,9 +537,9 @@ export function BindingsOverview({
     const below = nodeRows(n);
     const allSelected = below.length > 0 && below.every((r) => selection.get(r.id) === r.kind);
     const dropTarget =
-      n.create !== undefined
-        ? -n.create
-        : n.pool !== undefined || n.fn?.kind === "voltageLevel"
+      n.fn?.kind === "voltageLevel"
+        ? -n.fn.id
+        : n.pool !== undefined
           ? 0
           : n.fn && isConnection(n.fn)
             ? n.fn.id
@@ -542,10 +550,6 @@ export function BindingsOverview({
         key={n.key}
         data-function={n.fn?.id}
         onClick={(e) => {
-          if (n.create !== undefined) {
-            if (editable) setCreating({ level: n.create, ids: [] });
-            return;
-          }
           clickNode(e, n);
           setActive(n.fn?.id ?? null);
         }}
@@ -581,22 +585,7 @@ export function BindingsOverview({
           >
             {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </button>
-          {n.create !== undefined ? (
-            creating?.level === n.create ? (
-              <NewConnectionForm
-                count={creating.ids.length}
-                onCancel={() => setCreating(null)}
-                onCreate={(kind, name) => {
-                  actions.create(creating.level, kind, name, creating.ids);
-                  setCreating(null);
-                }}
-              />
-            ) : (
-              <span className="text-gray-300" title={t("hierarchy.newConnectionHint")}>
-                {t("hierarchy.newConnection")}
-              </span>
-            )
-          ) : n.pool !== undefined ? (
+          {n.pool !== undefined ? (
             <span className="text-amber-200" title={t("hierarchy.poolHint")}>
               {n.pool ? t("hierarchy.pool") : t("hierarchy.poolNoLevel")}
             </span>
@@ -700,9 +689,7 @@ export function BindingsOverview({
           ) : (
             <span className="text-gray-400">{t("overview.noFunction")}</span>
           )}
-          {n.create === undefined && (
-            <span className="text-gray-500"> ({below.length})</span>
-          )}
+          <span className="text-gray-500"> ({below.length})</span>
         </td>
       </tr>,
       ...(open
@@ -975,48 +962,23 @@ export function BindingsOverview({
           x={fnMenu.x}
           y={fnMenu.y}
           actions={actions}
+          selected={selectedElementIds}
           onRename={() => setRenaming(fnMenu.id)}
           onClose={() => setFnMenu(null)}
         />
       )}
       {menu && (
-        <div
-          className="fixed z-50 max-h-72 overflow-auto rounded border border-surface-600 bg-surface-700 shadow-lg py-1 text-xs"
-          style={{ left: menu.x, top: menu.y }}
-        >
-          <div className="px-3 py-1 text-gray-400">{t("hierarchy.moveTo")}</div>
-          {functions.filter(isConnection).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              className="block w-full text-left px-3 py-1 hover:bg-surface-600"
-              onClick={() => moveTo(menu.ids, f.id)}
-            >
-              {diagramOps.functionTitle(f, kindName(f.kind))} — {kindName(f.kind)}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="block w-full text-left px-3 py-1 hover:bg-surface-600 border-t border-surface-600"
-            onClick={() => moveTo(menu.ids, 0)}
-          >
-            {t("hierarchy.moveToPool")}
-          </button>
-          {diagram.elements.some((e) => menu.ids.includes(e.id) && e.pinned) && (
-            <button
-              type="button"
-              className="block w-full text-left px-3 py-1 hover:bg-surface-600"
-              onClick={() => {
-                updateDiagram((d) =>
-                  diagramOps.releasePins(d, new Set(menu.ids), new Set()),
-                );
-                setMenu(null);
-              }}
-            >
-              {t("hierarchy.release")}
-            </button>
-          )}
-        </div>
+        <ElementMenu
+          key={`${menu.x}:${menu.y}`}
+          ids={menu.ids}
+          x={menu.x}
+          y={menu.y}
+          level={menu.drop ?? levelOfIds(menu.ids)}
+          drop={menu.drop !== undefined}
+          actions={actions}
+          moveToPool={(ids) => moveTo(ids, 0)}
+          onClose={() => setMenu(null)}
+        />
       )}
     </section>
   );

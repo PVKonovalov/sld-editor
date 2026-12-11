@@ -4,6 +4,7 @@ import * as diagramOps from '../lib/diagramOps'
 import { FUNCTION_KIND_LABEL } from '../lib/functionKinds'
 import { isConnection } from '../lib/hierarchy'
 import { useDiagramContext } from '../state/useDiagramContext'
+import { NewConnectionForm } from './NewConnectionForm'
 import { CONNECTION_KINDS, type ConnectionKind, type useHierarchyActions } from './useHierarchyActions'
 import type { DiagramFunction } from '../types'
 
@@ -11,16 +12,18 @@ const LETTER_CODE = /^[A-HJ-NP-Z]{1,3}$/
 const item = 'block w-full text-left px-3 py-1 hover:bg-surface-600'
 const field = 'bg-surface-900 border border-surface-600 rounded px-1 py-0.5'
 
-type Mode = 'menu' | 'edit' | 'merge'
+type Mode = 'menu' | 'edit' | 'merge' | 'new' | 'newSelected'
 
 /** The context menu of a hierarchy row: rename (F2), kind / code / number and Merge into… in a small inline form, split
- * the selected elements off, Delete (refused while it holds elements), and on a voltage level Delete empty connections.
+ * the selected elements off, Delete (refused while it holds elements), and on a voltage level New connection… (empty),
+ * New connection from selected and Delete empty connections.
  * It stays open while a form is in it and closes with the click on anything else. */
 export function FunctionMenu({
   fn,
   x,
   y,
   actions,
+  selected,
   onRename,
   onClose,
 }: {
@@ -28,6 +31,7 @@ export function FunctionMenu({
   x: number
   y: number
   actions: ReturnType<typeof useHierarchyActions>
+  selected: number[]
   onRename: () => void
   onClose: () => void
 }) {
@@ -85,6 +89,16 @@ export function FunctionMenu({
             </button>
           )}
           {level && (
+            <button type="button" className={item} onClick={() => setMode('new')}>
+              {t('hierarchy.newConnectionMenu')}
+            </button>
+          )}
+          {level && (
+            <button type="button" disabled={selected.length === 0} className={`${item} disabled:opacity-40`} onClick={() => setMode('newSelected')}>
+              {t('hierarchy.newFromSelected')}
+            </button>
+          )}
+          {level && (
             <button type="button" className={item} onClick={() => run(() => actions.removeEmpty(fn.id))}>
               {t('hierarchy.deleteEmpty')}
             </button>
@@ -125,6 +139,12 @@ export function FunctionMenu({
             </button>
           </div>
         </div>
+      )}
+      {(mode === 'new' || mode === 'newSelected') && (
+        <NewConnectionForm
+          onCancel={onClose}
+          onCreate={(kind, name) => run(() => actions.create(fn.id, kind, name, mode === 'new' ? [] : selected))}
+        />
       )}
       {mode === 'merge' && (
         <div className="px-3 py-2 space-y-1.5">

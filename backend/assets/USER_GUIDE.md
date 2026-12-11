@@ -1908,13 +1908,15 @@ Under each voltage level a group **Unassigned** appears, only while it holds ele
 breaker-and-a-half diameter or a filter group, elements the topology can't place, elements you put there). Elements in no
 voltage level have their own **Unassigned** group at the end of the tree. Hovering a row, or the group, marks the element
 on the canvas, and selecting on the canvas opens the tree to it. Distribute the pool by dragging (all the selected
-elements, when you drag a selected one): onto a connection, or onto **+ New connection** under the level, which asks for the
-kind and a name and creates the connection with them; clicking that row makes an empty one. Each drop
-pins only the dropped elements. Dropping on **Unassigned** (or on the level) puts them there, pinned without a connection,
-so **Build hierarchy** leaves them alone; **Release pin** (right-click) returns them to normal.
+elements, when you drag a selected one): onto a connection, which moves them there. Dropping on a voltage level opens a
+small menu at the drop point: **New connection from these…** (kind and name in the menu) or **Leave unassigned**. Each
+drop pins only the dropped elements. Dropping on **Unassigned** puts them there, pinned without a connection, so **Build
+hierarchy** leaves them alone; **Release pin** (right-click) returns them to normal. Everything has a menu too: an
+element's (one or several selected) offers **Move to connection…**, **New connection from selected**, **Move to
+Unassigned** and **Release pin**; a voltage level's offers **New connection…** (empty), **New connection from selected**
+and **Delete empty connections**. The kind and name are asked in the menu itself.
 
-The **Table** and **Tree** tabs switch the views. The strip with the editing controls and the tree below it are separated
-by a splitter you can drag, and so are the overview and the canvas, so the diagram stays visible while you distribute.
+The **Table** and **Tree** tabs switch the views. The overview and the canvas are separated by a splitter you can drag, so the diagram stays visible while you distribute.
 
 - Rename a connection in place: double-click its row, or select it and press **F2** (Enter keeps the name, Esc drops
   it). Right-click a connection for **Kind, code, number…**, **Merge into…**, **Split off the selected elements** and

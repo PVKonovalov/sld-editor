@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-11: Hierarchy tree: no New connection rows; New connection from element / level menus; drop on a level opens a menu.
 - 2026-12-11: Hierarchy tree: helpers out of the pool (shown under the connection they touch); opening it edits nothing.
 - 2026-12-11: Hierarchy: drawing helpers never belong to a connection; helper-only ones count as empty; Delete names blockers.
 - 2026-12-11: Hierarchy tree: no editing strip; rename in the row (F2), row context menu, delete; empty unpinned connections dropped; drawing helpers make none.

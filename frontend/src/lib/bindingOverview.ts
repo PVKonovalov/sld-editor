@@ -191,7 +191,7 @@ export function helperHomes(diagram: Diagram, assign: ReadonlyMap<number, number
 }
 
 /** A node of the overview tree: a function of the hierarchy, an Unassigned pool (pool: the voltage level's id, 0 for the
- * items in no level), a "+ New connection" row (create: the level it creates in), or the items in no function (fn null,
+ * items in no level), or the items in no function (fn null,
  * no pool). It holds its own designation segment, its child nodes and its own rows. */
 export interface OverviewNode {
   key: string
@@ -200,7 +200,6 @@ export interface OverviewNode {
   children: OverviewNode[]
   rows: OverviewRow[]
   pool?: number
-  create?: number
 }
 
 const nodeOrder = (a: OverviewNode, b: OverviewNode) =>
@@ -209,7 +208,7 @@ const nodeOrder = (a: OverviewNode, b: OverviewNode) =>
 
 const blank = (key: string): OverviewNode => ({ key, fn: null, segment: '', children: [], rows: [] })
 
-/** Returns rows arranged by the hierarchy: voltage level → Unassigned pool, "+ New connection", busbar systems and
+/** Returns rows arranged by the hierarchy: voltage level → Unassigned pool, busbar systems and
  * connections (the pool only when it holds elements). An element goes to its row's function; with none, to assign's (a proposal that is not saved yet), else to
  * the pool of its level (pool, from the topology) or of no level. Items other than elements and the elements of no level
  * are in the top pool. Functions with negative ids are only proposed. Drawing helpers are not equipment: one with a binding is listed under
@@ -266,7 +265,7 @@ export function hierarchyTree(
   for (const n of out) {
     if (n.fn?.kind !== 'voltageLevel') continue
     const own = poolOf(n.fn.id)
-    n.children = [...(own.rows.length > 0 ? [own] : []), { ...blank(`new${n.fn.id}`), create: n.fn.id }, ...n.children]
+    n.children = [...(own.rows.length > 0 ? [own] : []), ...n.children]
   }
   if (top.rows.length > 0 || out.length === 0) out.push(top)
   return out

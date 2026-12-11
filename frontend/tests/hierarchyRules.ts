@@ -117,7 +117,7 @@ const lvl = tr.find((n: any) => n.fn?.name === '110 kV')
 const conn = lvl?.children.find((n: any) => n.fn?.name === 'Line A')
 check(!!conn && conn.rows.length === 2 && tr.at(-1).pool === 0, 'tree: levels, connections, their rows; the rest in the top pool')
 check(lvl.children.every((n: any) => n.pool === undefined), 'tree: an empty Unassigned pool is not shown')
-check(lvl.children[0].create === lvl.fn.id, 'tree: a level starts with its + New connection row')
+check(lvl.children.every((n: any) => n.create === undefined), 'tree: no + New connection rows, new connections come from the menus')
 const poolRows = [{ id: 15, kind: 'element', name: 'a', typeName: '', bindings: {} }, { id: 16, kind: 'element', name: 'b', typeName: '', bindings: {}, function: lvl.fn.id }, { id: 17, kind: 'element', name: 'c', typeName: '', bindings: {} }]
 const poolTree = hierarchyTree(built.functions, new Map(), poolRows as any, new Map([[15, lvl.fn.id]]))
 const poolNode = poolTree.find((n: any) => n.fn?.name === '110 kV').children.find((n: any) => n.pool !== undefined)
@@ -125,7 +125,7 @@ check(poolNode.rows.map((r: any) => r.id).join() === '15,16', 'tree: an element 
 check(poolTree.at(-1).pool === 0 && poolTree.at(-1).rows.map((r: any) => r.id).join() === '17', 'tree: an element in no level is in the top pool')
 const withEmptyTree = hierarchyTree([...built.functions, { id: 99, parent: built.functions[0].id, kind: 'busbar', code: 'W', number: 1, pinned: true }], new Map(), [])
 const kids = withEmptyTree.find((n: any) => n.fn?.kind === 'voltageLevel').children
-check(kids[1].fn.kind === 'busbar' && kids.length === 2, 'tree: empty pinned functions stay, busbar systems first among them')
+check(kids[0].fn.kind === 'busbar' && kids.length === 1, 'tree: empty pinned functions stay, busbar systems first among them')
 check(ops.functionTitle({ id: 1, kind: 'outgoingFeeder', code: 'H', number: 3, name: '' } as any, 'Feeder') === 'Feeder 3' && ops.functionTitle({ id: 1, name: 'Line A' } as any, 'Feeder') === 'Line A', 'title: name first, else kind and number')
 check(ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).elements[0].name === '=E1=H01-QA1' && ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).functions[2].pinned === true, 'naming a connection renames nothing and pins it')
 
