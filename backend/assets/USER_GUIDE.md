@@ -1904,21 +1904,25 @@ connections and assigns the elements that belong to one; it renames nothing, nev
 connection (pinned or not), and where its proposal differs from what is saved it only lists the differences. Editing
 is disabled until the hierarchy is saved.
 
-Under each voltage level the first group is **Unassigned**: everything not in a connection (the shared runs of a
+Under each voltage level a group **Unassigned** appears, only while it holds elements: everything not in a connection (the shared runs of a
 breaker-and-a-half diameter or a filter group, elements the topology can't place, elements you put there). Elements in no
 voltage level have their own **Unassigned** group at the end of the tree. Hovering a row, or the group, marks the element
 on the canvas, and selecting on the canvas opens the tree to it. Distribute the pool by dragging (all the selected
 elements, when you drag a selected one): onto a connection, or onto **+ New connection** under the level, which asks for the
-kind and a name and creates the connection with them; clicking that row makes one from the selected elements. Each drop
+kind and a name and creates the connection with them; clicking that row makes an empty one. Each drop
 pins only the dropped elements. Dropping on **Unassigned** (or on the level) puts them there, pinned without a connection,
 so **Build hierarchy** leaves them alone; **Release pin** (right-click) returns them to normal.
 
 The **Table** and **Tree** tabs switch the views. The strip with the editing controls and the tree below it are separated
 by a splitter you can drag, and so are the overview and the canvas, so the diagram stays visible while you distribute.
 
-- Select a connection to edit its **name, kind, code and number**, **merge** it into another one of the
-  same level, **split** the selected elements off into a new one, or **delete** it when empty. A merge is refused, with
-  the reason, across levels, with a busbar system, and for a transformer's paired connection.
+- Rename a connection in place: double-click its row, or select it and press **F2** (Enter keeps the name, Esc drops
+  it). Right-click a connection for **Kind, code, number…**, **Merge into…**, **Split off the selected elements** and
+  **Delete**; right-click a voltage level for **Delete empty connections**. A merge is refused, with the reason, across
+  levels, with a busbar system, and for a transformer's paired connection; Delete is refused while the connection holds
+  elements (move or release them first). An empty connection you made or edited by hand stays, dimmed, until you delete
+  it; an empty one nobody touched is dropped automatically, when a hierarchy is saved, when the tree opens and after a
+  move that empties it.
 - **Move elements** by dragging them (all the selected ones, when you drag a selected one) onto a connection or a voltage
   level, or right-click → **Move to connection**. Moving never renames. In a diagram that uses designations you are asked
   whether to rename the moved elements the way Enumerate would; one with SCADA bindings, a CIM identity or an export

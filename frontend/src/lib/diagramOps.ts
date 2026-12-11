@@ -6773,7 +6773,40 @@ export function splitFunction(diagram: Diagram, id: number, elementIds: Readonly
   return addFunction(diagram, f.parent ?? 0, f.kind, f.code, f.digits ?? 0, own)
 }
 
-/** Why function id can't be deleted: it holds elements or other functions. */
+/** Removes the empty connections and busbar systems nobody created or edited by hand (not pinned), repeatedly, and the
+ * pairing of the one left behind. Voltage levels stay. diagram itself when there are none. */
+export function pruneEmptyConnections(diagram: Diagram): Diagram {
+  return removeEmpty(diagram, f => !f.pinned)
+}
+
+/** Deletes every empty connection and busbar system in voltage level level, pinned or not (one edit). */
+export function deleteEmptyConnections(diagram: Diagram, level: number): Diagram {
+  const byId = new Map((diagram.functions ?? []).map(f => [f.id, f]))
+  const under = (f: DiagramFunction) => {
+    for (let g: DiagramFunction | undefined = f, n = 0; g && n < 8; g = g.parent ? byId.get(g.parent) : undefined, n++) {
+      if (g.id === level) return true
+    }
+    return false
+  }
+  return removeEmpty(diagram, f => under(f))
+}
+
+function removeEmpty(diagram: Diagram, removable: (f: DiagramFunction) => boolean): Diagram {
+  let functions = diagram.functions ?? []
+  for (;;) {
+    const used = new Set<number>()
+    for (const e of diagram.elements) if (e.function) used.add(e.function)
+    for (const f of functions) if (f.parent) used.add(f.parent)
+    const kept = functions.filter(f => f.kind === 'voltageLevel' || used.has(f.id) || !removable(f))
+    if (kept.length === functions.length) break
+    functions = kept
+  }
+  if (functions.length === (diagram.functions ?? []).length) return diagram
+  const ids = new Set(functions.map(f => f.id))
+  return { ...diagram, functions: functions.map(f => (f.pair && !ids.has(f.pair) ? { ...f, pair: undefined } : f)) }
+}
+
+/** Why function id can't be deleted: it holds elements or other functions (move or release them first). */
 export function deleteRefusal(diagram: Diagram, id: number): HierarchyRefusal | null {
   const f = functionById(diagram, id)
   if (!f) return 'nothing'
@@ -6829,7 +6862,7 @@ export function applyHierarchy(diagram: Diagram, h: HierarchyProposal): Diagram 
   const functions = h.functions.map(f => ({ ...f, id: fresh(f.id)!, parent: fresh(f.parent), pair: fresh(f.pair) }))
   const known = new Set(functions.map(f => f.id))
   const assigned = new Map(h.assign.map(a => [a.element, fresh(a.function)]))
-  return {
+  return pruneEmptyConnections({
     ...diagram,
     lastId: ids.lastId,
     functions,
@@ -6837,7 +6870,7 @@ export function applyHierarchy(diagram: Diagram, h: HierarchyProposal): Diagram 
       const fn = assigned.get(e.id)
       return fn !== undefined && known.has(fn) && !(e.function && known.has(e.function)) ? { ...e, function: fn } : e
     }),
-  }
+  })
 }
 
 /** What a function is called in the tree: its name, else its kind and number. */

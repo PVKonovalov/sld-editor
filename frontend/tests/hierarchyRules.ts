@@ -116,16 +116,38 @@ const tr = hierarchyTree(built.functions, new Map(), plain.elements.map((e: any)
 const lvl = tr.find((n: any) => n.fn?.name === '110 kV')
 const conn = lvl?.children.find((n: any) => n.fn?.name === 'Line A')
 check(!!conn && conn.rows.length === 2 && tr.at(-1).pool === 0, 'tree: levels, connections, their rows; the rest in the top pool')
-check(lvl.children[0].pool === lvl.id || lvl.children[0].pool === lvl.fn.id, 'tree: a level starts with its Unassigned pool')
-check(lvl.children[1].create === lvl.fn.id, 'tree: then the + New connection row')
+check(lvl.children.every((n: any) => n.pool === undefined), 'tree: an empty Unassigned pool is not shown')
+check(lvl.children[0].create === lvl.fn.id, 'tree: a level starts with its + New connection row')
 const poolRows = [{ id: 15, kind: 'element', name: 'a', typeName: '', bindings: {} }, { id: 16, kind: 'element', name: 'b', typeName: '', bindings: {}, function: lvl.fn.id }, { id: 17, kind: 'element', name: 'c', typeName: '', bindings: {} }]
 const poolTree = hierarchyTree(built.functions, new Map(), poolRows as any, new Map([[15, lvl.fn.id]]))
-const poolNode = poolTree.find((n: any) => n.fn?.name === '110 kV').children[0]
+const poolNode = poolTree.find((n: any) => n.fn?.name === '110 kV').children.find((n: any) => n.pool !== undefined)
 check(poolNode.rows.map((r: any) => r.id).join() === '15,16', 'tree: an element the topology puts in a level, and one saved directly under it, are in its pool')
 check(poolTree.at(-1).pool === 0 && poolTree.at(-1).rows.map((r: any) => r.id).join() === '17', 'tree: an element in no level is in the top pool')
 const withEmptyTree = hierarchyTree([...built.functions, { id: 99, parent: built.functions[0].id, kind: 'busbar', code: 'W', number: 1 }], new Map(), [])
 const kids = withEmptyTree.find((n: any) => n.fn?.kind === 'voltageLevel').children
-check(kids[2].fn.kind === 'busbar' && kids.length === 4, 'tree: empty functions stay, busbar systems first among them')
+check(kids[1].fn.kind === 'busbar' && kids.length === 3, 'tree: empty functions stay, busbar systems first among them')
 check(ops.functionTitle({ id: 1, kind: 'outgoingFeeder', code: 'H', number: 3, name: '' } as any, 'Feeder') === 'Feeder 3' && ops.functionTitle({ id: 1, name: 'Line A' } as any, 'Feeder') === 'Line A', 'title: name first, else kind and number')
 check(ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).elements[0].name === '=E1=H01-QA1' && ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).functions[2].pinned === true, 'naming a connection renames nothing and pins it')
+
+// empty connections
+const fnsE: any[] = [
+  { id: 1, kind: 'voltageLevel', code: 'E', number: 1 },
+  { id: 2, parent: 1, kind: 'other', code: 'X', number: 1 },
+  { id: 3, parent: 1, kind: 'other', code: 'X', number: 2, pinned: true },
+  { id: 4, parent: 1, kind: 'outgoingFeeder', code: 'H', number: 1, pair: 2 },
+  { id: 5, parent: 6, kind: 'other', code: 'X', number: 3 },
+  { id: 6, kind: 'voltageLevel', code: 'E', number: 2 },
+]
+const holder: any = { ...plain, functions: fnsE, elements: plain.elements.map((e: any, i: number) => ({ ...e, function: i === 0 ? 4 : undefined })) }
+const tidy = ops.pruneEmptyConnections(holder)
+check(tidy.functions.map((f: any) => f.id).join() === '1,3,4,6', 'tidy: empty unpinned connections go, pinned empty and used ones and levels stay')
+check(tidy.functions.find((f: any) => f.id === 4).pair === undefined, 'tidy: the pairing of a removed connection is cleared')
+check(ops.pruneEmptyConnections(tidy) === tidy, 'tidy: nothing to do changes nothing')
+const emptied = ops.pruneEmptyConnections(ops.moveElementsToFunction(holder, new Set([holder.elements[0].id]), 0))
+check(emptied.functions.every((f: any) => f.id !== 4) && emptied.elements[0].function === undefined && emptied.elements[0].pinned === true, 'a move that empties an unpinned connection drops it; the element is pinned in the pool')
+const swept = ops.deleteEmptyConnections(holder, 1)
+check(swept.functions.map((f: any) => f.id).join() === '1,4,5,6', 'Delete empty connections: pinned empty ones too, only in that level')
+check(ops.deleteRefusal(holder, 4) === 'notEmpty' && ops.deleteRefusal(holder, 3) === null && ops.deleteFunction(holder, 3).functions.every((f: any) => f.id !== 3), 'delete: refused while it holds elements, an empty pinned one can be deleted by hand')
+const saved: any = ops.applyHierarchy(bare, { ...proposal, functions: [...proposal.functions, { id: -9, parent: -1, kind: 'other', code: 'X', number: 1 }] })
+check(saved.functions.length === 3, 'Save hierarchy drops the empty unpinned connections of the proposal')
 process.exit(failed ? 1 : 0)

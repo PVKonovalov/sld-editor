@@ -43,7 +43,8 @@ import {
   type SelectionKind,
 } from "../state/useDiagramContext";
 import { BindingImportView } from "./BindingImportView";
-import { HierarchyToolbar } from "./HierarchyToolbar";
+import { HierarchyBar } from "./HierarchyToolbar";
+import { FunctionMenu } from "./FunctionMenu";
 import { useHierarchyActions } from "./useHierarchyActions";
 import { NewConnectionForm } from "./NewConnectionForm";
 import { FUNCTION_KIND_LABEL } from "../lib/functionKinds";
@@ -225,13 +226,13 @@ export function BindingsOverview({
   const [active, setActive] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; ids: number[] } | null>(null);
   const [dropOn, setDropOn] = useState<string | null>(null);
-  const actions = useHierarchyActions(active, setActive);
+  const actions = useHierarchyActions();
+  const [fnMenu, setFnMenu] = useState<{ x: number; y: number; id: number } | null>(null);
+  const [renaming, setRenaming] = useState<number | null>(null);
   const [creating, setCreating] = useState<{ level: number; ids: number[] } | null>(null);
   // The level an element was in when the user put it in the pool, until the next proposal says where the pool is.
   const [poolHint, setPoolHint] = useState<ReadonlyMap<number, number>>(new Map());
-  const [stripHeight, setStripHeight] = useState<number | null>(null);
   const [reveal, setReveal] = useState<number | null>(null);
-  const stripRef = useRef<HTMLDivElement | null>(null);
   const tree = useMemo(() => {
     if (view !== "tree" || !diagram) return [];
     const pool = new Map([
@@ -272,15 +273,36 @@ export function BindingsOverview({
     if (proposal) updateDiagram((d) => diagramOps.applyHierarchy(d, proposal));
   };
   useEffect(() => {
-    if (!menu) return;
-    const close = () => setMenu(null);
+    if (!menu && !fnMenu) return;
+    const close = () => {
+      setMenu(null);
+      setFnMenu(null);
+    };
     window.addEventListener("click", close);
     window.addEventListener("keydown", close);
     return () => {
       window.removeEventListener("click", close);
       window.removeEventListener("keydown", close);
     };
-  }, [menu]);
+  }, [menu, fnMenu]);
+  // Opening the tree drops the empty connections nobody made by hand (one undoable edit).
+  useEffect(() => {
+    if (view !== "tree" || !saved || !diagram) return;
+    if (diagramOps.pruneEmptyConnections(diagram) !== diagram) {
+      updateDiagram(diagramOps.pruneEmptyConnections);
+    }
+  }, [view, saved, diagram, updateDiagram]);
+  useEffect(() => {
+    if (view !== "tree" || !saved || active === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (e.key !== "F2" || target?.closest("input, textarea, select")) return;
+      e.preventDefault();
+      setRenaming(active);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, saved, active]);
   const firstSelected = [...selection].find(([, kind]) => kind === "element")?.[0] ?? null;
   useEffect(() => setReveal(firstSelected), [firstSelected]);
   useEffect(() => {
@@ -366,20 +388,6 @@ export function BindingsOverview({
       overviewCsv(rows, kinds, header),
       "text/csv;charset=utf-8",
     );
-  }
-
-  function startStripResize(e: ReactMouseEvent) {
-    e.preventDefault();
-    const startY = e.clientY;
-    const startHeight = stripRef.current?.offsetHeight ?? 80;
-    const move = (ev: MouseEvent) =>
-      setStripHeight(Math.max(36, Math.min(height - 120, startHeight + ev.clientY - startY)));
-    const up = () => {
-      window.removeEventListener("mousemove", move);
-      window.removeEventListener("mouseup", up);
-    };
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseup", up);
   }
 
   function startResize(e: ReactMouseEvent) {
@@ -545,18 +553,27 @@ export function BindingsOverview({
         data-function={n.fn?.id}
         onClick={(e) => {
           if (n.create !== undefined) {
-            if (editable) setCreating({ level: n.create, ids: selectedElementIds });
+            if (editable) setCreating({ level: n.create, ids: [] });
             return;
           }
           clickNode(e, n);
-          if (editable) setActive(n.fn?.id ?? null);
+          setActive(n.fn?.id ?? null);
         }}
+        onContextMenu={
+          editable && n.fn
+            ? (ev) => {
+                ev.preventDefault();
+                setActive(n.fn!.id);
+                setFnMenu({ x: ev.clientX, y: ev.clientY, id: n.fn!.id });
+              }
+            : undefined
+        }
         onMouseEnter={poolIds.length > 0 ? () => setAttention(new Set(poolIds)) : undefined}
         onMouseLeave={poolIds.length > 0 ? () => setAttention(new Set()) : undefined}
         aria-selected={allSelected}
         aria-expanded={open}
         {...(dropTarget === null ? {} : dropProps(n.key, dropTarget))}
-        className={`cursor-pointer border-t border-surface-700 ${dropOn === n.key ? "bg-accent/30" : allSelected ? "bg-accent/30" : active !== null && active === n.fn?.id ? "bg-surface-600" : "hover:bg-surface-700"}`}
+        className={`cursor-pointer border-t border-surface-700 ${n.fn && below.length === 0 && n.fn.kind !== "voltageLevel" ? "opacity-60" : ""} ${dropOn === n.key ? "bg-accent/30" : allSelected ? "bg-accent/30" : active !== null && active === n.fn?.id ? "bg-surface-600" : "hover:bg-surface-700"}`}
       >
         <td
           colSpan={columns}
@@ -595,9 +612,35 @@ export function BindingsOverview({
             </span>
           ) : n.fn ? (
             <span className={n.fn.id < 0 ? "italic" : undefined}>
-              <span className="text-gray-100">
-                {diagramOps.functionTitle(n.fn, kindName(n.fn.kind))}
-              </span>{" "}
+              {renaming === n.fn.id ? (
+                <input
+                  autoFocus
+                  onFocus={(e) => e.currentTarget.select()}
+                  defaultValue={n.fn.name ?? ""}
+                  placeholder={diagramOps.functionTitle(n.fn, kindName(n.fn.kind))}
+                  aria-label={t("hierarchy.name")}
+                  className="bg-surface-900 border border-surface-500 rounded px-1 py-0 w-44 text-gray-100"
+                  onClick={(e) => e.stopPropagation()}
+                  onDoubleClick={(e) => e.stopPropagation()}
+                  onBlur={() => setRenaming(null)}
+                  onKeyDown={(e) => {
+                    e.stopPropagation();
+                    if (e.key === "Escape") setRenaming(null);
+                    if (e.key === "Enter") {
+                      const v = e.currentTarget.value.trim();
+                      if (v !== (n.fn!.name ?? "")) actions.patch(n.fn!.id, { name: v || undefined });
+                      setRenaming(null);
+                    }
+                  }}
+                />
+              ) : (
+                <span
+                  className="text-gray-100"
+                  onDoubleClick={editable ? (e) => { e.stopPropagation(); setRenaming(n.fn!.id); } : undefined}
+                >
+                  {diagramOps.functionTitle(n.fn, kindName(n.fn.kind))}
+                </span>
+              )}{" "}
               {designated && (
                 <span className="font-mono text-gray-400">
                   {diagramOps.functionDesignation(functions, n.fn.id) ||
@@ -875,23 +918,15 @@ export function BindingsOverview({
               <X size={14} />
             </button>
           </div>
-          {view === "tree" && (
-            <>
-              <div
-                ref={stripRef}
-                className={`shrink-0 overflow-auto ${stripHeight === null ? "max-h-[40%]" : ""}`}
-                style={stripHeight === null ? undefined : { height: stripHeight }}
-              >
-            {saved ? (
-              <HierarchyToolbar
-                active={active}
-                onActive={setActive}
+          {view === "tree" &&
+            (saved ? (
+              <HierarchyBar
                 proposal={proposal}
                 onBuild={buildHierarchy}
-                actions={actions}
+                note={actions.note ?? actions.error}
               />
             ) : (
-              <div className="flex flex-wrap items-center gap-2 px-2 py-1.5 border-b border-surface-600 text-amber-300">
+              <div className="flex flex-wrap items-center gap-2 px-2 py-1 border-b border-surface-600 text-amber-300">
                 <span>{t("hierarchy.notSaved")}</span>
                 <button
                   type="button"
@@ -902,21 +937,9 @@ export function BindingsOverview({
                 >
                   {t("hierarchy.save")}
                 </button>
-                <span className="text-gray-500">
-                  {t("hierarchy.editDisabled")}
-                </span>
+                <span className="text-gray-500">{t("hierarchy.editDisabled")}</span>
               </div>
-            )}
-              </div>
-              <div
-                role="separator"
-                aria-orientation="horizontal"
-                title={t("hierarchy.stripResize")}
-                onMouseDown={startStripResize}
-                className="h-1.5 shrink-0 cursor-row-resize bg-surface-600 hover:bg-accent"
-              />
-            </>
-          )}
+            ))}
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full border-collapse">
               <thead>
@@ -953,6 +976,18 @@ export function BindingsOverview({
               )}
           </div>
         </>
+      )}
+      {actions.dialog}
+      {fnMenu && functions.find((f) => f.id === fnMenu.id) && (
+        <FunctionMenu
+          key={fnMenu.id}
+          fn={functions.find((f) => f.id === fnMenu.id)!}
+          x={fnMenu.x}
+          y={fnMenu.y}
+          actions={actions}
+          onRename={() => setRenaming(fnMenu.id)}
+          onClose={() => setFnMenu(null)}
+        />
       )}
       {menu && (
         <div

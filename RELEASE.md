@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-11: Hierarchy tree: no editing strip; rename in the row (F2), row context menu, delete; empty unpinned connections dropped; drawing helpers make none.
 - 2026-12-11: Unassigned pool per level replaces Needs a decision; own-branch elements go to their end; drag and drop to distribute; pins without function; splitters.
 - 2026-12-11: Build hierarchy (levels, busbar systems, connections from the topology, no renames) split from Assign designations; one hierarchy tree in the Bindings overview replaces the Connections panel; connections get a name.
 - 2026-11-26: Bar instrument DMS agent prompt: in rdss-dms the setpoints in force are the thresholds of the instrument's

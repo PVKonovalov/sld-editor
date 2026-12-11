@@ -181,7 +181,7 @@ const nodeOrder = (a: OverviewNode, b: OverviewNode) =>
 const blank = (key: string): OverviewNode => ({ key, fn: null, segment: '', children: [], rows: [] })
 
 /** Returns rows arranged by the hierarchy: voltage level → Unassigned pool, "+ New connection", busbar systems and
- * connections. An element goes to its row's function; with none, to assign's (a proposal that is not saved yet), else to
+ * connections (the pool only when it holds elements). An element goes to its row's function; with none, to assign's (a proposal that is not saved yet), else to
  * the pool of its level (pool, from the topology) or of no level. Items other than elements and the elements of no level
  * are in the top pool. Functions with negative ids are only proposed. */
 export function hierarchyTree(
@@ -224,7 +224,8 @@ export function hierarchyTree(
   const out = sort(roots)
   for (const n of out) {
     if (n.fn?.kind !== 'voltageLevel') continue
-    n.children = [poolOf(n.fn.id), { ...blank(`new${n.fn.id}`), create: n.fn.id }, ...n.children]
+    const own = poolOf(n.fn.id)
+    n.children = [...(own.rows.length > 0 ? [own] : []), { ...blank(`new${n.fn.id}`), create: n.fn.id }, ...n.children]
   }
   if (top.rows.length > 0 || out.length === 0) out.push(top)
   return out
