@@ -148,18 +148,21 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
   afterwards by the editor. It covers each device with terminals, each transformer winding and each buswork, overhead
   line, cable line or link-to-object wire; labels, digital devices and bar instruments have none. The same equipment
   on two diagrams is recognised by the same mRID. So a new mRID always means a new item: a **copy** or **Duplicate**
-  gets one, a **Cut** and **Paste** is a move and keeps it (when no item of the target diagram has it), the new piece
+  gets one, a **Cut** and **Paste** is a move and keeps it (when no item of the target diagram has it, and no other stored
+  diagram still holds it: if the diagram you cut from was not saved, the editor asks you to save it first or to paste
+  with new mRIDs), the new piece
   of a cut wire gets one, and changing an item's type keeps it.
 - A diagram saved before this had none: opening it assigns them and writes the file at once (one history entry,
   "mRIDs assigned"), without an unsaved-changes prompt. A plain **Save** never makes an mRID the editor would not know;
-  if an item still lacks one, or two share one, the save message says so. If a file gave one mRID to several items,
+  if an item still lacks one, two share one, or another stored diagram holds the same mRID, the save message says so. If a file gave one mRID to several items,
   the one with the lowest id (the original) keeps it, the others get new ones, and the import log lists them. An mRID
   already there (from a CIM import, a UUID or not) is never replaced.
 - **Save As** saves a copy: every item gets a new mRID, so the DMS will see new equipment (the panel says so); to
   rename or move the same diagram use **Rename or move** in the file list, which keeps them. A file copied outside the
   editor (in the file manager) keeps the original's mRIDs; when you import an `.xsld` whose mRIDs equipment of another
   stored diagram already has, the import log lists them with those diagrams' names and offers **Assign new mRIDs**
-  (after a warning, and only if you choose it).
+  (after a warning, and only if you choose it). A multi-file import lists these conflicts per file in its result
+  list, without the button: to assign new mRIDs, import that file on its own.
 - When an opened diagram has no default voltage, the editor asks for one. It is used for newly placed elements and
   wires.
 - Other systems draw the same voltage level in slightly different colors. When a diagram's voltage class color is

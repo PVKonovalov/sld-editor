@@ -916,7 +916,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       for (const page of pages) {
         const name = importTargetName(dir, page.caseName ?? file.name, page.nameSuffix)
         if (only && !only.has(name)) continue
-        const base = { fileName: file.name, name, messages: page.messages ?? undefined }
+        const base = { fileName: file.name, name, messages: page.messages ?? undefined, mridConflicts: page.report?.mridConflicts }
         if (await existing.has(name)) {
           items.push({ ...base, status: 'skipped' })
           continue

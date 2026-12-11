@@ -93,6 +93,14 @@ export function BatchImportDialog() {
                       )}
                     </span>
                     {item.message && <span className="block w-0 min-w-full text-gray-500 break-words">{item.message}</span>}
+                    {item.mridConflicts && item.mridConflicts.length > 0 && (
+                      <span className="block w-0 min-w-full text-yellow-300 break-words">
+                        {t('batchImport.mridConflicts', {
+                          count: item.mridConflicts.length,
+                          diagrams: [...new Set(item.mridConflicts.flatMap(c => c.diagrams))].sort().join(', '),
+                        })}
+                      </span>
+                    )}
                     {item.messages && item.messages.length > 0 && (
                       <button
                         type="button"

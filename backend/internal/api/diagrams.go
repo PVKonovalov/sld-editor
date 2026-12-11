@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -190,6 +191,9 @@ func (s *Server) saveDiagram(c *gin.Context) {
 	if missing := slddoc.MissingMRIDs(&d); len(missing) > 0 {
 		warn = errors.Join(warn, fmt.Errorf("%d items have no mRID (opening the diagram assigns them)", len(missing)))
 	}
+	if shared := s.sharedMRIDs(&d, name); len(shared) > 0 {
+		warn = errors.Join(warn, fmt.Errorf("mRIDs of this diagram are held by other diagrams too (%s): the DMS would join that equipment", strings.Join(shared, ", ")))
+	}
 	if dups := slddoc.DuplicateMRIDs(&d); len(dups) > 0 {
 		warn = errors.Join(warn, fmt.Errorf("%d mRIDs are held by several items (opening the diagram gives the later ones new mRIDs)", len(dups)))
 	}
@@ -342,6 +346,24 @@ func (s *Server) importDiagramXML(c *gin.Context) {
 	c.JSON(http.StatusOK, resp)
 }
 
+// sharedMRIDs names the stored diagrams other than name that hold an mRID d's equipment holds.
+func (s *Server) sharedMRIDs(d *slddoc.Diagram, name string) []string {
+	want := map[string]bool{}
+	for _, h := range slddoc.HeldMRIDs(d) {
+		want[h.MRID] = true
+	}
+	var names []string
+	for _, diagrams := range s.store.DiagramsHolding(want, name) {
+		for _, n := range diagrams {
+			if !slices.Contains(names, n) {
+				names = append(names, n)
+			}
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
 // mridConflict is an equipment item of an imported diagram whose mRID a stored diagram holds too.
 type mridConflict struct {
 	slddoc.HeldMRID
@@ -357,7 +379,7 @@ func (s *Server) mridConflicts(d *slddoc.Diagram) []mridConflict {
 	for _, h := range held {
 		want[h.MRID] = true
 	}
-	elsewhere := s.store.DiagramsHolding(want)
+	elsewhere := s.store.DiagramsHolding(want, "")
 	var out []mridConflict
 	for _, h := range held {
 		if names := elsewhere[h.MRID]; len(names) > 0 {
@@ -365,6 +387,22 @@ func (s *Server) mridConflicts(d *slddoc.Diagram) []mridConflict {
 		}
 	}
 	return out
+}
+
+// mridHolders: POST /mrids/holders?except= with a JSON list of mRIDs answers {holders}: for each that equipment of a
+// stored diagram other than except holds, the names of those diagrams. The client asks it before pasting what was cut
+// from another diagram.
+func (s *Server) mridHolders(c *gin.Context) {
+	var mrids []string
+	if err := c.ShouldBindJSON(&mrids); err != nil {
+		errJSON(c, http.StatusBadRequest, err)
+		return
+	}
+	want := map[string]bool{}
+	for _, m := range mrids {
+		want[m] = true
+	}
+	c.JSON(http.StatusOK, gin.H{"holders": s.store.DiagramsHolding(want, c.Query("except"))})
 }
 
 // renewMRIDs: POST /renew-mrids gives every item of the posted diagram a new mRID (slddoc.RenewMRIDs), the

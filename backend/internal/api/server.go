@@ -138,6 +138,7 @@ func (s *Server) routes() {
 	grp.PUT("/diagrams/tracing-image", s.putTracingImage)
 	grp.POST("/repair", s.repairDiagram)
 	grp.POST("/renew-mrids", s.renewMRIDs)
+	grp.POST("/mrids/holders", s.mridHolders)
 	grp.POST("/designations", s.planDesignations)
 	grp.POST("/render", s.renderPreview)
 	grp.POST("/render/fragments", s.renderPreviewFragments)

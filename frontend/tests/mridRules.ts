@@ -40,4 +40,14 @@ check(moved.elements[0].mrid === src.elements[0].mrid, 'cut + paste keeps mRID w
 // move into a diagram that holds it: new one
 const clash = ops.ensureMrids(ops.placeCustomElement(src, cutT, { x: 200, y: 200 }, sym, p => p, undefined, false, false, true))
 check(clash.elements[1].mrid !== clash.elements[0].mrid && clash.elements[0].mrid === src.elements[0].mrid, 'paste of a cut into a diagram holding the mRID gets a new one')
+// splitting a wire: the first piece keeps the id, mrid and fromMrid and loses toMrid; the new piece gets a new mrid and
+// the old toMrid, and no fromMrid
+const wire: any = { id: 5, kind: 'BusWork', layer: 1, from: 1, to: 2, points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], mrid: 'wire-m', fromMrid: 'from-t', toMrid: 'to-t' }
+const split = ops.splitWireAt({ ...base, nodes: [{ id: 1, x: 0, y: 0 }, { id: 2, x: 100, y: 0 }, { id: 3, x: 50, y: 0 }], connectors: [wire] }, wire, 0, { x: 50, y: 0 }, 3)
+const first = split.connectors.find((c: any) => c.id === 5)!
+const second = split.connectors.find((c: any) => c.id !== 5)!
+check(first.mrid === 'wire-m' && first.fromMrid === 'from-t' && first.toMrid === undefined, 'split: the piece keeping the id keeps mrid and fromMrid, loses toMrid')
+check(second.toMrid === 'to-t' && second.fromMrid === undefined && second.mrid === undefined, 'split: the new piece has the old toMrid, no fromMrid and no mrid yet')
+const assigned = ops.ensureMrids(split).connectors.find((c: any) => c.id !== 5)!
+check(!!assigned.mrid && assigned.mrid !== 'wire-m', 'split: the new piece is given a new mrid')
 process.exit(failed ? 1 : 0)

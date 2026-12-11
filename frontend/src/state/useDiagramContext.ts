@@ -19,6 +19,7 @@ import type {
   Point,
   ImportReport,
   ConverterMessage,
+  MridConflict,
   Revision,
   UnmatchedVoltage,
   VoltageColor,
@@ -48,6 +49,8 @@ export interface BatchImportItem {
   status: 'saved' | 'skipped' | 'failed'
   message?: string
   messages?: ConverterMessage[]
+  // The items whose mRID a stored diagram holds too (an .xsld import).
+  mridConflicts?: MridConflict[]
 }
 
 // The last multi-file import, for BatchImportDialog: the folder it

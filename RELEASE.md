@@ -7874,3 +7874,4 @@ import section.
 - 2026-12-11: mRID is a primary key: saves never generate one, the lowest id keeps a duplicate, Cut and Paste moves it.
 - 2026-12-11: Scheme "changed since export" compares a hash of what the export sent, so assigning mRIDs doesn't count.
 - 2026-12-11: .xsld import lists mRIDs held by other stored diagrams and offers "Assign new mRIDs"; Cut command added.
+- 2026-12-11: Cut pasted into another diagram checks stored diagrams for its mRIDs; save and batch import warn of shared ones.

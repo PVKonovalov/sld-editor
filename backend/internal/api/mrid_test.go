@@ -139,3 +139,48 @@ func TestSaveWarnsOfMissingMRIDs(t *testing.T) {
 		t.Errorf("mRID %q, warning %q; want none generated and a warning", r.Diagram.Elements[0].MRID, r.Warning)
 	}
 }
+
+// TestSharedMRIDsWarnedOnSave: a diagram holding an mRID another stored diagram holds (a cut whose source was never
+// saved) is saved with a warning naming it, and /mrids/holders tells which diagrams hold given mRIDs.
+func TestSharedMRIDsWarnedOnSave(t *testing.T) {
+	s := newTestServer(t)
+	const m = "0198a3c0-0000-7000-8000-000000000009"
+	d := slddoc.Diagram{Width: 100, Height: 100, LastID: 1,
+		Elements: []slddoc.Element{{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}, MRID: m}}}
+	if rec := doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=source", d); rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	rec := doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=target", d)
+	var r struct {
+		Warning string `json:"warning"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(r.Warning, "source") || strings.Contains(r.Warning, "target") {
+		t.Errorf("warning = %q, want it to name the other diagram only", r.Warning)
+	}
+
+	rec = doJSON(t, s, http.MethodPost, "/api/mrids/holders?except=target", []string{m, "unused"})
+	var h struct {
+		Holders map[string][]string `json:"holders"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &h); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.Holders[m]; len(got) != 1 || got[0] != "source" || len(h.Holders) != 1 {
+		t.Errorf("holders = %+v", h.Holders)
+	}
+	// An overwritten diagram is read again.
+	d.Elements[0].MRID = "0198a3c0-0000-7000-8000-00000000000a"
+	if rec := doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=source", d); rec.Code != http.StatusOK {
+		t.Fatal(rec.Body.String())
+	}
+	rec = doJSON(t, s, http.MethodPost, "/api/mrids/holders?except=target", []string{m})
+	var after struct {
+		Holders map[string][]string `json:"holders"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &after); err != nil || len(after.Holders) != 0 {
+		t.Errorf("after the source changed: holders = %+v, err %v", after.Holders, err)
+	}
+}

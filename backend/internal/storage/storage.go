@@ -65,6 +65,7 @@ type Store struct {
 	// generator names the program in a static SVG's comment; "" writes none.
 	generator string
 	hashes    hashCache
+	held      heldCache
 }
 
 // SetGenerator sets the program and version, generator, named in a comment of every static SVG rendered from now on.
@@ -627,9 +628,23 @@ func (s *Store) folderPath(dir string) (string, error) {
 	return s.dirPath(dir)
 }
 
-// DiagramsHolding returns, for each of mrids held by equipment of a stored diagram, the names of those diagrams in
-// name order. A diagram that can't be read is skipped.
-func (s *Store) DiagramsHolding(mrids map[string]bool) map[string][]string {
+// heldEntry is the mRIDs of one stored diagram's equipment, valid while its file keeps its time and size.
+type heldEntry struct {
+	mod   time.Time
+	size  int64
+	mrids map[string]bool
+}
+
+// heldCache remembers heldEntry by diagram name, so a lookup reads only the diagrams written since the last one.
+type heldCache struct {
+	mu sync.Mutex
+	m  map[string]heldEntry
+}
+
+// DiagramsHolding returns, for each of mrids held by equipment of a stored diagram other than except, the names of
+// those diagrams in name order. A diagram that can't be read is skipped; one read before and not written since is
+// not read again.
+func (s *Store) DiagramsHolding(mrids map[string]bool, except string) map[string][]string {
 	out := map[string][]string{}
 	if len(mrids) == 0 {
 		return out
@@ -643,17 +658,46 @@ func (s *Store) DiagramsHolding(mrids map[string]bool) map[string][]string {
 		return nil
 	})
 	sort.Strings(names)
+	s.held.mu.Lock()
+	defer s.held.mu.Unlock()
+	if s.held.m == nil {
+		s.held.m = map[string]heldEntry{}
+	}
+	live := map[string]bool{}
 	for _, name := range names {
-		d, err := s.Load(name)
+		live[name] = true
+		if name == except {
+			continue
+		}
+		path, err := s.xmlPath(name)
 		if err != nil {
 			continue
 		}
-		seen := map[string]bool{}
-		for _, h := range slddoc.HeldMRIDs(d) {
-			if mrids[h.MRID] && !seen[h.MRID] {
-				seen[h.MRID] = true
-				out[h.MRID] = append(out[h.MRID], name)
+		info, err := os.Stat(path)
+		if err != nil {
+			continue
+		}
+		entry, ok := s.held.m[name]
+		if !ok || !entry.mod.Equal(info.ModTime()) || entry.size != info.Size() {
+			d, err := s.Load(name)
+			if err != nil {
+				continue
 			}
+			entry = heldEntry{info.ModTime(), info.Size(), map[string]bool{}}
+			for _, h := range slddoc.HeldMRIDs(d) {
+				entry.mrids[h.MRID] = true
+			}
+			s.held.m[name] = entry
+		}
+		for m := range mrids {
+			if entry.mrids[m] {
+				out[m] = append(out[m], name)
+			}
+		}
+	}
+	for name := range s.held.m {
+		if !live[name] {
+			delete(s.held.m, name)
 		}
 	}
 	return out

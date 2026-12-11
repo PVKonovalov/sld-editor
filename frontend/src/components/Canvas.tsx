@@ -4,6 +4,7 @@ import { ZoomIn, ZoomOut, Maximize2, Undo2, Redo2, X as XIcon, Loader2 } from 'l
 import { useDiagramContext, type SelectionKind } from '../state/useDiagramContext'
 import { usePaletteToggle } from '../state/usePaletteToggle'
 import * as api from '../lib/api'
+import { MovedMridsDialog } from './MovedMridsDialog'
 import * as diagramOps from '../lib/diagramOps'
 import { pointsBox } from '../lib/elementBox'
 import { unboundIds, type GapKind } from '../lib/bindingOverview'
@@ -573,6 +574,7 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
   const [marquee, setMarquee] = useState<{ start: Point; current: Point } | null>(null)
   const renderedRef = useRef<HTMLDivElement>(null)
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null)
+  const [movedMrids, setMovedMrids] = useState<{ point: Point; holders: Record<string, string[]>; offsetStep: boolean } | null>(null)
   // The selection being saved via the context menu's "Save as custom
   // element…" (diagramOps.extractSelection's result) while its name dialog
   // is open.
@@ -1334,13 +1336,34 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
   function pasteClipboardOffset() {
     if (!clipboard) return
     const offset = gridSpacing * PASTE_OFFSET_STEPS * (clipboard.pastes + 1)
-    placeCopy(
-      clipboard.template,
-      { x: clipboard.centroid.x + offset, y: clipboard.centroid.y + offset },
-      snapPoint,
-      clipboard.cut,
-    )
-    setClipboard({ ...clipboard, pastes: clipboard.pastes + 1, cut: false })
+    void pasteClipboardAt({ x: clipboard.centroid.x + offset, y: clipboard.centroid.y + offset }, true)
+  }
+
+  // Pastes the clipboard with its centroid at point. A copy is new equipment. What was cut is moved and keeps its
+  // mRIDs, but not while another stored diagram still holds them (the source was not saved after the cut): then
+  // MovedMridsDialog asks whether to paste with new mRIDs.
+  async function pasteClipboardAt(point: Point, offsetStep = false) {
+    if (!clipboard) return
+    if (!clipboard.cut) {
+      placeCopy(clipboard.template, point, snapPoint)
+      if (offsetStep) setClipboard({ ...clipboard, pastes: clipboard.pastes + 1 })
+      return
+    }
+    let holders: Record<string, string[]>
+    try {
+      holders = await api.mridHolders([...diagramOps.heldMrids(clipboard.template)], diagramName ?? '')
+    } catch (e) {
+      setWarning((e as Error).message)
+      return
+    }
+    if (Object.keys(holders).length > 0) setMovedMrids({ point, holders, offsetStep })
+    else finishCutPaste(point, true, offsetStep)
+  }
+
+  function finishCutPaste(point: Point, keepMrids: boolean, offsetStep: boolean) {
+    if (!clipboard) return
+    placeCopy(clipboard.template, point, snapPoint, keepMrids)
+    setClipboard({ ...clipboard, pastes: clipboard.pastes + (offsetStep ? 1 : 0), cut: false })
   }
 
   // Duplicate (context menu, Ctrl/Cmd+D): Copy, then the first Ctrl/Cmd+V paste, so a further Ctrl/Cmd+V continues
@@ -3481,9 +3504,7 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
             label: t('contextMenu.paste'),
             disabled: clipboard === null,
             onSelect: () => {
-              if (!clipboard) return
-              placeCopy(clipboard.template, contextMenu.diagramPoint, snapPoint, clipboard.cut)
-              if (clipboard.cut) setClipboard({ ...clipboard, cut: false })
+              void pasteClipboardAt(contextMenu.diagramPoint)
             },
           },
           ...(selection.size > 0 ? [{ label: t('contextMenu.delete'), onSelect: deleteSelected }] : []),
@@ -4759,6 +4780,16 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
         <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded bg-surface-700/90 px-3 py-1 text-xs text-gray-200 shadow">
           {t(topologyPick.mode === 'join' ? 'canvas.connectToHint' : 'canvas.createWireToHint')}
         </div>
+      )}
+      {movedMrids && (
+        <MovedMridsDialog
+          holders={movedMrids.holders}
+          onCancel={() => setMovedMrids(null)}
+          onNewMrids={() => {
+            finishCutPaste(movedMrids.point, false, movedMrids.offsetStep)
+            setMovedMrids(null)
+          }}
+        />
       )}
       {contextMenu && (
         <ContextMenu

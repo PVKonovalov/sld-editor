@@ -120,6 +120,11 @@ The diagrams feed the Power Grid Model fork (`PVKonovalov/power-grid-model`, inp
       PSS/E columns of a PSCAD technical note's power-flow table), with the differences.
 
 ## CIM import - export
+
+- [ ] CIM export: two diagrams of the local corpus fail PowSyBl's `cim-tools check` with "Fictitious voltage level
+      without reference" (a derived `..._VL` voltage level no container refers to). Found when checking the mRID
+      change; it predates it (same result with and without mRIDs). Find the diagrams by running `check` on the exports
+      of `diagrams/`; fix in slddoc's CIM export.
 - [x] Element Object link:28 should be used with CIM class EnergyConsumer or cim:EnergySource
 - [x] CIM classes for elements should be configured in the yaml configuration file. Now its hardcoded.
 - [ ] Keep everything a CIM model holds through import and export, not only what the editor draws (mRIDs of

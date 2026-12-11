@@ -283,6 +283,12 @@ export async function importDiagramXML(
   return { diagram: normalizeDiagram(data.diagram), mridDuplicates: data.mridDuplicates ?? [], mridConflicts: data.mridConflicts ?? [] }
 }
 
+/** For each of mrids that equipment of a stored diagram other than except holds, the names of those diagrams. */
+export async function mridHolders(mrids: string[], except: string): Promise<Record<string, string[]>> {
+  const res = await fetch(`${BASE}/mrids/holders?except=${encodeURIComponent(except)}`, await jsonBody('POST', mrids))
+  return (await asJSON<{ holders: Record<string, string[]> }>(res)).holders
+}
+
 /** Gives every item of diagram a new mRID (the user's "Assign new mRIDs" for an imported copy); nothing is saved. */
 export async function renewMrids(diagram: Diagram): Promise<Diagram> {
   const res = await fetch(`${BASE}/renew-mrids`, await jsonBody('POST', diagram))

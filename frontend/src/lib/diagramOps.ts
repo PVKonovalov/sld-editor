@@ -4109,7 +4109,7 @@ function tapWireAt(diagram: Diagram, nodeId: number, exceptId: number, avoid?: S
 
 /** Splits wire c at point at, on its segment k, into two wires meeting on Node nodeId. The first piece keeps
  * c's id and electrical parameters, the second gets a fresh id and none. */
-function splitWireAt(diagram: Diagram, c: Connector, k: number, at: Point, nodeId: number): Diagram {
+export function splitWireAt(diagram: Diagram, c: Connector, k: number, at: Point, nodeId: number): Diagram {
   const ids = new IdSequence(diagram)
   const secondId = ids.take()
   return {
