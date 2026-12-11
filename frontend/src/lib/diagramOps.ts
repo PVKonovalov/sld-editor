@@ -31,6 +31,7 @@ import type {
 } from '../types'
 import { t } from '../i18n'
 import { circularArcThrough, defaultArcBulge } from './arc'
+import { isHelper } from './helperClasses'
 import { newMrid } from './mrid'
 import { nearestPointOnSegment, nearestSegmentOnPolyline } from './geometry'
 import { traceNetwork, type TraceStart } from './trace'
@@ -3273,7 +3274,7 @@ function pruneFunctions(diagram: Diagram): Diagram {
   let functions = diagram.functions ?? []
   for (;;) {
     const used = new Set<number>()
-    for (const e of diagram.elements) if (e.function) used.add(e.function)
+    for (const e of diagram.elements) if (e.function && !isHelper(e)) used.add(e.function)
     for (const f of functions) if (f.parent) used.add(f.parent)
     const kept = functions.filter(f => used.has(f.id) || f.pinned)
     if (kept.length === functions.length) break
@@ -6795,7 +6796,7 @@ function removeEmpty(diagram: Diagram, removable: (f: DiagramFunction) => boolea
   let functions = diagram.functions ?? []
   for (;;) {
     const used = new Set<number>()
-    for (const e of diagram.elements) if (e.function) used.add(e.function)
+    for (const e of diagram.elements) if (e.function && !isHelper(e)) used.add(e.function)
     for (const f of functions) if (f.parent) used.add(f.parent)
     const kept = functions.filter(f => f.kind === 'voltageLevel' || used.has(f.id) || !removable(f))
     if (kept.length === functions.length) break
@@ -6803,15 +6804,32 @@ function removeEmpty(diagram: Diagram, removable: (f: DiagramFunction) => boolea
   }
   if (functions.length === (diagram.functions ?? []).length) return diagram
   const ids = new Set(functions.map(f => f.id))
-  return { ...diagram, functions: functions.map(f => (f.pair && !ids.has(f.pair) ? { ...f, pair: undefined } : f)) }
+  return {
+    ...diagram,
+    elements: diagram.elements.map(e => (e.function && !ids.has(e.function) ? { ...e, function: undefined } : e)),
+    functions: functions.map(f => (f.pair && !ids.has(f.pair) ? { ...f, pair: undefined } : f)),
+  }
+}
+
+/** Clears the function of every drawing helper (isHelper): helpers never belong to a connection. diagram itself when
+ * none has one. */
+export function clearHelperFunctions(diagram: Diagram): Diagram {
+  if (!diagram.elements.some(e => e.function && isHelper(e))) return diagram
+  return { ...diagram, elements: diagram.elements.map(e => (e.function && isHelper(e) ? { ...e, function: undefined } : e)) }
 }
 
 /** Why function id can't be deleted: it holds elements or other functions (move or release them first). */
 export function deleteRefusal(diagram: Diagram, id: number): HierarchyRefusal | null {
   const f = functionById(diagram, id)
   if (!f) return 'nothing'
-  if (diagram.elements.some(e => e.function === id) || (diagram.functions ?? []).some(g => g.parent === id)) return 'notEmpty'
+  if (deleteBlockers(diagram, id).length > 0 || (diagram.functions ?? []).some(g => g.parent === id)) return 'notEmpty'
   return null
+}
+
+/** The elements that keep connection id from being deleted: its own, not counting drawing helpers (the tree hides
+ * them and the delete clears them). */
+export function deleteBlockers(diagram: Diagram, id: number): DiagramElement[] {
+  return diagram.elements.filter(e => e.function === id && !isHelper(e))
 }
 
 /** Deletes an empty connection (deleteRefusal); the connection paired with it becomes unpaired. */
@@ -6819,6 +6837,7 @@ export function deleteFunction(diagram: Diagram, id: number): Diagram {
   if (deleteRefusal(diagram, id)) return diagram
   return {
     ...diagram,
+    elements: diagram.elements.map(e => (e.function === id ? { ...e, function: undefined } : e)),
     functions: (diagram.functions ?? []).filter(f => f.id !== id).map(f => (f.pair === id ? { ...f, pair: undefined } : f)),
   }
 }
@@ -6867,6 +6886,7 @@ export function applyHierarchy(diagram: Diagram, h: HierarchyProposal): Diagram 
     lastId: ids.lastId,
     functions,
     elements: diagram.elements.map(e => {
+      if (isHelper(e)) return e.function ? { ...e, function: undefined } : e
       const fn = assigned.get(e.id)
       return fn !== undefined && known.has(fn) && !(e.function && known.has(e.function)) ? { ...e, function: fn } : e
     }),

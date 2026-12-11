@@ -1,6 +1,6 @@
 // The hierarchy edits (connections: create, move, merge, split, delete) and the tree; run with `npm run test:hierarchy`.
 import * as ops from '../src/lib/diagramOps'
-import { hierarchyTree } from '../src/lib/bindingOverview'
+import { hierarchyTree, nodeRows } from '../src/lib/bindingOverview'
 import { buildHierarchy, isConnection, nameMismatch } from '../src/lib/hierarchy'
 
 let failed = 0
@@ -150,4 +150,25 @@ check(swept.functions.map((f: any) => f.id).join() === '1,4,5,6', 'Delete empty 
 check(ops.deleteRefusal(holder, 4) === 'notEmpty' && ops.deleteRefusal(holder, 3) === null && ops.deleteFunction(holder, 3).functions.every((f: any) => f.id !== 3), 'delete: refused while it holds elements, an empty pinned one can be deleted by hand')
 const saved: any = ops.applyHierarchy(bare, { ...proposal, functions: [...proposal.functions, { id: -9, parent: -1, kind: 'other', code: 'X', number: 1 }] })
 check(saved.functions.length === 3, 'Save hierarchy drops the empty unpinned connections of the proposal')
+
+// drawing helpers never belong to a connection
+const helperFns: any[] = [
+  { id: 1, kind: 'voltageLevel', code: 'E', number: 1 },
+  { id: 2, parent: 1, kind: 'other', code: 'X', number: 1 },
+  { id: 3, parent: 1, kind: 'other', code: 'X', number: 2, pinned: true },
+  { id: 4, parent: 1, kind: 'outgoingFeeder', code: 'H', number: 1 },
+]
+const junction = (id: number, fn: number): any => ({ ...el(id, '', fn), class: 'JunctionPoint', shape: '7' })
+const helped: any = { ...plain, functions: helperFns, elements: [junction(50, 2), junction(51, 3), { ...el(52, 'Q1', 4) }, junction(53, 4)] }
+check(ops.deleteBlockers(helped, 3).length === 0 && ops.deleteRefusal(helped, 3) === null, 'a connection held only by helpers is empty and deletable, pinned or not')
+check(ops.deleteBlockers(helped, 4).map((e: any) => e.id).join() === '52', 'the delete blockers are the visible elements only')
+const swept2 = ops.pruneEmptyConnections(helped)
+check(swept2.functions.map((f: any) => f.id).join() === '1,3,4' && swept2.elements.find((e: any) => e.id === 50).function === undefined, 'a connection of helpers only is dropped with the next tidy, its helpers lose the function')
+check(ops.pruneEmptyConnections(helped).elements.find((e: any) => e.id === 53).function === 4, 'tidy alone keeps a helper function inside a live connection')
+check(ops.clearHelperFunctions(helped).elements.every((e: any) => e.class !== 'JunctionPoint' || e.function === undefined) && ops.clearHelperFunctions(plain) === plain, 'every hierarchy edit clears the helper functions')
+check(ops.deleteFunction(helped, 3).elements.find((e: any) => e.id === 51).function === undefined && ops.deleteFunction(helped, 3).functions.every((f: any) => f.id !== 3), 'deleting a helper-only connection clears the helpers pointing to it')
+const rowsH: any[] = [{ id: 53, kind: 'element', name: '', typeName: 'J', bindings: {}, function: 4, helper: true }, { id: 52, kind: 'element', name: 'Q1', typeName: 'B', bindings: {}, function: 4 }]
+const treeH = hierarchyTree(helperFns, new Map([[53, 4]]), rowsH)
+check(nodeRows(treeH[0].children.find((n: any) => n.fn?.id === 4)).map((r: any) => r.id).join() === '52', 'tree: a helper row is not in the connection its function names')
+
 process.exit(failed ? 1 : 0)

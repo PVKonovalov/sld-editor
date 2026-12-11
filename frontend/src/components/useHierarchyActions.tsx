@@ -35,7 +35,8 @@ export function useHierarchyActions(): {
   const selectedIds = [...selection].filter(([, kind]) => kind === 'element').map(([id]) => id)
   const unitCode = (kind: ConnectionKind) => config?.designations?.units[UNIT_CONFIG_KEY[kind]]
   const refusal = (r: diagramOps.HierarchyRefusal) => t(`hierarchy.refused.${r}`)
-  const tidy = (edit: (d: Diagram) => Diagram) => (d: Diagram) => diagramOps.pruneEmptyConnections(edit(d))
+  const tidy = (edit: (d: Diagram) => Diagram) => (d: Diagram) =>
+    diagramOps.pruneEmptyConnections(diagramOps.clearHelperFunctions(edit(d)))
 
   return {
     note,
@@ -56,7 +57,7 @@ export function useHierarchyActions(): {
       if (why) return setNote(refusal(why))
       setNote(null)
       const moved = diagram.elements.filter(e => e.function === from).map(e => e.id)
-      void run(d => diagramOps.mergeFunctions(d, from, into), moved)
+      void run(tidy(d => diagramOps.mergeFunctions(d, from, into)), moved)
     },
     split(from) {
       if (!diagram) return
@@ -65,18 +66,21 @@ export function useHierarchyActions(): {
       if (why) return setNote(refusal(why))
       setNote(null)
       const moved = diagram.elements.filter(e => e.function === from && chosen.has(e.id)).map(e => e.id)
-      void run(d => diagramOps.splitFunction(d, from, chosen).diagram, moved)
+      void run(tidy(d => diagramOps.splitFunction(d, from, chosen).diagram), moved)
     },
     remove(id) {
       if (!diagram) return
       const why = diagramOps.deleteRefusal(diagram, id)
-      if (why) return setNote(refusal(why))
+      if (why) {
+        const names = diagramOps.deleteBlockers(diagram, id).map(e => e.name || `#${e.id}`)
+        return setNote(names.length > 0 ? `${refusal(why)} (${names.slice(0, 5).join(', ')}${names.length > 5 ? ', …' : ''})` : refusal(why))
+      }
       setNote(null)
-      updateDiagram(d => diagramOps.deleteFunction(d, id))
+      updateDiagram(tidy(d => diagramOps.deleteFunction(d, id)))
     },
     removeEmpty(level) {
       setNote(null)
-      updateDiagram(d => diagramOps.deleteEmptyConnections(d, level))
+      updateDiagram(tidy(d => diagramOps.deleteEmptyConnections(d, level)))
     },
     create(level, kind, name, ids) {
       if (!diagram) return
@@ -87,7 +91,7 @@ export function useHierarchyActions(): {
         const made = diagramOps.addFunction(d, level, kind, code?.code ?? 'X', code?.digits ?? 0, chosen)
         return name.trim() ? diagramOps.updateFunction(made.diagram, made.id, { name: name.trim() }, new Set()) : made.diagram
       }
-      if (chosen.length === 0) updateDiagram(add)
+      if (chosen.length === 0) updateDiagram(tidy(add))
       else void run(tidy(add), chosen)
     },
     confirm: f => updateDiagram(d => diagramOps.updateFunction(d, f.id, { guessed: undefined })),

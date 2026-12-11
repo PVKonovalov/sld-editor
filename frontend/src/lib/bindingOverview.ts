@@ -1,39 +1,13 @@
-import type { Binding, BindingKind, Diagram, DiagramElement, DiagramFunction, ElementSymbol } from '../types'
+import type { Binding, BindingKind, Diagram, DiagramFunction, ElementSymbol } from '../types'
 import { functionSegment, type BindingTarget } from './diagramOps'
 import { elementDisplayName } from './elementCatalogI18n'
 import { t, type TranslationKey } from '../i18n'
+import { expectsBinding } from './helperClasses'
 import { BAR_INSTRUMENT_SHAPE, DIGITAL_DEVICE_SHAPE, LABEL_SHAPE } from './paletteItem'
 
 export const BINDING_KINDS: BindingKind[] = ['equipment', 'meas1', 'meas2', 'jump']
 
-/** Drawing shapes and topology helpers: never expected to be bound, listed only when they carry a binding. */
-const UNBOUND_CLASSES = new Set<string>([
-  'Line',
-  'Arc',
-  'Polygon',
-  'Rectangle',
-  'Circle',
-  'Arrow',
-  'Container',
-  'Picture',
-  'Road',
-  'ConnectorArrow',
-  'ConnectorPoint',
-  'JunctionPoint',
-  'Fork',
-  'NonIntersection',
-  'CableConnector',
-  'CableJoint',
-  'TwoTerminalBox',
-  'Ground',
-  'Chassis',
-  'HalfChassis',
-])
-
-/** Reports whether el is expected to carry a binding. */
-export function expectsBinding(el: DiagramElement): boolean {
-  return !UNBOUND_CLASSES.has(el.class)
-}
+export { expectsBinding }
 
 /** A bindable item: an element, digital device, text label or wire, with its shape (a wire: "") and binding fields. */
 export interface Bindable {
@@ -62,7 +36,7 @@ export function bindables(diagram: Diagram): Bindable[] {
     componentType: i.componentType,
   })
   for (const e of diagram.elements) {
-    out.push({ target: { kind: 'element', id: e.id }, shape: e.shape, expected: expectsBinding(e), name: e.name ?? '', sub: e.class, function: e.function, ...fields(e) })
+    out.push({ target: { kind: 'element', id: e.id }, shape: e.shape, expected: expectsBinding(e), name: e.name ?? '', sub: e.class, function: expectsBinding(e) ? e.function : undefined, ...fields(e) })
   }
   for (const d of diagram.digitalDevices) {
     out.push({ target: { kind: 'digitaldevice', id: d.id }, shape: DIGITAL_DEVICE_SHAPE, expected: true, name: d.name ?? '', ...fields(d) })
@@ -137,6 +111,8 @@ export interface OverviewRow {
   typeName: string
   bindings: Partial<Record<BindingKind, Binding>>
   function?: number
+  /** A drawing helper listed for its binding: it is never in a connection, whatever its saved function says. */
+  helper?: boolean
 }
 
 function byKind(bindings: Binding[] | undefined): Partial<Record<BindingKind, Binding>> {
@@ -158,6 +134,7 @@ export function overviewRows(diagram: Diagram, symbols: ElementSymbol[], names: 
       typeName: typeName(i, bySymbol, names),
       bindings: byKind(i.bindings),
       function: i.function,
+      helper: i.target.kind === 'element' && !i.expected,
     }))
 }
 
@@ -205,8 +182,8 @@ export function hierarchyTree(
   for (const r of rows) {
     let target: OverviewNode | undefined
     if (r.kind === 'element') {
-      const own = r.function && nodes.has(r.function) ? r.function : undefined
-      const fn = own ?? assign.get(r.id)
+      const own = !r.helper && r.function && nodes.has(r.function) ? r.function : undefined
+      const fn = r.helper ? undefined : (own ?? assign.get(r.id))
       const node = fn !== undefined ? nodes.get(fn) : undefined
       if (node && node.fn?.kind === 'voltageLevel') target = poolOf(node.fn.id)
       else target = node ?? poolOf(own === undefined ? (pool.get(r.id) ?? 0) : 0)
