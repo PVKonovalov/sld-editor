@@ -12,15 +12,16 @@ const item = 'block w-full text-left px-3 py-1 hover:bg-surface-600'
 type Mode = 'menu' | 'move' | 'new'
 
 /** The context menu of one or several elements of the tree: Move to connection…, New connection from selected (kind and
- * name in the menu), Move to Unassigned, Release pin. With drop set it is the menu of a drop on a voltage level: New
- * connection from these…, Leave unassigned. level is where a new connection is made; moveToPool records where the
- * elements were. */
+ * name in the menu), Move to Unassigned, Release pin. With dropLevel set it is the menu of a drop on that voltage level:
+ * New connection from these…, Leave unassigned. A new connection never guesses its level: the one level the elements
+ * are in, else the form asks (elements in no level), else it is refused (elements in several levels). */
 export function ElementMenu({
   ids,
   x,
   y,
-  level,
-  drop,
+  levels,
+  noLevel,
+  dropLevel,
   actions,
   moveToPool,
   onClose,
@@ -28,17 +29,23 @@ export function ElementMenu({
   ids: number[]
   x: number
   y: number
-  level: number
-  drop: boolean
+  /** The voltage levels the elements are in, and whether some are in none; dropLevel is the level they were dropped on. */
+  levels: number[]
+  noLevel: boolean
+  dropLevel?: number
   actions: ReturnType<typeof useHierarchyActions>
   moveToPool: (ids: number[]) => void
   onClose: () => void
 }) {
   const { diagram, updateDiagram } = useDiagramContext()
+  const drop = dropLevel !== undefined
   const [mode, setMode] = useState<Mode>('menu')
   if (!diagram) return null
   const kindName = (k: keyof typeof FUNCTION_KIND_LABEL) => t(FUNCTION_KIND_LABEL[k])
   const connections = (diagram.functions ?? []).filter(isConnection)
+  const levelChoices = (diagram.functions ?? [])
+    .filter(f => f.kind === 'voltageLevel')
+    .map(f => ({ id: f.id, label: diagramOps.functionTitle(f, kindName(f.kind)) }))
   const pinned = diagram.elements.some(e => ids.includes(e.id) && e.pinned)
   const run = (f: () => void) => {
     f()
@@ -81,7 +88,14 @@ export function ElementMenu({
             {diagramOps.functionTitle(f, kindName(f.kind))} — {kindName(f.kind)}
           </button>
         ))}
-      {mode === 'new' && <NewConnectionForm onCancel={onClose} onCreate={(kind, name) => run(() => actions.create(level, kind, name, ids))} />}
+      {mode === 'new' && levels.length > 1 && !drop && <div className="px-3 py-2 max-w-64 text-amber-200">{t('hierarchy.refused.severalLevels')}</div>}
+      {mode === 'new' && (drop || levels.length <= 1) && (
+        <NewConnectionForm
+          levels={!drop && (noLevel || levels.length === 0) ? levelChoices : undefined}
+          onCancel={onClose}
+          onCreate={(kind, name, picked) => run(() => actions.create(dropLevel ?? (noLevel || levels.length === 0 ? picked : levels[0]), kind, name, ids))}
+        />
+      )}
     </div>
   )
 }

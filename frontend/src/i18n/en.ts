@@ -841,6 +841,8 @@ export const dictionary = {
   'hierarchy.newConnectionMenu': 'New connection…',
   'hierarchy.newFromSelected': 'New connection from selected',
   'hierarchy.newFromThese': 'New connection from these…',
+  'hierarchy.level': 'Voltage level',
+  'hierarchy.refused.severalLevels': 'A connection belongs to one voltage level, and the selected elements are in several. Select the elements of one level (a transformer has a paired connection on each side).',
   'hierarchy.leaveUnassigned': 'Leave unassigned',
   'hierarchy.create': 'Create',
   'hierarchy.moveToPool': 'Move to Unassigned',

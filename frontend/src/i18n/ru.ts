@@ -837,6 +837,8 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'hierarchy.newConnectionMenu': 'Новое присоединение…',
   'hierarchy.newFromSelected': 'Новое присоединение из выделенных',
   'hierarchy.newFromThese': 'Новое присоединение из этих…',
+  'hierarchy.level': 'Класс напряжения',
+  'hierarchy.refused.severalLevels': 'Присоединение принадлежит одному классу напряжения, а выделенные элементы лежат в нескольких. Выделите элементы одного класса (у трансформатора на каждой стороне своё парное присоединение).',
   'hierarchy.leaveUnassigned': 'Оставить нераспределёнными',
   'hierarchy.create': 'Создать',
   'hierarchy.moveToPool': 'Перенести в «Не распределено»',

@@ -259,10 +259,14 @@ export function BindingsOverview({
     }
     return 0;
   };
-  const levelOfIds = (ids: number[]): number => {
+  const levelsOfIds = (ids: number[]): { levels: number[]; noLevel: boolean } => {
+    const found = new Set<number>();
     const levels = tree.filter((n) => n.fn?.kind === "voltageLevel");
-    const own = levels.find((n) => nodeRows(n).some((r) => r.kind === "element" && ids.includes(r.id)));
-    return (own ?? levels[0])?.fn?.id ?? 0;
+    const levelIds = levels
+      .filter((n) => nodeRows(n).some((r) => r.kind === "element" && ids.includes(r.id)))
+      .map((n) => n.fn!.id);
+    for (const n of levels) for (const r of nodeRows(n)) if (r.kind === "element") found.add(r.id);
+    return { levels: levelIds, noLevel: ids.some((id) => !found.has(id)) };
   };
   const moveTo = (ids: number[], target: number) => {
     if (target === 0) {
@@ -973,8 +977,9 @@ export function BindingsOverview({
           ids={menu.ids}
           x={menu.x}
           y={menu.y}
-          level={menu.drop ?? levelOfIds(menu.ids)}
-          drop={menu.drop !== undefined}
+          levels={levelsOfIds(menu.ids).levels}
+          noLevel={levelsOfIds(menu.ids).noLevel}
+          dropLevel={menu.drop}
           actions={actions}
           moveToPool={(ids) => moveTo(ids, 0)}
           onClose={() => setMenu(null)}
