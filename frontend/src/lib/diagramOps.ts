@@ -6793,6 +6793,12 @@ export function deleteFunction(diagram: Diagram, id: number): Diagram {
   }
 }
 
+/** Renames voltage class id (its color and elements stay); diagram itself when it already has that name. */
+export function renameVoltageClass(diagram: Diagram, id: number, name: string): Diagram {
+  if (diagram.voltageClasses.every(vc => vc.id !== id || vc.name === name)) return diagram
+  return { ...diagram, voltageClasses: diagram.voltageClasses.map(vc => (vc.id === id ? { ...vc, name } : vc)) }
+}
+
 /** Releases the hand decisions: the pin of the elements ids and of the functions functionIds (all pinned ones when
  * both are omitted), so Enumerate may decide them again. diagram itself when nothing was pinned. */
 export function releasePins(diagram: Diagram, ids?: ReadonlySet<number>, functionIds?: ReadonlySet<number>): Diagram {

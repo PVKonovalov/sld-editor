@@ -144,7 +144,7 @@ Defaults of the Settings panel for a diagram that hasn't saved its own.
 
 | Key | Type | Env | Default | Meaning |
 |---|---|---|---|---|
-| `voltage_colors` | list of `{name, color}` | no | empty | Standard voltage classes offered when adding a class to a diagram and by **Match preset colors…**. A diagram's own classes never change it. A CIM import whose voltages no entry names offers to append them; the editor then rewrites the file after the last entry, keeping its comments. |
+| `voltage_colors` | list of `{name, color}` | no | empty | Standard voltage classes offered when adding a class to a diagram and by **Match preset colors…**. A diagram's own classes never change it. Classes may share a color: an imported drawing (`.svg`, `.xsde`, RSDU scheme) takes the first of them, so list the usual class of a color first; the import log offers the others. A CIM import whose voltages no entry names offers to append them; the editor then rewrites the file after the last entry, keeping its comments. |
 | `voltage_color_tolerance` | number | no | 24 | How close (Euclidean RGB distance, 0–441) a diagram's class color must be to a preset to be offered for replacement; each color matches only its nearest preset. 0 = exact only. Shipped: 60. |
 
 ### state_colors, fpi_state_colors, position_states

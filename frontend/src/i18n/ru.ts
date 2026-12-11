@@ -242,6 +242,7 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'importLog.nodes': 'Узлы',
   'importLog.voltageClasses': 'Классы напряжения (использование)',
   'importLog.defaultVoltage': 'Напряжение по умолчанию',
+  'importLog.sharedColor': 'Цвет общий для классов ({{count}}): выберите нужный',
   'importLog.noDefaultVoltage': '— нет —',
   'importLog.skipped': 'Пропущено (неподдерживаемые типы)',
   'importLog.unknownType': 'Неизвестный тип',

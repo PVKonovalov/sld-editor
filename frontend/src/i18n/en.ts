@@ -237,6 +237,7 @@ export const dictionary = {
   'importLog.nodes': 'Nodes',
   'importLog.voltageClasses': 'Voltage classes (usage)',
   'importLog.defaultVoltage': 'Default voltage',
+  'importLog.sharedColor': 'Color shared by {{count}} classes: choose the right one',
   'importLog.noDefaultVoltage': '— none —',
   'importLog.skipped': 'Skipped (unsupported types)',
   'importLog.unknownType': 'Unknown type',

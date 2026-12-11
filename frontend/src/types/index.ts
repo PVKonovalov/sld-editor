@@ -871,6 +871,8 @@ export interface ImportReport {
   duplicateIds?: DuplicateIdGroup[]
   duplicateMrids?: DuplicateMridGroup[]
   mridConflicts?: MridConflict[]
+  // Voltage classes whose color several voltage_colors presets share: the names to choose from, in config order.
+  voltageChoices?: { id: number; color: string; candidates: string[]; taken: string }[]
 }
 
 // GET /api/diagrams/open: the diagram as repaired on the server (repaired

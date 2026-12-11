@@ -452,6 +452,17 @@ type importReport struct {
 	Failed         []string             `json:"failed"`
 	// DuplicateIDs are the ids several imported items shared, each holder with the id it was given (empty when none).
 	DuplicateIDs []slddoc.DuplicateGroup `json:"duplicateIds"`
+	// VoltageChoices are the extracted voltage classes whose color several voltage_colors presets share.
+	VoltageChoices []voltageChoice `json:"voltageChoices"`
+}
+
+// voltageChoice is a voltage class whose color is shared by several presets: Candidates are their names in
+// voltage_colors order, Taken the one the class was given (the first).
+type voltageChoice struct {
+	ID         int      `json:"id"`
+	Color      string   `json:"color"`
+	Candidates []string `json:"candidates"`
+	Taken      string   `json:"taken"`
 }
 
 type importSkippedEntry struct {
@@ -493,6 +504,7 @@ func newImportReport(r slddoc.Report) importReport {
 		Skipped:        skipped,
 		Failed:         failed,
 		DuplicateIDs:   duplicateIDs,
+		VoltageChoices: []voltageChoice{},
 	}
 }
 
@@ -517,18 +529,48 @@ func (s *Server) importDiagramSVG(c *gin.Context) {
 	s.prepareDiagram(d, true)
 	c.JSON(http.StatusOK, gin.H{
 		"diagram": d,
-		"report":  newImportReport(report),
+		"report":  s.importReportFor(report, d),
 	})
 }
 
-// voltageHints maps each configured voltage color (lowercase) to its class name, for slddoc.Extract.
+// voltageHints maps each configured voltage color (lowercase) to its class name, for slddoc.Extract. A color several
+// presets share gets the first of them in voltage_colors order.
 func (s *Server) voltageHints() map[string]string {
 	presets := s.voltageColors()
 	hints := make(map[string]string, len(presets))
 	for _, vc := range presets {
-		hints[strings.ToLower(strings.TrimSpace(vc.Color))] = vc.Name
+		color := strings.ToLower(strings.TrimSpace(vc.Color))
+		if _, ok := hints[color]; !ok {
+			hints[color] = vc.Name
+		}
 	}
 	return hints
+}
+
+// voltageChoices lists the voltage classes of d whose color is shared by several presets.
+func (s *Server) voltageChoices(d *slddoc.Diagram) []voltageChoice {
+	presets := s.voltageColors()
+	out := []voltageChoice{}
+	for _, vc := range d.VoltageClasses {
+		color := strings.ToLower(strings.TrimSpace(vc.Color))
+		var names []string
+		for _, p := range presets {
+			if strings.ToLower(strings.TrimSpace(p.Color)) == color {
+				names = append(names, p.Name)
+			}
+		}
+		if len(names) > 1 {
+			out = append(out, voltageChoice{ID: vc.ID, Color: vc.Color, Candidates: names, Taken: vc.Name})
+		}
+	}
+	return out
+}
+
+// importReportFor is newImportReport with the voltage choices of the extracted diagram d.
+func (s *Server) importReportFor(r slddoc.Report, d *slddoc.Diagram) importReport {
+	rep := newImportReport(r)
+	rep.VoltageChoices = s.voltageChoices(d)
+	return rep
 }
 
 type importedPage struct {
@@ -566,7 +608,7 @@ func (s *Server) importDiagramXSDE(c *gin.Context) {
 		}
 		rewriteImportedShapes(d)
 		s.prepareDiagram(d, true)
-		out = append(out, importedPage{Page: i + 1, Title: p.Title, Diagram: d, Report: newImportReport(report)})
+		out = append(out, importedPage{Page: i + 1, Title: p.Title, Diagram: d, Report: s.importReportFor(report, d)})
 	}
 	if messages == nil {
 		messages = []xsde2svg.Message{}

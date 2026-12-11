@@ -132,7 +132,7 @@ func (s *Server) fetchScheme(c *gin.Context, f binding.SVGFetcher) {
 	folder, name := fetchedPlace(fetched)
 	c.JSON(http.StatusOK, gin.H{
 		"diagram": d,
-		"report":  newImportReport(report),
+		"report":  s.importReportFor(report, d),
 		"file":    fetched.File,
 		"folder":  folder,
 		"name":    name,

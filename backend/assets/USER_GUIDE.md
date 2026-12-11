@@ -223,7 +223,8 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
 - Several files at once are saved straight into the current folder; existing names are skipped, and the summary
   dialog can overwrite them.
 - An `.svg` import (an xsde2svg drawing) shows an **import log**: what was recognised, the voltage classes found and
-  what was skipped. **File → Show import log** reopens it. When the file gives one id to several items (a Powerflow
+  what was skipped. A voltage class whose color several `voltage_colors` entries share (10, 17, 11 and 10.5 kV are all
+  drawn in one color) gets the first of them; its row in the log is a list to pick another class of that color from. **File → Show import log** reopens it. When the file gives one id to several items (a Powerflow
   arrow and its reading, say), the log has a **Duplicate ids** table: the id in the file, each item's type and name,
   and the id it has now. The first item keeps its id and the others were renumbered automatically; to choose your own,
   type a free whole number in the last column and leave the field (**Ctrl+Z** undoes it). Labels linked to the item
@@ -2286,7 +2287,7 @@ itself replaces the workplace color of the same name. Without a workplace, diagr
 palette lose those colors (they fall back to the default stroke).
 
 Colours matter to the editor: the import groups objects into **voltage classes** by color and names a class after the
-`voltage_colors` entry of the same color. Wrong or missing colors show up as merged or unnamed voltage classes in the
+`voltage_colors` entry of the same color (the first one when several share it: list the usual class of a color first). Wrong or missing colors show up as merged or unnamed voltage classes in the
 import log. To match your Modus installation, replace `workplace.xml` with your own workplace file.
 
 ## Keyboard shortcuts {#shortcuts}

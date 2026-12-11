@@ -288,6 +288,8 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
     setDefaultVoltage(voltage)
   }
 
+  const choices = new Map((report.voltageChoices ?? []).map(c => [c.id, c.candidates]))
+
   function show(id: number, known?: 'connector' | 'element') {
     onClose()
     const kind: 'connector' | 'element' = known ?? (diagram?.connectors.some(c => c.id === id) ? 'connector' : 'element')
@@ -369,7 +371,22 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
                       className="inline-block w-3 h-3 rounded-sm border border-surface-600 shrink-0"
                       style={{ background: vc.color }}
                     />
-                    <span className="flex-1 text-gray-100 truncate">{vc.name}</span>
+                    {choices.has(vc.id) ? (
+                      <select
+                        className="flex-1 min-w-0 bg-surface-800 border border-surface-600 rounded px-1 py-0.5 text-gray-100"
+                        title={t('importLog.sharedColor', { count: choices.get(vc.id)!.length })}
+                        value={vc.name}
+                        onChange={e => updateDiagram(d => diagramOps.renameVoltageClass(d, vc.id, e.target.value))}
+                      >
+                        {[...new Set([vc.name, ...choices.get(vc.id)!])].map(n => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="flex-1 text-gray-100 truncate">{vc.name}</span>
+                    )}
                     <span className="text-gray-400 tabular-nums">{usage.get(vc.id) ?? 0}</span>
                   </li>
                 ))}

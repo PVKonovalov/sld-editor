@@ -69,7 +69,10 @@ editor:
 # class to a diagram. Editing a diagram's own voltage classes never changes
 # this list; it's only ever a starting point for a new one. A CIM import
 # whose voltages no entry names offers to append them here (the server
-# rewrites this file then, keeping its comments).
+# rewrites this file then, keeping its comments). Several classes may share a
+# color (drawing tools use one color for 10, 17, 11 and 10.5 kV): an imported
+# drawing takes the FIRST of them, so list the usual class of a color first;
+# the import log lets the user pick another of that color.
 voltage_colors:
   - name: "0.4 kV"
     color: "#d2d2d2"
