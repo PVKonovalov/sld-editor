@@ -260,3 +260,29 @@ func TestCheckNamesEndpointAndSaveWarning(t *testing.T) {
 		t.Errorf("save: %d warning %q (saving must not be refused)", rec.Code, saved.Warning)
 	}
 }
+
+func TestWindingOrderEndpoints(t *testing.T) {
+	s := newTestServer(t)
+	kv := func(v float64) *float64 { return &v }
+	d := slddoc.Diagram{Width: 100, Height: 100, LastID: 5, Nodes: []slddoc.Node{{ID: 2}, {ID: 3}},
+		Elements: []slddoc.Element{{ID: 1, Class: slddoc.ClassPowerTransformer, Shape: "47", Name: "T1",
+			Ports:    []slddoc.Port{{Name: "1", Node: 2}, {Name: "2", Node: 3}},
+			Windings: []slddoc.TransformerWinding{{RatedU: kv(10)}, {RatedU: kv(110)}}}}}
+	rec := doJSON(t, s, http.MethodPost, "/api/windings/check", d)
+	var rep slddoc.WindingOrderReport
+	if err := json.Unmarshal(rec.Body.Bytes(), &rep); err != nil || len(rep.Misordered) != 1 || rep.Misordered[0].Element != 1 {
+		t.Fatalf("check: %v %+v", err, rep)
+	}
+	rec = doJSON(t, s, http.MethodPost, "/api/windings/reorder", reorderWindingsRequest{Diagram: d})
+	var out struct {
+		Diagram slddoc.Diagram `json:"diagram"`
+		Changed int            `json:"changed"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	w := out.Diagram.Elements[0].Windings
+	if out.Changed != 1 || *w[0].RatedU != 110 || w[0].Slot != 2 || out.Diagram.Elements[0].Ports[0].Node != 3 {
+		t.Errorf("reorder: changed %d, windings %+v, ports %+v", out.Changed, w, out.Diagram.Elements[0].Ports)
+	}
+}

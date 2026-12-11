@@ -46,6 +46,7 @@ import type {
   CimSameVoltageTransformer,
   VoltageColor,
   NameReport,
+  WindingOrderReport,
 } from '../types'
 import { stripPictureHrefs } from './picture'
 import { t } from '../i18n'
@@ -207,6 +208,22 @@ export async function checkNames(diagram: Diagram): Promise<NameReport> {
   const res = await fetch(`${BASE}/names/check`, await jsonBody('POST', diagram))
   const rep = await asJSON<NameReport>(res)
   return { conflicts: rep.conflicts ?? [], unnamed: rep.unnamed ?? [], mixed: rep.mixed ?? [], lookalikes: rep.lookalikes ?? {} }
+}
+
+/** Lists the transformers whose windings are not in descending voltage, and those with an unknown winding voltage
+ * (POST /api/windings/check). Changes nothing. */
+export async function checkWindings(diagram: Diagram): Promise<WindingOrderReport> {
+  const res = await fetch(`${BASE}/windings/check`, await jsonBody('POST', diagram))
+  const rep = await asJSON<WindingOrderReport>(res)
+  return { misordered: rep.misordered ?? [], unknown: rep.unknown ?? [] }
+}
+
+/** The diagram with the windings of the transformers in ids (empty: every misordered one) in descending voltage
+ * (POST /api/windings/reorder); each winding keeps its drawing slot, so nothing moves. Persists nothing. */
+export async function reorderWindings(diagram: Diagram, ids: number[]): Promise<{ diagram: Diagram; changed: number }> {
+  const res = await fetch(`${BASE}/windings/reorder`, await jsonBody('POST', { diagram, ids }))
+  const data = await asJSON<{ diagram: DiagramWire; changed: number }>(res)
+  return { diagram: normalizeDiagram(data.diagram), changed: data.changed }
 }
 
 /** Repairs a diagram's topology on the server (POST /api/repair: fixed ports, busbar ports, wire splits, ids,

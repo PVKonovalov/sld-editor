@@ -699,6 +699,19 @@ In **Properties**, **Functional unit** shows which unit the element belongs to a
 change the unit's kind, code or number (which renames its elements), confirm a guessed feeder, or make a **new unit
 from the selection**. Moving an element doesn't rename it: run the command to give it its number there.
 
+### Winding order {#winding-order}
+
+CIM numbers the ends of a transformer from the highest voltage (end 1) down, and the vector group follows that order. In
+this editor the order of the windings is the end number and the port number, and where each winding is drawn is a
+separate setting of the winding, so the two can differ. Open and import list the transformers whose windings are not
+in that order (for example a CGMES model that numbers the ends by terminal), and **Reorder windings** (in the import
+log, or in the file panel under Repair) puts them in order. It is never applied by itself. It moves only data: each
+winding keeps its place in the drawing and its wire, so nothing on the canvas moves; ratings, scheme, grounding, tap
+changer, mRID and terminal side go with the winding, and the vector group clock numbers are re-read against the new end
+1 (new clock = old clock − old clock of the new end 1, mod 12). A transformer with a winding of unknown voltage (no
+rated voltage and no voltage class that states one) is left alone and listed. A PSCAD import puts the windings in this
+order itself, by rated voltage.
+
 ### Checking names {#check-names}
 
 The DMS identifies equipment by its name inside a bay, so names must not repeat. **Diagram → Check names…** lists:

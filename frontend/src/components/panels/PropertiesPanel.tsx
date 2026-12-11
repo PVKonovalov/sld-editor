@@ -2999,7 +2999,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
                   const current = el.windings ?? []
                   const windings =
                     n <= current.length ? current.slice(0, n) : [...current, ...Array(n - current.length).fill(BLANK_WINDING)]
-                  patch({ windings })
+                  patch({ windings: diagramOps.compactWindingSlots(windings) })
                 }}
               >
                 {[2, 3, 4].map(n => (

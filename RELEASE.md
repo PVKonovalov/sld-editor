@@ -7877,3 +7877,5 @@ import section.
 - 2026-12-11: Cut pasted into another diagram checks stored diagrams for its mRIDs; save and batch import warn of shared ones.
 - 2026-12-11: Set mRID… on a device or wire, recorded as mridChange in the save history; batch import flags shared mRIDs.
 - 2026-12-11: Check names: unique per bay, diagram and lines; Cyrillic lookalikes; convert mixed names.
+- 2026-12-11: Reorder windings in end order (highest voltage first); drawing slot keeps the picture; PSCAD by ratedU.
+- 2026-12-11: mridChange winding is the 1-based end number.

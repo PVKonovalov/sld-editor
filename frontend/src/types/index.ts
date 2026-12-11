@@ -199,6 +199,10 @@ export interface TransformerWinding {
   // References a VoltageClass.id (0/absent = unset) — this winding's own
   // rated voltage/color; unlike every other element class, a
   // PowerTransformer's windings can each carry a genuinely different one.
+  // 1-based place of this winding's circle and lead in the symbol (absent: its own position). The position in
+  // Element.windings is the CIM end number and the port number; the slot is only the drawing, so reordering the
+  // windings (api.reorderWindings) moves data and leaves the picture alone.
+  slot?: number
   voltage?: number
   // Empty draws no connection glyph at all.
   scheme?: WindingScheme
@@ -913,7 +917,7 @@ export interface DiagramWire {
 }
 
 // Matches slddoc.MRIDChange: a deliberate change of an item's mRID. item is the element's or connector's id; winding
-// (zero-based) names one of an element's transformer windings.
+// (1-based end number, as CIM's endNumber) names one of an element's transformer windings.
 export interface MridChange {
   item: number
   winding?: number
@@ -950,6 +954,24 @@ export interface NameReport {
   mixed: MixedName[]
   // Cyrillic letter → the Latin letter it is compared as.
   lookalikes: Record<string, string>
+}
+
+// Matches slddoc.WindingOrderReport (POST /api/windings/check): transformers whose windings are not in descending
+// voltage (misordered), and those with a winding of unknown voltage, left alone (unknown).
+export interface WindingVoltage {
+  end: number
+  kv: number
+}
+
+export interface WindingOrderIssue {
+  element: number
+  name?: string
+  windings: WindingVoltage[]
+}
+
+export interface WindingOrderReport {
+  misordered: WindingOrderIssue[]
+  unknown: WindingOrderIssue[]
 }
 
 export interface Diagram {

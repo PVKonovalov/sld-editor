@@ -26,6 +26,7 @@ import type {
   DesignationFormat,
   DesignationPlan,
   DiagramFunction,
+  TransformerWinding,
 } from '../types'
 import { t } from '../i18n'
 import { circularArcThrough, defaultArcBulge } from './arc'
@@ -6631,7 +6632,7 @@ export function setItemMrid(diagram: Diagram, target: MridTarget, mrid: string):
   const m = mrid.trim()
   const from = currentMrid(diagram, target)
   if (mridRefusal(diagram, target, m) || m === from) return diagram
-  const change = { item: target.id, ...(target.winding !== undefined ? { winding: target.winding } : {}), ...(from ? { from } : {}), to: m }
+  const change = { item: target.id, ...(target.winding !== undefined ? { winding: target.winding + 1 } : {}), ...(from ? { from } : {}), to: m }
   const mridChanges = [...(diagram.mridChanges ?? []), change]
   if (target.kind === 'connector') {
     return { ...diagram, mridChanges, connectors: diagram.connectors.map(c => (c.id === target.id ? { ...c, mrid: m } : c)) }
@@ -6656,4 +6657,17 @@ export function setItemName(diagram: Diagram, kind: 'element' | 'connector', id:
   }
   if (diagram.elements.find(e => e.id === id)?.name === name) return diagram
   return { ...diagram, elements: diagram.elements.map(e => (e.id === id ? { ...e, name } : e)) }
+}
+
+/** windings with their drawing slots renumbered after one was added or removed: the slots stay in the same order and
+ * fill 1..n again, with none written for a winding drawn in its own position. */
+export function compactWindingSlots(windings: TransformerWinding[]): TransformerWinding[] {
+  if (!windings.some(w => w.slot)) return windings
+  const slots = windings.map((w, i) => (w.slot ? w.slot - 1 : i))
+  const sorted = [...slots].sort((a, b) => a - b)
+  return windings.map((w, i) => {
+    const rank = sorted.indexOf(slots[i])
+    const { slot: _old, ...rest } = w
+    return rank === i ? rest : { ...rest, slot: rank + 1 }
+  })
 }

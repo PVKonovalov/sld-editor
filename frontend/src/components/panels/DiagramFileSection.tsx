@@ -47,6 +47,7 @@ export function DiagramFileSection() {
     saveDiagram,
     saveDiagramAs,
     repairDiagram,
+    reorderWindings,
     error,
     clearError,
     selection,
@@ -216,6 +217,20 @@ export function DiagramFileSection() {
         </button>
         <p className="text-[11px] text-gray-500 mt-1">{t('file.repairHint')}</p>
         {repairNote && <p className="text-[11px] text-emerald-400 mt-1">{repairNote}</p>}
+        <button
+          type="button"
+          disabled={busy || !diagram}
+          onClick={() =>
+            void run(async () => {
+              const changed = await reorderWindings()
+              setRepairNote(t(changed > 0 ? 'file.reorderWindingsDone' : 'file.reorderWindingsNothing', { n: changed }))
+            })
+          }
+          className="w-full mt-2 px-2 py-1 text-xs rounded border border-surface-600 hover:bg-surface-600 disabled:opacity-50 text-gray-200"
+        >
+          {t('file.reorderWindings')}
+        </button>
+        <p className="text-[11px] text-gray-500 mt-1">{t('file.reorderWindingsHint')}</p>
       </div>
 
       <div>

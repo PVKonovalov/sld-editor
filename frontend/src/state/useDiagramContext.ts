@@ -346,6 +346,9 @@ export interface DiagramContextValue {
   // Repairs the open diagram on the server (api.repairDiagram) as one undo step; resolves to whether anything
   // changed. Throws when the diagram was edited while the request ran.
   repairDiagram: () => Promise<boolean>
+  // Puts the windings of the transformers in ids (empty: every misordered one) in descending voltage as one undo step
+  // (api.reorderWindings); resolves to how many it changed. Throws when the diagram was edited while the request ran.
+  reorderWindings: (ids?: number[]) => Promise<number>
   // opts.automatic false skips what every edit otherwise gets: wire jumps (diagramOps.jumpChangedCrossings) and
   // junction points on new busbar–buswork connections (diagramOps.addJunctionPoints).
   // untracked: the edit sets no export statuses (it makes items match the provider).

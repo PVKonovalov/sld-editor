@@ -697,6 +697,14 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     [browseDir, clearSelection, config, commitDiagram, startLoading, stopLoading],
   )
 
+  // log, or a bare one when d has transformers whose windings are not in end order (highest voltage first), so the
+  // import log offers "Reorder windings".
+  const withWindingOrder = useCallback(async (d: Diagram, log: ImportLog | null, name: string): Promise<ImportLog | null> => {
+    const order = await api.checkWindings(d).catch(() => null)
+    if (!order || order.misordered.length + order.unknown.length === 0) return log
+    return log ?? { fileName: name, report: mridLogReport(d, []), messages: null }
+  }, [])
+
   const openDiagramNow = useCallback(
     async (name: string) => {
       startLoading(name)
@@ -721,8 +729,9 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       const mridLog: ImportLog | null = opened.mridDuplicates?.length
         ? { fileName: name, report: mridLogReport(d, opened.mridDuplicates), messages: null }
         : null
-      setImportLog(mridLog)
-      setImportLogOpen(mridLog !== null)
+      const openLog = await withWindingOrder(d, mridLog, name)
+      setImportLog(openLog)
+      setImportLogOpen(openLog !== null)
       setDefaultVoltagePromptOpen(diagramOps.needsVoltagePrompt(d, config))
       setMisplacedPorts(diagramOps.misplacedPortNodes(d, elements))
       // Keeps the File panel's own browser showing wherever this diagram
@@ -736,7 +745,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
         setRecoverableDrafts([{ name: draft.name, savedAt: draft.savedAt }])
       }
     },
-    [clearSelection, browseDir, config, elements, draftIsCurrent, startLoading, stopLoading],
+    [clearSelection, browseDir, config, elements, draftIsCurrent, startLoading, stopLoading, withWindingOrder],
   )
 
   // A reload, a bookmark or a link: the diagram the page address names opens
@@ -894,8 +903,9 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       setDefaultVoltage(d.editor?.defaultVoltage)
       clearSelection()
       setError(warning ?? null)
-      setImportLog(log)
-      setImportLogOpen(log !== null)
+      const shownLog = await withWindingOrder(d, log, fileName)
+      setImportLog(shownLog)
+      setImportLogOpen(shownLog !== null)
       // An .svg import already gets a Default voltage picker in its own
       // import log dialog, so after one this only asks about preset colors,
       // once the import log is closed (App).
@@ -903,7 +913,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       setMisplacedPorts(diagramOps.misplacedPortNodes(d, elements))
       await browseDir(parentDir(name))
     },
-    [clearSelection, browseDir, config, elements, startLoading],
+    [clearSelection, browseDir, config, elements, startLoading, withWindingOrder],
   )
 
   // Saves each prepared page of file into dir as importTargetName(dir, file, page suffix) (a CIM model's diagrams in
@@ -1319,6 +1329,18 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     return changed
   }, [updateDiagram])
 
+  const reorderWindings = useCallback(
+    async (ids: number[] = []) => {
+      const sent = diagramRef.current
+      if (!sent) return 0
+      const { diagram: reordered, changed } = await api.reorderWindings(sent, ids)
+      if (diagramRef.current !== sent) throw new Error(t('file.repairStale'))
+      if (changed > 0) updateDiagram(() => reordered, { automatic: false })
+      return changed
+    },
+    [updateDiagram],
+  )
+
   // Steps the history one way: the current diagram goes onto the other
   // stack. A diagram that is the last opened/saved one is clean again.
   const stepHistory = useCallback(
@@ -1557,6 +1579,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       saveDiagram,
       saveDiagramAs,
       repairDiagram,
+      reorderWindings,
       updateDiagram,
       voltagePrompt,
       resolveVoltagePrompt,
@@ -1689,6 +1712,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       saveDiagram,
       saveDiagramAs,
       repairDiagram,
+      reorderWindings,
       updateDiagram,
       voltagePrompt,
       resolveVoltagePrompt,

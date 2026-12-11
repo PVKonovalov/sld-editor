@@ -4,7 +4,7 @@ import * as diagramOps from '../lib/diagramOps'
 import { sortByVoltage, voltageOrder } from '../lib/voltage'
 import { t } from '../i18n'
 import * as api from '../lib/api'
-import type { DuplicateIdGroup, DuplicateIdItem, DuplicateMridGroup, MridConflict } from '../types'
+import type { DuplicateIdGroup, DuplicateIdItem, DuplicateMridGroup, MridConflict, WindingOrderReport } from '../types'
 import { downloadText, stripDiagramExtension } from '../lib/fileTransfer'
 import { GuideButton } from './GuideButton'
 import { ConverterMessages } from './ConverterMessages'
@@ -78,6 +78,72 @@ function DuplicateIds({ groups }: { groups: DuplicateIdGroup[] }) {
           )}
         </tbody>
       </table>
+      {error && <p className="text-red-300 mt-1">{error}</p>}
+    </section>
+  )
+}
+
+/** Transformers whose windings are not in CIM's end order (end 1 the highest voltage), found by checking the diagram
+ * as it is now: "Reorder windings" puts them in order as one undoable edit and moves only data, so nothing on the
+ * canvas moves. A transformer with a winding of unknown voltage is listed and left alone. Renders nothing when there
+ * is nothing to report. */
+function WindingOrder({ onShow }: { onShow: (id: number, kind: 'element' | 'connector') => void }) {
+  const { diagram, reorderWindings } = useDiagramContext()
+  const [report, setReport] = useState<WindingOrderReport | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!diagram) return
+    let current = true
+    api
+      .checkWindings(diagram)
+      .then(r => current && setReport(r))
+      .catch(e => current && setError((e as Error).message))
+    return () => {
+      current = false
+    }
+  }, [diagram])
+  if (!report || report.misordered.length + report.unknown.length === 0) return error ? <p className="text-red-300">{error}</p> : null
+  const kvs = (i: { windings: { end: number; kv: number }[] }) => i.windings.map(w => (w.kv > 0 ? w.kv : '?')).join(' / ')
+  return (
+    <section>
+      <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.windingOrder')}</h3>
+      {report.misordered.length > 0 && (
+        <>
+          <p className="text-gray-500 mb-1">{t('importLog.windingOrderHint')}</p>
+          <ul className="space-y-0.5 mb-1">
+            {report.misordered.map(i => (
+              <li key={i.element}>
+                <button type="button" className="text-accent underline mr-2" onClick={() => onShow(i.element, 'element')}>
+                  {i.name || i.element}
+                </button>
+                <span className="text-gray-300">{t('importLog.windingOrderNow', { kv: kvs(i) })}</span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="px-2 py-1 rounded border border-surface-600 hover:bg-surface-600 text-gray-100"
+            onClick={() => void reorderWindings().catch(e => setError((e as Error).message))}
+          >
+            {t('importLog.windingOrderFix')}
+          </button>
+        </>
+      )}
+      {report.unknown.length > 0 && (
+        <>
+          <p className="text-gray-500 mt-2 mb-1">{t('importLog.windingOrderUnknown')}</p>
+          <ul className="space-y-0.5">
+            {report.unknown.map(i => (
+              <li key={i.element}>
+                <button type="button" className="text-accent underline mr-2" onClick={() => onShow(i.element, 'element')}>
+                  {i.name || i.element}
+                </button>
+                <span className="text-gray-300">{kvs(i)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {error && <p className="text-red-300 mt-1">{error}</p>}
     </section>
   )
@@ -331,6 +397,7 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
           {(report.duplicateIds?.length ?? 0) > 0 && <DuplicateIds groups={report.duplicateIds!} />}
           {(report.mridConflicts?.length ?? 0) > 0 && <MridConflicts conflicts={report.mridConflicts!} />}
           {(report.duplicateMrids?.length ?? 0) > 0 && <DuplicateMrids groups={report.duplicateMrids!} onShow={show} />}
+          <WindingOrder onShow={show} />
 
           <section>
             <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.skipped')}</h3>
