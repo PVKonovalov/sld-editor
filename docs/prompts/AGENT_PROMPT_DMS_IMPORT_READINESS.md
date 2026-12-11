@@ -18,10 +18,22 @@ must carry:
   equipment on two diagrams is recognised by the **same mRID**. The mRID is created by the editor, not written back
   by the DMS;
 - **unique names**: preparing a diagram must make the names unique; the DMS only warns;
-- a **functional hierarchy the user can correct**: a bay is everything between a feeder end (incoming / outgoing
-  feeder, transformer, generator) and the busbar. `designate` already builds it (`internal/designate/parts.go`), but
-  cases such as a breaker-and-a-half or ring scheme are ambiguous, and today there is no way to fix the result by
-  hand except one element at a time in Properties. Ambiguous cases are **asked of the user, never guessed**.
+- a **functional hierarchy the user can correct**: voltage levels and the **connections** in them. `designate`
+  already builds it (`internal/designate/parts.go`), but cases such as a breaker-and-a-half or ring scheme are
+  ambiguous, and today there is no way to fix the result by hand except one element at a time in Properties.
+  Ambiguous cases are **asked of the user, never guessed**.
+
+**Terms (owner, 2026-12-11, from the standards):**
+
+- A **connection** (Russian *присоединение*) is the set of switching devices and other equipment (breakers,
+  disconnectors, instrument transformers, ...) that connect one line, transformer, generator or other element to the
+  busbars and let it be controlled. It is a function: IEC 81346's function aspect (`=`). The editor's functional
+  units (`<function>` of a kind other than `voltageLevel`) are connections, and the UI calls them so (en
+  "Connection", ru "Присоединение"), not "unit" or "bay". The format keeps its names (`<function>`, `kind`).
+- A **cell** (Russian *ячейка*) is a place: the part of a switchgear that holds all or part of one connection's
+  equipment (a switchgear cubicle, a cabinet, a breaker-and-a-half diameter). One cell may hold parts of two
+  connections and one connection may span several cells. It is IEC 81346's location aspect (`+`). **Not built
+  now**; if needed later it starts as a "Cell no." attribute, not a second tree.
 
 ## Phase E1 — an mRID on every equipment item
 
@@ -64,7 +76,7 @@ e.g. for equipment owned by another party whose mRID was given by its owner.
 
 ## Phase E2 — name uniqueness check
 
-1. **Rule:** an equipment item's name must be unique among the items of the same parent function (bay, or voltage
+1. **Rule:** an equipment item's name must be unique among the items of the same parent function (connection, or voltage
    level for items directly in one); in a diagram without `<functions>`, unique in the whole diagram. Empty names are
    reported separately ("no name"), not as duplicates. Connectors of kind `OverheadLine` / `CableLine` take part
    (their `name`); `BusWork` does not.
@@ -78,35 +90,38 @@ the list.
 
 ## Phase E3 — functional hierarchy tree panel
 
-This is the TODO.md item "Functional hierarchy tree panel"; move it to RELEASE.md when done.
+This is the TODO.md item "Functional hierarchy tree panel"; move it to RELEASE.md when done. Use the terms above
+throughout the UI, the guide and i18n: "Connection" / "Присоединение" for every functional unit (rename the existing
+strings that say "unit", e.g. in Properties and Enumerate elements, in the same phase).
 
-1. A panel (like the layers / files panels) with the diagram's voltage levels → units, a transformer's paired units
-   shown together, each unit's elements under it, and the items in no unit in their own group.
-2. Actions: rename a unit (code / number / kind), create a unit, merge two units, split a unit, delete an empty unit,
-   move elements between units by drag (and by a context menu for keyboard / touch). Selecting in the tree selects on
+1. A panel (like the layers / files panels) with the diagram's voltage levels → connections, a transformer's paired connections
+   shown together, each connection's elements under it, and the items in no connection in their own group.
+2. Actions: rename a connection (code / number / kind), create a connection, merge two connections, split a connection,
+   delete an empty connection, move elements between connections by drag (and by a context menu for keyboard / touch). Selecting in the tree selects on
    the canvas and the reverse.
-3. Changing a unit changes its elements' designations the way Enumerate elements does (the same slddoc code), undoable
+3. Changing a connection changes its elements' designations the way Enumerate elements does (the same slddoc code), undoable
    as one step. Elements with SCADA bindings or a CIM identity: the same warning Enumerate gives
    (`Row.Bound`, `MRID`, `Exported`).
 4. A `guessed` feeder shows its mark; the user confirms or flips incoming / outgoing from the tree.
 
 **Result:** a diagram's whole hierarchy can be built and corrected without opening Properties element by element.
 
-## Phase E4 — ambiguous bays are asked, and hand decisions are kept
+## Phase E4 — ambiguous connections are asked, and hand decisions are kept
 
-1. **Detection** in `designate` (slddoc, with tests): a part that holds more than one feeder end (two lines, a line
-   and a transformer, ...), and an element that traces from two feeder ends reach (breaker-and-a-half, ring). Return
+1. **Detection** in `designate` (slddoc, with tests): a part that holds more than one connection end (two lines, a line
+   and a transformer, ...), and an element that traces from two connection ends reach (the middle breaker of a breaker-and-a-half diameter,
+   ring). Return
    them in `Plan` as their own list with the reason.
 2. **Enumerate elements** shows them as "Needs a decision", highlighted on the canvas. The user clicks an element on
-   the diagram and picks its unit (an existing one or a new one), or picks a unit and adds elements to it by clicking
+   the diagram and picks its connection (an existing one or a new one), or picks a connection and adds elements to it by clicking
    or a rubber band. Enumeration can still be applied with undecided items left, with a warning.
-3. **Pinned:** a unit assignment made by hand (here, in the tree panel, or in Properties) is marked, e.g.
+3. **Pinned:** a connection assignment made by hand (here, in the tree panel, or in Properties) is marked, e.g.
    `pinned="true"` on the element (and on a function the user created or edited by hand). Enumerate, Renumber
-   included, never moves a pinned element to another unit nor deletes a pinned function; it may renumber them. Add
+   included, never moves a pinned element to another connection nor deletes a pinned function; it may renumber them. Add
    the attribute to `XSLD_FORMAT.md` §4.11 and to slddoc's model with tests (round trip, Renumber keeps pinned).
 4. Confirming a `guessed` feeder (E3) clears `guessed`; it doesn't pin anything else.
 
-**Result:** on a test diagram with a breaker-and-a-half bay, Enumerate lists the shared breakers, the user assigns
+**Result:** on a test diagram with a breaker-and-a-half diameter, Enumerate lists the shared breakers, the user assigns
 them on the diagram, and a later Renumber keeps the assignment.
 
 ## Not in this prompt
@@ -114,7 +129,8 @@ them on the diagram, and a later Renumber keeps the assignment.
 - Picking DMS equipment (mRIDs) from the editor, and a multi-diagram project: the owner decided (2026-12-11) that
   diagrams are joined in rdss-dms; a project may come later.
 - SCADA bindings to RDSS (a `rdss` binding provider): later.
-- Exporting units as CIM `Bay`: separate TODO item.
+- Exporting connections as CIM `Bay`: separate TODO item.
+- Cells (the location aspect): not now, see Terms.
 
 At the end: user guide en + ru, RELEASE.md, TODO.md updated; move this prompt to `docs/executed/` after the owner
 accepts the last phase.
