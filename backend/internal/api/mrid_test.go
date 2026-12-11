@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/PVKonovalov/slddoc"
@@ -77,5 +78,64 @@ func TestImportXMLAssignsMRIDs(t *testing.T) {
 	}
 	if len(b.MRIDDuplicate) != 1 || b.Diagram.Elements[1].MRID == "x" || b.Diagram.Elements[1].MRID == "" {
 		t.Errorf("import: duplicates %+v, mRIDs %q %q", b.MRIDDuplicate, b.Diagram.Elements[0].MRID, b.Diagram.Elements[1].MRID)
+	}
+}
+
+// TestImportXMLReportsMRIDsOfOtherDiagrams: a file whose equipment mRIDs a stored diagram holds too (a copy made
+// outside the editor) is reported with the diagrams' names; renewing gives every item a new mRID.
+func TestImportXMLReportsMRIDsOfOtherDiagrams(t *testing.T) {
+	s := newTestServer(t)
+	d := slddoc.Diagram{Width: 100, Height: 100, LastID: 1,
+		Elements: []slddoc.Element{{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Name: "QF1",
+			Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}, MRID: "0198a3c0-0000-7000-8000-000000000001"}}}
+	if rec := doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=folder/original", d); rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	exported := doJSON(t, s, http.MethodPost, "/api/export/xml", d)
+	req := httptest.NewRequest(http.MethodPost, "/api/import/xml", bytes.NewReader(exported.Body.Bytes()))
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, req)
+	var r struct {
+		Diagram   slddoc.Diagram `json:"diagram"`
+		Conflicts []struct {
+			MRID     string   `json:"mrid"`
+			Name     string   `json:"name"`
+			Diagrams []string `json:"diagrams"`
+		} `json:"mridConflicts"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Conflicts) != 1 || r.Conflicts[0].Name != "QF1" || len(r.Conflicts[0].Diagrams) != 1 || r.Conflicts[0].Diagrams[0] != "folder/original" {
+		t.Fatalf("conflicts = %+v", r.Conflicts)
+	}
+
+	rec = doJSON(t, s, http.MethodPost, "/api/renew-mrids", r.Diagram)
+	var renewed struct {
+		Diagram slddoc.Diagram `json:"diagram"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &renewed); err != nil {
+		t.Fatal(err)
+	}
+	if got := renewed.Diagram.Elements[0].MRID; got == "" || got == d.Elements[0].MRID {
+		t.Errorf("renewed mRID = %q, want a new one", got)
+	}
+}
+
+// TestSaveWarnsOfMissingMRIDs: a save generates no mRID (the client would not know it) and says what is missing.
+func TestSaveWarnsOfMissingMRIDs(t *testing.T) {
+	s := newTestServer(t)
+	d := slddoc.Diagram{Width: 100, Height: 100, LastID: 1,
+		Elements: []slddoc.Element{{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}}}}
+	rec := doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=a", d)
+	var r struct {
+		Diagram slddoc.Diagram `json:"diagram"`
+		Warning string         `json:"warning"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &r); err != nil {
+		t.Fatal(err)
+	}
+	if r.Diagram.Elements[0].MRID != "" || !strings.Contains(r.Warning, "no mRID") {
+		t.Errorf("mRID %q, warning %q; want none generated and a warning", r.Diagram.Elements[0].MRID, r.Warning)
 	}
 }

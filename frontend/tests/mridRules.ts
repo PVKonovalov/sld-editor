@@ -1,0 +1,43 @@
+// The mRID rules of the editor (XSLD_FORMAT.md 4.9) on diagramOps; run with `npm run test:mrid`.
+import * as ops from '../src/lib/diagramOps'
+import { newMrid } from '../src/lib/mrid'
+
+let failed = 0
+const check = (ok: boolean, msg: string) => { if (!ok) { failed++; console.log('FAIL', msg) } else console.log('ok  ', msg) }
+const base: any = { width: 500, height: 500, lastId: 20, layers: [{ id: 1, name: 'Base' }], voltageClasses: [], nodes: [], elements: [], connectors: [], labels: [], digitalDevices: [], barInstruments: [], groups: [] }
+const el = (id: number, mrid?: string): any => ({ id, class: 'Breaker', shape: '41', layer: 1, x: 100, y: 100, ports: [{ name: '1', node: 0 }, { name: '2', node: 0 }], mrid })
+
+check(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(newMrid()), 'newMrid is a lower-case UUID v7')
+
+// lowest id keeps, whatever the order
+let d = ops.ensureMrids({ ...base, elements: [el(9, 'same'), el(3, 'same')] })
+check(d.elements[1].mrid === 'same' && d.elements[0].mrid !== 'same' && !!d.elements[0].mrid, 'duplicates: id 3 keeps, id 9 gets a new mRID')
+// unique present mRID kept, reference kept when nothing changes
+const stable = { ...base, elements: [el(1, 'a'), el(2, 'b')] }
+check(ops.ensureMrids(stable) === stable, 'nothing missing: same diagram object')
+d = ops.ensureMrids({ ...base, elements: [el(1)] })
+check(!!d.elements[0].mrid, 'missing mRID assigned')
+// a class/shape change keeps the mRID (ensureMrids never touches a present unique one)
+const changed = ops.ensureMrids({ ...d, elements: [{ ...d.elements[0], class: 'Disconnector', shape: '42' }] })
+check(changed.elements[0].mrid === d.elements[0].mrid, 'class/shape change keeps mRID')
+
+// copy vs move
+const src = ops.ensureMrids({ ...base, elements: [{ ...el(1), x: 100, y: 100 }] })
+const sel = new Map([[1, 'element' as const]])
+const copyT = ops.extractSelection(src, sel, 10)!
+const cutT = ops.extractSelection(src, sel, 10, false, true)!
+check(copyT.elements[0].mrid === undefined, 'copy template drops mRID')
+check(cutT.elements[0].mrid === src.elements[0].mrid, 'cut template keeps mRID')
+const sym: any[] = [{ shape: '41', class: 'Breaker', terminals: [{ x: 0, y: -10 }, { x: 0, y: 10 }] }]
+const copied = ops.placeCustomElement(src, copyT, { x: 200, y: 200 }, sym)
+check(copied.elements.length === 2 && copied.elements[1].mrid === undefined, 'paste of a copy has no mRID (ensureMrids gives a new one)')
+const afterCopy = ops.ensureMrids(copied)
+check(afterCopy.elements[1].mrid !== afterCopy.elements[0].mrid && !!afterCopy.elements[1].mrid, 'copy gets a new mRID')
+// move within one diagram: source removed
+const removed = { ...src, elements: [] }
+const moved = ops.placeCustomElement(removed, cutT, { x: 200, y: 200 }, sym, p => p, undefined, false, false, true)
+check(moved.elements[0].mrid === src.elements[0].mrid, 'cut + paste keeps mRID when the source is gone')
+// move into a diagram that holds it: new one
+const clash = ops.ensureMrids(ops.placeCustomElement(src, cutT, { x: 200, y: 200 }, sym, p => p, undefined, false, false, true))
+check(clash.elements[1].mrid !== clash.elements[0].mrid && clash.elements[0].mrid === src.elements[0].mrid, 'paste of a cut into a diagram holding the mRID gets a new one')
+process.exit(failed ? 1 : 0)

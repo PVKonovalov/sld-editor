@@ -143,17 +143,23 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
 - **File → New** asks for a name, the page width and height, and a default voltage. The diagram is created in the
   folder the File panel currently shows; a name may contain `/` to create it in a subfolder.
 - **File → Open** is a folder browser: click a folder to enter it, `..` to go up, a diagram to open it.
-- Every item that is equipment has an **mRID**, its identity: a UUID version 7 given when the item is created (placed,
-  drawn, pasted, duplicated, inserted as a custom element, or split off a wire). It covers each device with terminals,
-  each transformer winding and each buswork, overhead line, cable line or link-to-object wire; labels, digital
-  devices and bar instruments have none. The same equipment on two diagrams is recognised by the same mRID, so keep
-  it: a copy of an item always gets a new one. A diagram saved before this had none: opening it assigns them and
-  writes the file at once (one history entry, "mRIDs assigned"), without an unsaved-changes prompt. If a file gave one
-  mRID to several items, the first keeps it, the others get new ones, and the import log lists them. An mRID already
-  there (from a CIM import, a UUID or not) is never replaced. **Save As**, and any copy of a diagram made in the
-  editor, gives every item in the copy new mRIDs; renaming or moving a diagram keeps them. A file copied outside the
-  editor (in the file manager, or exported and imported) cannot be told from the original: it keeps the original's
-  mRIDs, so give it new ones by opening it and using **Save As**.
+- Every item that is equipment has an **mRID**, its identity, like a primary key: a UUID version 7 given when the item
+  is created (placed, drawn, pasted, duplicated, inserted as a custom element, or split off a wire) and never changed
+  afterwards by the editor. It covers each device with terminals, each transformer winding and each buswork, overhead
+  line, cable line or link-to-object wire; labels, digital devices and bar instruments have none. The same equipment
+  on two diagrams is recognised by the same mRID. So a new mRID always means a new item: a **copy** or **Duplicate**
+  gets one, a **Cut** and **Paste** is a move and keeps it (when no item of the target diagram has it), the new piece
+  of a cut wire gets one, and changing an item's type keeps it.
+- A diagram saved before this had none: opening it assigns them and writes the file at once (one history entry,
+  "mRIDs assigned"), without an unsaved-changes prompt. A plain **Save** never makes an mRID the editor would not know;
+  if an item still lacks one, or two share one, the save message says so. If a file gave one mRID to several items,
+  the one with the lowest id (the original) keeps it, the others get new ones, and the import log lists them. An mRID
+  already there (from a CIM import, a UUID or not) is never replaced.
+- **Save As** saves a copy: every item gets a new mRID, so the DMS will see new equipment (the panel says so); to
+  rename or move the same diagram use **Rename or move** in the file list, which keeps them. A file copied outside the
+  editor (in the file manager) keeps the original's mRIDs; when you import an `.xsld` whose mRIDs equipment of another
+  stored diagram already has, the import log lists them with those diagrams' names and offers **Assign new mRIDs**
+  (after a warning, and only if you choose it).
 - When an opened diagram has no default voltage, the editor asks for one. It is used for newly placed elements and
   wires.
 - Other systems draw the same voltage level in slightly different colors. When a diagram's voltage class color is
@@ -724,7 +730,10 @@ diagram. Renaming or moving a diagram, or its folder, keeps its link. Step-by-st
 
 - grey link: linked, never exported;
 - green link: exported, not changed since;
-- amber link: saved after the last export;
+- amber link: changed since the last export, that is, what an export would send (the bound components, their
+  bindings and the picture) differs from what was sent; assigning mRIDs and other changes that are not sent don't
+  count. A diagram exported by an older version has no record of what was sent and shows amber after any save, until
+  its next export;
 - red crossed link: the scheme no longer exists in RSDU;
 - grey question mark: RSDU can't be reached to check it. The list never waits for RSDU.
 
@@ -1260,6 +1269,7 @@ With nothing selected, the **Find** section in Properties searches the diagram (
 | Move | Hold **Ctrl** (**Cmd** on a Mac) and drag an item. Ctrl/Cmd-dragging any item of a multi-selection, or empty space inside its dashed box, moves the whole group. Without the key a drag pans the canvas. With the key held, a selected item's handles (corners, ends, bends, a circle's radius) move the item too instead of reshaping it |
 | Duplicate by dragging | Hold **Alt** (**Option** on a Mac) and drag an item: a copy follows the cursor and the original stays. With a multi-selection, the whole group is copied |
 | Copy | **Ctrl+C** (**Cmd+C**), or right-click → **Copy** |
+| Cut | **Ctrl+X** (**Cmd+X**), or right-click → **Cut**: Copy, then Delete. Pasting what was cut is a move: the items keep their mRIDs (see [Creating and opening](#create-open)) |
 | Paste | **Ctrl+V** (**Cmd+V**) pastes the copy two grid steps down and to the right of the original, a step further with each paste. Right-click → **Paste** pastes it where you clicked |
 | Duplicate | **Ctrl+D** (**Cmd+D**) or right-click → **Duplicate**: Copy and Paste in one step. The selection is copied and the copy placed two grid steps down and to the right, selected; a following **Ctrl+V** places the next copy a step further. One step of undo |
 | Delete | **Delete** or **Backspace**, or right-click → **Delete** |
@@ -2182,6 +2192,7 @@ import log. To match your Modus installation, replace `workplace.xml` with your 
 | Keys | Action |
 | --- | --- |
 | **Ctrl+C** / **Cmd+C** | Copy the selection |
+| **Ctrl+X** / **Cmd+X** | Cut the selection |
 | **Ctrl+V** / **Cmd+V** | Paste, offset from the original |
 | **Ctrl+D** / **Cmd+D** | Duplicate the selection (Copy + Paste) |
 | **Ctrl+F** / **Cmd+F** | Find items (Properties → Find) |

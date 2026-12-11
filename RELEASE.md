@@ -7871,3 +7871,6 @@ import section.
 - 2026-12-09: Import log lists ids the file gave to several items, each editable (slddoc `Report.DuplicateIDs`).
 - 2026-12-09: Import log window is 20% wider by default and can be resized by dragging its corner.
 - 2026-12-11: mRID (UUID v7) on every equipment item, winding and wire; assigned on open, new on Save As.
+- 2026-12-11: mRID is a primary key: saves never generate one, the lowest id keeps a duplicate, Cut and Paste moves it.
+- 2026-12-11: Scheme "changed since export" compares a hash of what the export sent, so assigning mRIDs doesn't count.
+- 2026-12-11: .xsld import lists mRIDs held by other stored diagrams and offers "Assign new mRIDs"; Cut command added.

@@ -371,11 +371,6 @@ func TestLoadAssigningMRIDs(t *testing.T) {
 			{ID: 2, Class: slddoc.ClassBreaker, Shape: "41", MRID: "same", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}},
 			{ID: 3, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}},
 		}})
-	path := filepath.Join(s.dir, "a.xsld")
-	old := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	if err := os.Chtimes(path, old, old); err != nil {
-		t.Fatal(err)
-	}
 
 	rev := slddoc.Revision{Time: time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC), IP: "10.0.0.1"}
 	d, dups, assigned, err := s.LoadAssigningMRIDs("a", rev)
@@ -399,9 +394,6 @@ func TestLoadAssigningMRIDs(t *testing.T) {
 	if n := len(onDisk.History); n != 1 || onDisk.History[0].Note != slddoc.NoteMRIDs || onDisk.History[0].IP != "10.0.0.1" {
 		t.Errorf("history = %+v, want one revision noted %q", onDisk.History, slddoc.NoteMRIDs)
 	}
-	if info, _ := os.Stat(path); !info.ModTime().Equal(old) {
-		t.Errorf("modification time = %v, want it kept (%v)", info.ModTime(), old)
-	}
 
 	again, dups, assigned, err := s.LoadAssigningMRIDs("a", rev)
 	if err != nil || assigned || len(dups) != 0 || again.Elements[2].MRID != d.Elements[2].MRID {
@@ -416,7 +408,9 @@ func TestLoadAssigningMRIDs(t *testing.T) {
 	}
 }
 
-func TestSaveAssignsMRIDs(t *testing.T) {
+// TestSaveNeverGeneratesMRIDs: an mRID is an item's primary key and the client must know it, so a plain save writes
+// what it is given and generates nothing.
+func TestSaveNeverGeneratesMRIDs(t *testing.T) {
 	s := newTestStore(t)
 	d := &slddoc.Diagram{Width: 10, Height: 10, LastID: 1,
 		Elements: []slddoc.Element{{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}}}}
@@ -424,7 +418,75 @@ func TestSaveAssignsMRIDs(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.Load("a")
-	if err != nil || got.Elements[0].MRID == "" || got.Elements[0].MRID != d.Elements[0].MRID {
-		t.Errorf("saved mRID = %q (diagram %q), err %v", got.Elements[0].MRID, d.Elements[0].MRID, err)
+	if err != nil || got.Elements[0].MRID != "" || d.Elements[0].MRID != "" {
+		t.Errorf("saved mRID = %q (diagram %q), err %v; want none generated", got.Elements[0].MRID, d.Elements[0].MRID, err)
+	}
+}
+
+func exportedDiagram() *slddoc.Diagram {
+	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+	return &slddoc.Diagram{Width: 100, Height: 100, LastID: 1,
+		Scheme: &slddoc.SchemeRef{Source: "rsdu", Ref: "7", Exported: &at},
+		Elements: []slddoc.Element{{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", X: 10, Y: 10,
+			Ports:    []slddoc.Port{{Name: "1"}, {Name: "2"}},
+			Bindings: []slddoc.Binding{{Source: "rsdu", Kind: slddoc.BindingEquipment, Ref: "1:2"}}}}}
+}
+
+func statusOf(t *testing.T, s *Store, name string) string {
+	t.Helper()
+	entries, err := s.List("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if e.Name == name {
+			return e.SchemeStatus
+		}
+	}
+	t.Fatalf("%s not listed", name)
+	return ""
+}
+
+// TestSchemeStatusIgnoresMRIDAssignment: the status "changed since export" compares what the export sent, so the
+// write that assigns mRIDs on open leaves an exported diagram exported, while a real change makes it changed.
+func TestSchemeStatusIgnoresMRIDAssignment(t *testing.T) {
+	s := newTestStore(t)
+	d := exportedDiagram()
+	if _, err := s.SaveExported("a", d, slddoc.Revision{Time: *d.Scheme.Exported}); err != nil {
+		t.Fatal(err)
+	}
+	if d.Scheme.Hash == "" {
+		t.Fatal("the export stored no hash")
+	}
+	if got := statusOf(t, s, "a"); got != SchemeExported {
+		t.Fatalf("status after export = %q", got)
+	}
+
+	if _, _, assigned, err := s.LoadAssigningMRIDs("a", slddoc.Revision{Time: time.Now().UTC()}); err != nil || !assigned {
+		t.Fatalf("LoadAssigningMRIDs: assigned %v, err %v", assigned, err)
+	}
+	if got := statusOf(t, s, "a"); got != SchemeExported {
+		t.Errorf("status after assigning mRIDs = %q, want exported", got)
+	}
+
+	opened, _ := s.Load("a")
+	opened.Elements[0].X = 50
+	if _, err := s.Save("a", opened); err != nil {
+		t.Fatal(err)
+	}
+	if got := statusOf(t, s, "a"); got != SchemeChanged {
+		t.Errorf("status after moving an element = %q, want changed", got)
+	}
+}
+
+// TestSchemeStatusWithoutHash: an export made before the hash was kept falls back to the file time.
+func TestSchemeStatusWithoutHash(t *testing.T) {
+	s := newTestStore(t)
+	d := exportedDiagram()
+	if _, err := s.Save("a", d); err != nil {
+		t.Fatal(err)
+	}
+	if got := statusOf(t, s, "a"); got != SchemeChanged {
+		t.Errorf("status = %q, want changed (written after an export that kept no hash)", got)
 	}
 }

@@ -133,6 +133,7 @@ export function DiagramFileSection() {
       <div>
         <h3 className="text-xs uppercase tracking-wide text-gray-400 mb-1">{t('file.saveAs')}</h3>
         {dir && <p className="text-[11px] text-gray-500 mb-1">{t('file.creatingIn', { dir })}</p>}
+        <p className="text-[11px] text-gray-500 mb-1">{t('file.saveAsHint')}</p>
         <div className="flex gap-1">
           <input
             className="flex-1 min-w-0 bg-surface-800 border border-surface-600 rounded px-2 py-1 text-xs"

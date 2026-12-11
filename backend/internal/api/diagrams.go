@@ -146,10 +146,10 @@ func (s *Server) getDiagram(c *gin.Context) {
 
 // saveDiagram implements both File > Save (name unchanged) and File > Save
 // As (client sends the new name, and from, the diagram's old one, whose tracing image is copied along and whose
-// equipment gets new mRIDs, being a copy): it always
-// upserts, since a distinct
-// "don't clobber an existing name" check belongs to the Save As UI flow
-// (checking the diagram list before submitting), not this endpoint.
+// equipment gets new mRIDs, being a copy): it always upserts, since a distinct "don't clobber an existing name" check
+// belongs to the Save As UI flow (checking the diagram list before submitting), not this endpoint. A save never
+// generates an mRID, the client would not know it: items without one, or holding one another item holds, are only
+// reported in the warning.
 func (s *Server) saveDiagram(c *gin.Context) {
 	var d slddoc.Diagram
 	if err := c.ShouldBindJSON(&d); err != nil {
@@ -175,6 +175,11 @@ func (s *Server) saveDiagram(c *gin.Context) {
 			}
 		}
 	}
+	// The export hash is the server's: a client's copy of the link may predate the last export.
+	if stored := s.store.SchemeOf(name); stored != nil && d.Scheme != nil && stored.Source == d.Scheme.Source &&
+		stored.Ref == d.Scheme.Ref && stored.Exported != nil && d.Scheme.Exported != nil && stored.Exported.Equal(*d.Scheme.Exported) {
+		d.Scheme.Hash = stored.Hash
+	}
 	rev := newRevision(c)
 	warn, err := s.store.SaveRevision(name, &d, rev)
 	if err != nil {
@@ -182,6 +187,12 @@ func (s *Server) saveDiagram(c *gin.Context) {
 		return
 	}
 	s.presence.Saved(name, rev)
+	if missing := slddoc.MissingMRIDs(&d); len(missing) > 0 {
+		warn = errors.Join(warn, fmt.Errorf("%d items have no mRID (opening the diagram assigns them)", len(missing)))
+	}
+	if dups := slddoc.DuplicateMRIDs(&d); len(dups) > 0 {
+		warn = errors.Join(warn, fmt.Errorf("%d mRIDs are held by several items (opening the diagram gives the later ones new mRIDs)", len(dups)))
+	}
 	if _, err := s.deliverSVG(c.Request.Context(), name, d.Scheme); err != nil {
 		warn = errors.Join(warn, fmt.Errorf("the diagram is saved, but its SVG was not delivered to the viewer: %w", err))
 	}
@@ -303,8 +314,9 @@ func (s *Server) exportDiagramSVG(c *gin.Context) {
 }
 
 // importDiagramXML parses a raw .xsld file dropped/picked on the client
-// (see Load's own doc comment): responds {diagram, mridDuplicates?}, the diagram with its ids checked and its
-// missing mRIDs assigned (they reach disk when the client saves it).
+// (see Load's own doc comment): responds {diagram, mridDuplicates?, mridConflicts?}, the diagram with its ids checked and its
+// missing mRIDs assigned (they reach disk when the client saves it); mridConflicts lists the items whose mRID a stored
+// diagram holds too.
 func (s *Server) importDiagramXML(c *gin.Context) {
 	body, err := io.ReadAll(c.Request.Body)
 	if err != nil {
@@ -324,7 +336,47 @@ func (s *Server) importDiagramXML(c *gin.Context) {
 	if len(duplicates) > 0 {
 		resp["mridDuplicates"] = duplicates
 	}
+	if conflicts := s.mridConflicts(d); len(conflicts) > 0 {
+		resp["mridConflicts"] = conflicts
+	}
 	c.JSON(http.StatusOK, resp)
+}
+
+// mridConflict is an equipment item of an imported diagram whose mRID a stored diagram holds too.
+type mridConflict struct {
+	slddoc.HeldMRID
+	// Diagrams are the stored diagrams holding the mRID.
+	Diagrams []string `json:"diagrams"`
+}
+
+// mridConflicts lists the items of d whose mRID equipment of a stored diagram holds: d may be a copy of it made
+// outside the editor, or the same equipment on another diagram.
+func (s *Server) mridConflicts(d *slddoc.Diagram) []mridConflict {
+	held := slddoc.HeldMRIDs(d)
+	want := map[string]bool{}
+	for _, h := range held {
+		want[h.MRID] = true
+	}
+	elsewhere := s.store.DiagramsHolding(want)
+	var out []mridConflict
+	for _, h := range held {
+		if names := elsewhere[h.MRID]; len(names) > 0 {
+			out = append(out, mridConflict{h, names})
+		}
+	}
+	return out
+}
+
+// renewMRIDs: POST /renew-mrids gives every item of the posted diagram a new mRID (slddoc.RenewMRIDs), the
+// client's explicit "Assign new mRIDs" for an imported copy; responds {diagram}. Nothing is written to disk.
+func (s *Server) renewMRIDs(c *gin.Context) {
+	var d slddoc.Diagram
+	if err := c.ShouldBindJSON(&d); err != nil {
+		errJSON(c, http.StatusBadRequest, err)
+		return
+	}
+	slddoc.RenewMRIDs(&d)
+	c.JSON(http.StatusOK, gin.H{"diagram": &d})
 }
 
 // repairDiagram: POST /repair repairs the posted diagram (prepareDiagram), the client's "Repair diagram" for one

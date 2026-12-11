@@ -3,7 +3,8 @@ import { useDiagramContext } from '../state/useDiagramContext'
 import * as diagramOps from '../lib/diagramOps'
 import { sortByVoltage, voltageOrder } from '../lib/voltage'
 import { t } from '../i18n'
-import type { DuplicateIdGroup, DuplicateIdItem, DuplicateMridGroup } from '../types'
+import * as api from '../lib/api'
+import type { DuplicateIdGroup, DuplicateIdItem, DuplicateMridGroup, MridConflict } from '../types'
 import { downloadText, stripDiagramExtension } from '../lib/fileTransfer'
 import { GuideButton } from './GuideButton'
 import { ConverterMessages } from './ConverterMessages'
@@ -128,6 +129,64 @@ function DuplicateMrids({ groups, onShow }: { groups: DuplicateMridGroup[]; onSh
           )}
         </tbody>
       </table>
+    </section>
+  )
+}
+
+/** The importLog's mRIDs that equipment of stored diagrams holds too (the file may be a copy made outside the editor),
+ * each item with the diagrams' names, and the explicit choice "Assign new mRIDs": after the warning and a second
+ * click every item of the imported diagram gets a new mRID (one undoable edit), so the DMS takes it for new
+ * equipment. Nothing is done unless the user chooses it. */
+function MridConflicts({ conflicts }: { conflicts: MridConflict[] }) {
+  const { diagram, updateDiagram } = useDiagramContext()
+  const [asking, setAsking] = useState(false)
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function renew() {
+    if (!diagram) return
+    try {
+      const renewed = await api.renewMrids(diagram)
+      updateDiagram(() => renewed, { automatic: false })
+      setDone(true)
+      setAsking(false)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  return (
+    <section>
+      <h3 className="uppercase tracking-wide text-gray-400 mb-1">{t('importLog.mridConflicts')}</h3>
+      <p className="text-gray-500 mb-1">{t('importLog.mridConflictsHint')}</p>
+      <ul className="space-y-0.5 mb-2">
+        {conflicts.map((c, i) => (
+          <li key={`${c.mrid}-${i}`} className="text-gray-100">
+            <span>{c.kind === 'winding' ? t('importLog.winding', { n: '' }).trim() : c.class ? `${c.kind} ${c.class}` : c.kind}</span>{' '}
+            <span className="text-gray-400">{c.name}</span> <span className="text-gray-500">→ {c.diagrams.join(', ')}</span>
+          </li>
+        ))}
+      </ul>
+      {done ? (
+        <p className="text-gray-400">{t('importLog.mridsRenewed')}</p>
+      ) : asking ? (
+        <div className="space-y-1">
+          <p className="text-yellow-300">{t('mrid.newWarning')}</p>
+          <div className="flex gap-2">
+            <button type="button" className="px-2 py-1 rounded bg-accent hover:bg-accent-hover text-white" onClick={() => void renew()}>
+              {t('importLog.assignNewMrids')}
+            </button>
+            <button type="button" className="px-2 py-1 rounded border border-surface-600 text-gray-100" onClick={() => setAsking(false)}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="px-2 py-1 rounded border border-surface-600 text-gray-100 hover:bg-surface-600" onClick={() => setAsking(true)}>
+          {t('importLog.assignNewMrids')}
+        </button>
+      )}
+      {error && <p className="text-red-300 mt-1">{error}</p>}
     </section>
   )
 }
@@ -270,6 +329,7 @@ export function ImportLogDialog({ onClose }: { onClose: () => void }) {
           </section>
 
           {(report.duplicateIds?.length ?? 0) > 0 && <DuplicateIds groups={report.duplicateIds!} />}
+          {(report.mridConflicts?.length ?? 0) > 0 && <MridConflicts conflicts={report.mridConflicts!} />}
           {(report.duplicateMrids?.length ?? 0) > 0 && <DuplicateMrids groups={report.duplicateMrids!} onShow={show} />}
 
           <section>

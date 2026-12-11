@@ -326,6 +326,8 @@ export interface SchemeRef {
   ref: string
   exported?: string
   registered?: boolean
+  // A hash of what that export sent (set by the server), so changes the export doesn't send don't count.
+  hash?: string
 }
 
 // Matches binding.SchemeGroup: a folder of the provider's schemes; parent absent for a root group.
@@ -840,6 +842,15 @@ export interface DuplicateMridGroup {
   items: DuplicateMridItem[]
 }
 
+// An equipment item of an imported diagram whose mRID a stored diagram holds too (slddoc HeldMRID + diagrams).
+export interface MridConflict {
+  mrid: string
+  kind: 'element' | 'connector' | 'winding'
+  class?: string
+  name?: string
+  diagrams: string[]
+}
+
 export interface ImportReport {
   elements: number
   connectors: number
@@ -851,6 +862,7 @@ export interface ImportReport {
   failed: string[]
   duplicateIds?: DuplicateIdGroup[]
   duplicateMrids?: DuplicateMridGroup[]
+  mridConflicts?: MridConflict[]
 }
 
 // GET /api/diagrams/open: the diagram as repaired on the server (repaired

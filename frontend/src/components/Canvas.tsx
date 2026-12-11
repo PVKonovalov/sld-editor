@@ -558,7 +558,7 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
   // placed so its ports and junctions come along intact. centroid is where
   // the copied group sat (diagramOps.selectionCentroid) and pastes how many
   // times Ctrl/Cmd+V has pasted it, for the growing paste offset.
-  const [clipboard, setClipboard] = useState<{ template: Diagram; centroid: Point; pastes: number } | null>(null)
+  const [clipboard, setClipboard] = useState<{ template: Diagram; centroid: Point; pastes: number; cut?: boolean } | null>(null)
   // Space held: left-drag pans through the TransformWrapper's own
   // panning even while a tool is armed (see its panning prop).
   const [spaceHeld, setSpaceHeld] = useState(false)
@@ -1303,9 +1303,9 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
 
   // Places template's copy so its centroid lands on point, then selects
   // the copy.
-  function placeCopy(template: Diagram, point: Point, snap: (p: Point) => Point) {
+  function placeCopy(template: Diagram, point: Point, snap: (p: Point) => Point, moved = false) {
     const before = diagram!
-    const after = diagramOps.placeCustomElement(before, template, point, elements, snap, defaultVoltage)
+    const after = diagramOps.placeCustomElement(before, template, point, elements, snap, defaultVoltage, false, false, moved)
     if (after === before) return
     updateDiagram(() => after)
     selectMany(addedItems(before, after))
@@ -1318,13 +1318,29 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
     if (template && centroid) setClipboard({ template, centroid, pastes: 0 })
   }
 
+  // Ctrl/Cmd+X, Cut: Copy, then Delete. Pasting what was cut is a move: the items keep their mRIDs (once, and only
+  // where no item of the target diagram holds them), unlike a copy, whose items are new equipment.
+  function cutSelectionToClipboard() {
+    if (selection.size === 0) return
+    const template = diagramOps.extractSelection(diagram!, selection, gridSpacing, false, true)
+    const centroid = diagramOps.selectionCentroid(diagram!, selection)
+    if (!template || !centroid) return
+    setClipboard({ template, centroid, pastes: 0, cut: true })
+    deleteSelected()
+  }
+
   // Ctrl/Cmd+V: pastes offset PASTE_OFFSET_STEPS grid steps right and down
   // from the copied original, a step further on each repeat.
   function pasteClipboardOffset() {
     if (!clipboard) return
     const offset = gridSpacing * PASTE_OFFSET_STEPS * (clipboard.pastes + 1)
-    placeCopy(clipboard.template, { x: clipboard.centroid.x + offset, y: clipboard.centroid.y + offset }, snapPoint)
-    setClipboard({ ...clipboard, pastes: clipboard.pastes + 1 })
+    placeCopy(
+      clipboard.template,
+      { x: clipboard.centroid.x + offset, y: clipboard.centroid.y + offset },
+      snapPoint,
+      clipboard.cut,
+    )
+    setClipboard({ ...clipboard, pastes: clipboard.pastes + 1, cut: false })
   }
 
   // Duplicate (context menu, Ctrl/Cmd+D): Copy, then the first Ctrl/Cmd+V paste, so a further Ctrl/Cmd+V continues
@@ -1934,6 +1950,9 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
       if (key === 'c' && selection.size > 0) {
         e.preventDefault()
         copySelectionToClipboard()
+      } else if (key === 'x' && selection.size > 0) {
+        e.preventDefault()
+        cutSelectionToClipboard()
       } else if (key === 'd' && selection.size > 0) {
         e.preventDefault()
         if (!e.repeat) duplicateSelection()
@@ -3455,13 +3474,16 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
                   },
                 },
                 { label: t('contextMenu.duplicate'), onSelect: duplicateSelection },
+                { label: t('contextMenu.cut'), onSelect: cutSelectionToClipboard },
               ]
             : []),
           {
             label: t('contextMenu.paste'),
             disabled: clipboard === null,
             onSelect: () => {
-              if (clipboard) placeCopy(clipboard.template, contextMenu.diagramPoint, snapPoint)
+              if (!clipboard) return
+              placeCopy(clipboard.template, contextMenu.diagramPoint, snapPoint, clipboard.cut)
+              if (clipboard.cut) setClipboard({ ...clipboard, cut: false })
             },
           },
           ...(selection.size > 0 ? [{ label: t('contextMenu.delete'), onSelect: deleteSelected }] : []),

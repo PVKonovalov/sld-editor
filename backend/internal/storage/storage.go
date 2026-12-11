@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -63,6 +64,7 @@ type Store struct {
 	indexWarnings []string
 	// generator names the program in a static SVG's comment; "" writes none.
 	generator string
+	hashes    hashCache
 }
 
 // SetGenerator sets the program and version, generator, named in a comment of every static SVG rendered from now on.
@@ -133,7 +135,7 @@ func (s *Store) List(dir string) ([]Entry, error) {
 		entry := Entry{Name: strings.TrimSuffix(e.Name(), xmlExt), ModTime: fi.ModTime()}
 		if ref := s.SchemeOf(path.Join(dir, entry.Name)); ref != nil {
 			entry.Scheme = ref
-			entry.SchemeStatus = schemeStatus(*ref, entry.ModTime)
+			entry.SchemeStatus = s.schemeStatus(path.Join(dir, entry.Name), *ref, entry.ModTime)
 		}
 		files = append(files, entry)
 	}
@@ -174,7 +176,7 @@ func (s *Store) Load(name string) (*slddoc.Diagram, error) {
 
 // LoadAssigningMRIDs is Load for opening a diagram: when it lacks mRIDs (slddoc.EnsureMRIDs) the diagram is written
 // at once, atomically under the store lock, as its own history revision (rev with Note slddoc.NoteMRIDs), and
-// returned with them; the file's modification time stays as it was, since nothing the user edited changed. Load and
+// returned with them: an mRID is generated only where the client gets it back, never by a plain save. Load and
 // write happen under one lock, so two opens at once assign once. duplicates lists the mRIDs several items held,
 // each holder with the one it has now; assigned tells whether the file was written.
 func (s *Store) LoadAssigningMRIDs(name string, rev slddoc.Revision) (d *slddoc.Diagram, duplicates []slddoc.MRIDGroup, assigned bool, err error) {
@@ -188,20 +190,9 @@ func (s *Store) LoadAssigningMRIDs(name string, rev slddoc.Revision) (d *slddoc.
 		return d, nil, false, nil
 	}
 	slddoc.FillNewMRIDs(d, duplicates)
-	path, err := s.xmlPath(name)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return nil, nil, false, fmt.Errorf("storage: %w", err)
-	}
 	rev.Note = slddoc.NoteMRIDs
 	if _, err = s.saveRevision(name, d, rev); err != nil {
 		return nil, nil, false, err
-	}
-	if err = os.Chtimes(path, info.ModTime(), info.ModTime()); err != nil {
-		return nil, nil, false, fmt.Errorf("storage: %w", err)
 	}
 	return d, duplicates, true, nil
 }
@@ -252,6 +243,7 @@ func (s *Store) SaveExported(name string, d *slddoc.Diagram, rev slddoc.Revision
 	if d.Scheme == nil || d.Scheme.Exported == nil {
 		return nil, fmt.Errorf("storage: %s has no export time", name)
 	}
+	d.Scheme.Hash = s.ExportHash(d, d.Scheme.Source)
 	if renderWarning, err = s.saveRevision(name, d, rev); err != nil {
 		return nil, err
 	}
@@ -305,7 +297,7 @@ func (s *Store) saveRevision(name string, d *slddoc.Diagram, rev slddoc.Revision
 }
 
 // write saves d's .xsld and .svg, each replacing the old file atomically; a name ending in ".tracing" is refused. A diagram with no state colors of its own
-// takes the store's legend, and every item that is equipment has an mRID (slddoc.EnsureMRIDs). d's tracing image is matched to its stored file (syncTracingImage).
+// takes the store's legend. d's tracing image is matched to its stored file (syncTracingImage).
 func (s *Store) write(name string, d *slddoc.Diagram) (renderWarning, err error) {
 	if err := checkDiagramName(name); err != nil {
 		return nil, err
@@ -328,7 +320,6 @@ func (s *Store) write(name string, d *slddoc.Diagram) (renderWarning, err error)
 		return nil, err
 	}
 	slddoc.SeedStateColors(d, s.stateColors)
-	slddoc.EnsureMRIDs(d)
 	if err := syncTracingImage(xmlPath, d); err != nil {
 		return nil, err
 	}
@@ -634,4 +625,36 @@ func (s *Store) folderPath(dir string) (string, error) {
 		return "", fmt.Errorf("%w: folder name must not be empty", ErrInvalidName)
 	}
 	return s.dirPath(dir)
+}
+
+// DiagramsHolding returns, for each of mrids held by equipment of a stored diagram, the names of those diagrams in
+// name order. A diagram that can't be read is skipped.
+func (s *Store) DiagramsHolding(mrids map[string]bool) map[string][]string {
+	out := map[string][]string{}
+	if len(mrids) == 0 {
+		return out
+	}
+	var names []string
+	_ = filepath.WalkDir(s.dir, func(p string, e fs.DirEntry, err error) error {
+		if err == nil && !e.IsDir() && filepath.Ext(p) == xmlExt && !strings.HasPrefix(e.Name(), ".") {
+			rel, _ := filepath.Rel(s.dir, p)
+			names = append(names, strings.TrimSuffix(filepath.ToSlash(rel), xmlExt))
+		}
+		return nil
+	})
+	sort.Strings(names)
+	for _, name := range names {
+		d, err := s.Load(name)
+		if err != nil {
+			continue
+		}
+		seen := map[string]bool{}
+		for _, h := range slddoc.HeldMRIDs(d) {
+			if mrids[h.MRID] && !seen[h.MRID] {
+				seen[h.MRID] = true
+				out[h.MRID] = append(out[h.MRID], name)
+			}
+		}
+	}
+	return out
 }

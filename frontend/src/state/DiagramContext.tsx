@@ -1409,7 +1409,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       startLoading(name)
       openedRef.current = null
       setDiagramName(name)
-      commitDiagram(diagramOps.migrateCircles(draft.diagram), { reset: true, clean: null })
+      commitDiagram(diagramOps.ensureMrids(diagramOps.migrateCircles(draft.diagram)), { reset: true, clean: null })
       setDirty(true)
       setDefaultVoltage(draft.diagram.editor?.defaultVoltage)
       clearSelection()

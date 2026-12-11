@@ -13,6 +13,7 @@ import type {
   Diagram,
   DuplicateMridGroup,
   ImportReport,
+  MridConflict,
   PscadAnalysis,
   PscadAnswers,
   PscadCaseEntry,
@@ -23,7 +24,7 @@ import type {
 
 /** The import log of a diagram that was not extracted from a picture: its item counts, and the mRIDs several items
  * held (the later holders got new ones). */
-export function mridLogReport(diagram: Diagram, duplicates: DuplicateMridGroup[]): ImportReport {
+export function mridLogReport(diagram: Diagram, duplicates: DuplicateMridGroup[], conflicts: MridConflict[] = []): ImportReport {
   return {
     elements: diagram.elements.length,
     connectors: diagram.connectors.length,
@@ -34,6 +35,7 @@ export function mridLogReport(diagram: Diagram, duplicates: DuplicateMridGroup[]
     skipped: [],
     failed: [],
     duplicateMrids: duplicates,
+    mridConflicts: conflicts,
   }
 }
 
@@ -99,8 +101,8 @@ export async function prepareImport(
   const kind = diagramFileKind(file.name)
   if (!kind) throw new Error(t('file.invalidDiagramFile', { name: file.name }))
   if (kind === 'xsld') {
-    const { diagram, mridDuplicates } = await api.importDiagramXML(await readFileAsText(file))
-    const report = mridDuplicates.length > 0 ? mridLogReport(diagram, mridDuplicates) : null
+    const { diagram, mridDuplicates, mridConflicts } = await api.importDiagramXML(await readFileAsText(file))
+    const report = mridDuplicates.length + mridConflicts.length > 0 ? mridLogReport(diagram, mridDuplicates, mridConflicts) : null
     return { pages: [{ diagram, report, nameSuffix: '', messages: null }], unmatchedVoltages: [] }
   }
   if (kind === 'svg') {

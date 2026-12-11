@@ -10,7 +10,8 @@
     "build": "node scripts/generate-active-locale.mjs en && tsc && vite build",
     "build:en": "node scripts/generate-active-locale.mjs en && tsc && vite build --outDir dist-en",
     "build:ru": "node scripts/generate-active-locale.mjs ru && tsc && vite build --outDir dist-ru",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:mrid": "rolldown tests/mridRules.ts -f esm -o node_modules/.cache/mridRules.mjs --platform node && node node_modules/.cache/mridRules.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.453.0",

@@ -1555,6 +1555,7 @@ export function placeCustomElement(
   defaultVoltage?: number,
   toActiveLayer = false,
   dropBindings = false,
+  keepMrids = false,
 ): Diagram {
   const anchors = groupAnchors(template)
   const centroid = groupCentroid(template)
@@ -1566,6 +1567,9 @@ export function placeCustomElement(
   const shift = (p: Point): Point => ({ x: p.x + dx, y: p.y + dy })
 
   const ids = new IdSequence(diagram)
+  // A moved item (keepMrids: what Cut took) keeps its mRID unless an item of this diagram holds it.
+  const held = keepMrids ? heldMrids(diagram) : new Set<string>()
+  const movedMrid = (mrid: string | undefined): string | undefined => (keepMrids && mrid && !held.has(mrid) ? mrid : undefined)
 
   const templateVoltageNames = new Map(template.voltageClasses.map(v => [v.id, v.name.trim().toLowerCase()]))
   const targetVoltageByName = new Map(diagram.voltageClasses.map(v => [v.name.trim().toLowerCase(), v.id]))
@@ -1619,9 +1623,11 @@ export function placeCustomElement(
       ...(e.points ? { points: e.points.map(shift) } : {}),
       ...(e.ports ? { ports: e.ports.map(p => ({ ...p, node: mapNode(p.node, at), mrid: undefined })) } : {}),
       ...(electrical ? { voltage: mapVoltage(e.voltage) } : {}),
-      ...(e.windings ? { windings: e.windings.map(w => ({ ...w, voltage: mapVoltage(w.voltage), mrid: undefined })) } : {}),
-      // A copy is new equipment: no CIM identity or functional unit of its own.
-      mrid: undefined,
+      ...(e.windings
+        ? { windings: e.windings.map(w => ({ ...w, voltage: mapVoltage(w.voltage), mrid: movedMrid(w.mrid) })) }
+        : {}),
+      // A copy is new equipment: no CIM identity or functional unit of its own; a moved item keeps its mRID.
+      mrid: movedMrid(e.mrid),
       function: undefined,
       ...(dropBindings ? NO_BINDINGS : {}),
     }
@@ -1644,7 +1650,7 @@ export function placeCustomElement(
       from: mapNode(c.from, start),
       to: mapNode(c.to, end),
       points,
-      mrid: undefined,
+      mrid: movedMrid(c.mrid),
       fromMrid: undefined,
       toMrid: undefined,
       ...(dropBindings ? NO_BINDINGS : {}),
@@ -1720,6 +1726,7 @@ export function extractSelection(
   selection: Map<number, DataEditorKind>,
   gridSpacing: number,
   forCustomElement = false,
+  keepMrids = false,
 ): Diagram | null {
   const has = (id: number, kind: string) => selection.get(id) === kind
   const elements = diagram.elements.filter(e => has(e.id, 'element'))
@@ -1776,22 +1783,23 @@ export function extractSelection(
     editor: diagram.editor,
     layers: diagram.layers.filter(l => layerIds.has(l.id)),
     voltageClasses: diagram.voltageClasses.filter(v => voltageIds.has(v.id)),
-    // Without CIM identities (mrid): a custom element or a clipboard copy is new equipment wherever it lands.
+    // Without CIM identities (mrid): a custom element or a clipboard copy is new equipment wherever it lands; what
+    // Cut takes (keepMrids) keeps the mRIDs of its equipment, as a move does.
     nodes: diagram.nodes.filter(n => nodeIds.has(n.id)).map(n => ({ ...n, ...shift(n), mrid: undefined })),
     elements: elements.map(e => ({
       ...e,
       ...shift(e),
       ...(e.points ? { points: e.points.map(shift) } : {}),
       ...(e.ports ? { ports: e.ports.map(p => ({ ...p, mrid: undefined })) } : {}),
-      ...(e.windings ? { windings: e.windings.map(w => ({ ...w, mrid: undefined })) } : {}),
-      mrid: undefined,
+      ...(e.windings ? { windings: e.windings.map(w => ({ ...w, mrid: keepMrids ? w.mrid : undefined })) } : {}),
+      mrid: keepMrids ? e.mrid : undefined,
       function: undefined,
       ...(forCustomElement ? NO_BINDINGS : {}),
     })),
     connectors: connectors.map(c => ({
       ...c,
       points: c.points.map(shift),
-      mrid: undefined,
+      mrid: keepMrids ? c.mrid : undefined,
       fromMrid: undefined,
       toMrid: undefined,
       ...(forCustomElement ? NO_BINDINGS : {}),
@@ -6528,43 +6536,64 @@ export function refreshBindings(
 
 const MRID_CONNECTORS: ReadonlySet<string> = new Set(['BusWork', 'OverheadLine', 'CableLine', 'LinkToObject'])
 
-/** diagram with an mRID on every equipment item that lacks one (and a new one on a later holder of an mRID another
- * item holds): an element with ports or windings, each transformer winding, and a BusWork, OverheadLine, CableLine
- * or LinkToObject connector. The same rule as slddoc EnsureMRIDs; an mRID present is never replaced, and untouched
- * items keep their reference (diagram itself when nothing is missing). */
+/** diagram with an mRID on every equipment item that lacks one, and a new one on every holder of an mRID but the one
+ * with the lowest id (ids only grow, so that is the original): an element with ports or windings, each transformer
+ * winding, and a BusWork, OverheadLine, CableLine or LinkToObject connector. The same rule as slddoc EnsureMRIDs; an
+ * mRID that is present and unique is never replaced, and untouched items keep their reference (diagram itself when
+ * nothing is missing). */
 export function ensureMrids(diagram: Diagram): Diagram {
-  const seen = new Set<string>()
-  const take = (mrid: string | undefined) => {
-    if (mrid && !seen.has(mrid)) {
-      seen.add(mrid)
-      return mrid
-    }
-    const fresh = newMrid()
-    seen.add(fresh)
-    return fresh
+  type Slot = { id: number; sub: number; held: string | undefined; set: (mrid: string) => void }
+  const slots: Slot[] = []
+  const elementMrid = new Map<number, string>()
+  const windingMrid = new Map<string, string>()
+  const connectorMrid = new Map<number, string>()
+  for (const e of diagram.elements) {
+    if (!(e.ports?.length || e.windings?.length)) continue
+    slots.push({ id: e.id, sub: 0, held: e.mrid, set: m => elementMrid.set(e.id, m) })
+    e.windings?.forEach((w, i) =>
+      slots.push({ id: e.id, sub: i + 1, held: w.mrid, set: m => windingMrid.set(`${e.id}:${i}`, m) }),
+    )
   }
-  let changed = false
-  const elements = diagram.elements.map(e => {
-    if (!(e.ports?.length || e.windings?.length)) return e
-    const mrid = take(e.mrid)
-    let windings = e.windings
-    if (windings) {
-      const next = windings.map(w => {
-        const m = take(w.mrid)
-        return m === w.mrid ? w : { ...w, mrid: m }
-      })
-      if (next.some((w, i) => w !== windings![i])) windings = next
+  for (const c of diagram.connectors) {
+    if (MRID_CONNECTORS.has(c.kind)) slots.push({ id: c.id, sub: 0, held: c.mrid, set: m => connectorMrid.set(c.id, m) })
+  }
+  slots.sort((a, b) => a.id - b.id || a.sub - b.sub)
+  const seen = new Set<string>()
+  for (const s of slots) {
+    if (!s.held || seen.has(s.held)) {
+      const fresh = newMrid()
+      s.set(fresh)
+      seen.add(fresh)
+    } else {
+      seen.add(s.held)
     }
-    if (mrid === e.mrid && windings === e.windings) return e
-    changed = true
-    return { ...e, mrid, windings }
-  })
-  const connectors = diagram.connectors.map(c => {
-    if (!MRID_CONNECTORS.has(c.kind)) return c
-    const mrid = take(c.mrid)
-    if (mrid === c.mrid) return c
-    changed = true
-    return { ...c, mrid }
-  })
-  return changed ? { ...diagram, elements, connectors } : diagram
+  }
+  if (elementMrid.size + windingMrid.size + connectorMrid.size === 0) return diagram
+  return {
+    ...diagram,
+    elements: diagram.elements.map(e => {
+      const mrid = elementMrid.get(e.id)
+      const windings = e.windings?.map((w, i) => {
+        const m = windingMrid.get(`${e.id}:${i}`)
+        return m ? { ...w, mrid: m } : w
+      })
+      if (!mrid && !(windings && windings.some((w, i) => w !== e.windings![i]))) return e
+      return { ...e, ...(mrid ? { mrid } : {}), ...(windings ? { windings } : {}) }
+    }),
+    connectors: diagram.connectors.map(c => {
+      const mrid = connectorMrid.get(c.id)
+      return mrid ? { ...c, mrid } : c
+    }),
+  }
+}
+
+/** The mRIDs the equipment of diagram holds (elements, their windings, connectors). */
+export function heldMrids(diagram: Diagram): Set<string> {
+  const out = new Set<string>()
+  for (const e of diagram.elements) {
+    if (e.mrid) out.add(e.mrid)
+    for (const w of e.windings ?? []) if (w.mrid) out.add(w.mrid)
+  }
+  for (const c of diagram.connectors) if (c.mrid) out.add(c.mrid)
+  return out
 }

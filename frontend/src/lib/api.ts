@@ -1,6 +1,7 @@
 import type {
   Binding,
   DuplicateMridGroup,
+  MridConflict,
   ProviderScheme,
   SchemeCandidate,
   ExportCheck,
@@ -268,16 +269,24 @@ export async function exportDiagramCIM(
 }
 
 /** Parses a raw .xsld file's own text (loaded from the user's machine, e.g.
- * via a file picker or drag-and-drop) into a Diagram with its missing mRIDs assigned, and lists the mRIDs several
- * items held (the later holders got new ones). */
-export async function importDiagramXML(xmlText: string): Promise<{ diagram: Diagram; mridDuplicates: DuplicateMridGroup[] }> {
+ * via a file picker or drag-and-drop) into a Diagram with its missing mRIDs assigned, lists the mRIDs several items
+ * held (the later holders got new ones) and the items whose mRID a stored diagram holds too. */
+export async function importDiagramXML(
+  xmlText: string,
+): Promise<{ diagram: Diagram; mridDuplicates: DuplicateMridGroup[]; mridConflicts: MridConflict[] }> {
   const res = await fetch(`${BASE}/import/xml`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/xml' },
     body: xmlText,
   })
-  const data = await asJSON<{ diagram: DiagramWire; mridDuplicates?: DuplicateMridGroup[] }>(res)
-  return { diagram: normalizeDiagram(data.diagram), mridDuplicates: data.mridDuplicates ?? [] }
+  const data = await asJSON<{ diagram: DiagramWire; mridDuplicates?: DuplicateMridGroup[]; mridConflicts?: MridConflict[] }>(res)
+  return { diagram: normalizeDiagram(data.diagram), mridDuplicates: data.mridDuplicates ?? [], mridConflicts: data.mridConflicts ?? [] }
+}
+
+/** Gives every item of diagram a new mRID (the user's "Assign new mRIDs" for an imported copy); nothing is saved. */
+export async function renewMrids(diagram: Diagram): Promise<Diagram> {
+  const res = await fetch(`${BASE}/renew-mrids`, await jsonBody('POST', diagram))
+  return normalizeDiagram((await asJSON<{ diagram: DiagramWire }>(res)).diagram)
 }
 
 // Reconstructs a diagram from a dropped/picked xsde2svg-style .svg

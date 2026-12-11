@@ -166,12 +166,12 @@ func (s *Store) LinkedDiagrams(source string) map[string]string {
 	return out
 }
 
-// schemeStatus returns the link status of a diagram linked to ref whose file was last written at mod.
-func schemeStatus(ref slddoc.SchemeRef, mod time.Time) string {
+// schemeStatus returns the link status of the diagram name, linked to ref, whose file was last written at mod.
+func (s *Store) schemeStatus(name string, ref slddoc.SchemeRef, mod time.Time) string {
 	switch {
 	case ref.Exported == nil:
 		return SchemeLinked
-	case mod.Truncate(time.Second).After(ref.Exported.Truncate(time.Second)):
+	case s.changedSinceExport(name, ref, mod):
 		return SchemeChanged
 	default:
 		return SchemeExported
