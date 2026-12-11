@@ -3366,14 +3366,10 @@ export function applyDesignations(
   return pruneFunctions({ ...d, lastId: seq.lastId, labels: labelList })
 }
 
-/** Moves element elementId to unit function (0: none) and pins the assignment; its name is left as it is. */
+/** Moves element elementId to unit function (0: none, pinned: the user decided it belongs to no connection) and pins
+ * the assignment; its name is left as it is. */
 export function setElementFunction(diagram: Diagram, elementId: number, functionId: number): Diagram {
-  return {
-    ...diagram,
-    elements: diagram.elements.map(e =>
-      e.id === elementId ? { ...e, function: functionId || undefined, pinned: functionId ? true : undefined } : e,
-    ),
-  }
+  return moveElementsToFunction(diagram, new Set([elementId]), functionId)
 }
 
 /** Renames every element designated under one of from's prefixes to the same name under to's, with its labels
@@ -6709,15 +6705,15 @@ export function mergeRefusal(diagram: Diagram, from: number, into: number): Hier
   return null
 }
 
-/** Moves the elements ids to function functionId (0: none), keeping their names, and pins the assignment (a move is a
- * hand decision). A function left empty stays until it is deleted. */
+/** Moves the elements ids to function functionId, keeping their names, and pins the assignment (a move is a hand
+ * decision). 0 puts them in the Unassigned pool, pinned without a function: the user decided they belong to no
+ * connection, so Build hierarchy never assigns them (releasePins lets it). A function left empty stays until it is
+ * deleted. */
 export function moveElementsToFunction(diagram: Diagram, ids: ReadonlySet<number>, functionId: number): Diagram {
-  if (!diagram.elements.some(e => ids.has(e.id) && (e.function ?? 0) !== functionId)) return diagram
+  if (!diagram.elements.some(e => ids.has(e.id) && ((e.function ?? 0) !== functionId || (!functionId && !e.pinned)))) return diagram
   return {
     ...diagram,
-    elements: diagram.elements.map(e =>
-      ids.has(e.id) ? { ...e, function: functionId || undefined, pinned: functionId ? true : undefined } : e,
-    ),
+    elements: diagram.elements.map(e => (ids.has(e.id) ? { ...e, function: functionId || undefined, pinned: true } : e)),
   }
 }
 

@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-11: Unassigned pool per level replaces Needs a decision; own-branch elements go to their end; drag and drop to distribute; pins without function; splitters.
 - 2026-12-11: Build hierarchy (levels, busbar systems, connections from the topology, no renames) split from Assign designations; one hierarchy tree in the Bindings overview replaces the Connections panel; connections get a name.
 - 2026-11-26: Bar instrument DMS agent prompt: in rdss-dms the setpoints in force are the thresholds of the instrument's
   own measured point (read as the live value chart of a digital device 2 does, threshold types 1–4 mapped to HW, LW, HA,

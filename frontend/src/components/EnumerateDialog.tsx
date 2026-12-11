@@ -7,7 +7,6 @@ import { useDiagramContext } from '../state/useDiagramContext'
 import { elementDiagramBox } from '../lib/elementBox'
 import { designationLabelPlacement, ObstacleIndex, segmentBox, textBox } from '../lib/designationLabels'
 import { FUNCTION_KIND_LABEL, UNIT_CONFIG_KEY } from '../lib/functionKinds'
-import { DecisionList } from './DecisionList'
 import type {
   DesignationFormat,
   DesignationPlan,
@@ -98,7 +97,6 @@ export function EnumerateDialog() {
   const [plannedFor, setPlannedFor] = useState<Diagram | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checked, setChecked] = useState<Set<number>>(new Set())
-  const [warnedUndecided, setWarnedUndecided] = useState(false)
   const request = useRef(0)
   // The panel's offset from the centre, moved by dragging its title; drag holds where the drag started.
   const [offset, setOffset] = useState({ x: 0, y: 0 })
@@ -110,15 +108,13 @@ export function EnumerateDialog() {
     const n = ++request.current
     setPlan(null)
     setError(null)
-    setWarnedUndecided(false)
     api
       .planDesignations(diagram, scope === 'selection' ? enumeratePrompt.selection : [], renumber, format)
       .then(p => {
         if (n !== request.current) return
         setPlan(p)
         setPlannedFor(diagram)
-        const undecided = new Set(p.decisions.map(d => d.element))
-        setChecked(new Set(p.rows.filter(r => !risky(r) && !undecided.has(r.element)).map(r => r.element)))
+        setChecked(new Set(p.rows.filter(r => !risky(r)).map(r => r.element)))
       })
       .catch((e: unknown) => {
         if (n === request.current) setError(e instanceof Error ? e.message : String(e))
@@ -147,7 +143,6 @@ export function EnumerateDialog() {
   const labelText = new Map<number, string>()
   for (const l of diagram.labels) if (l.for !== undefined && !labelText.has(l.for)) labelText.set(l.for, l.text)
   const short = format === 'short'
-  const undecided = new Set((plan?.decisions ?? []).map(d => d.element))
   const symbolName = (shape: string) => elements.find(s => s.shape === shape)?.name ?? shape
   const guessedUnits = [...new Set((plan?.rows ?? []).map(r => r.function))]
     .map(id => functions.get(id))
@@ -181,11 +176,7 @@ export function EnumerateDialog() {
       setError(t('designations.stale'))
       return
     }
-    if (undecided.size > 0 && !warnedUndecided) {
-      setWarnedUndecided(true)
-      return
-    }
-    const accepted = plan.rows.filter(r => checked.has(r.element) && !undecided.has(r.element))
+    const accepted = plan.rows.filter(r => checked.has(r.element))
     const { labels } = placeLabels(diagram, accepted, format, elements, grid, snap)
     const acceptedIds = new Set(accepted.map(r => r.element))
     updateDiagram(d => diagramOps.applyDesignations(d, plan, acceptedIds, labels, t('designations.layerName'), format))
@@ -216,7 +207,6 @@ export function EnumerateDialog() {
     else if (repeatedShort.has(diagramOps.designationText(r.name, 'short'))) w.push(t('designations.warnShortRepeats'))
     if (placed?.overlaps.has(r.element)) w.push(t('designations.warnLabelOverlaps'))
     if (r.isolated) w.push(t('designations.warnIsolated'))
-    if (undecided.has(r.element)) w.push(t('designations.warnUndecided'))
     return w
   }
 
@@ -303,8 +293,6 @@ export function EnumerateDialog() {
               ))}
             </div>
           )}
-
-          {plan && <DecisionList decisions={plan.decisions} />}
 
           <div className="flex-1 min-h-0 overflow-auto border border-surface-600 rounded">
             {!plan && !error && (
@@ -408,9 +396,6 @@ export function EnumerateDialog() {
           )}
           {repeatedShort.size > 0 && !renumber && <p className="text-amber-300">{t('designations.shortRepeatsHint')}</p>}
           {error && <p className="text-red-400">{error}</p>}
-          {warnedUndecided && undecided.size > 0 && (
-            <p className="text-amber-300">{t('designations.undecidedWarning', { count: undecided.size })}</p>
-          )}
 
           <div className="flex items-center justify-end gap-2">
             {plan && plan.rows.length > 0 && (

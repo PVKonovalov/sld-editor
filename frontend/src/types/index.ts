@@ -1291,30 +1291,17 @@ export interface DesignationPlan {
   unplaced: number[]
   // Elements in no unit (busbars, shapes without a letter code) and the voltage level function they lie in.
   levels: { element: number; function: number }[]
-  decisions: DesignationDecision[]
 }
 
 // POST /api/hierarchy/build: slddoc.Hierarchy. Functions it creates have negative ids; nothing is named or renamed.
 export interface HierarchyProposal {
   functions: DiagramFunction[]
   assign: { element: number; function: number }[]
+  // The unassigned pool: elements in a voltage level (function) that belong to no connection.
+  pool: { element: number; function: number }[]
   unplaced: number[]
-  decisions: DesignationDecision[]
   // Elements whose saved function differs from the proposed one (a negative proposed is a function it would create).
   differences: { element: number; saved: number; proposed: number }[]
-}
-
-// slddoc.Decision: an element whose connection the topology can't tell.
-export interface DesignationDecision {
-  element: number
-  reason: 'multipleEnds' | 'sharedBetweenEnds'
-  // The part of the diagram the element is in (all of its elements share it) and how many connection ends it holds.
-  group: number
-  ends: number
-  // Connections other elements of the part belong to, those pinned by hand first.
-  candidates?: number[]
-  // The connections of the part's elements pinned by hand (the first candidates).
-  pinned?: number[]
 }
 
 export interface BindingsConfig {

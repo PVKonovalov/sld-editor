@@ -20,7 +20,7 @@ export async function planRedesignation(diagram: Diagram, edit: (d: Diagram) => 
   const plan: DesignationPlan =
     ids.length > 0
       ? await api.planDesignations(edited, ids, true, format)
-      : { functions: edited.functions ?? [], rows: [], unplaced: [], levels: [], decisions: [] }
+      : { functions: edited.functions ?? [], rows: [], unplaced: [], levels: [] }
   return {
     sent: diagram,
     rows: plan.rows.filter(r => r.name !== (r.oldName ?? '')),

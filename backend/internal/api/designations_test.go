@@ -93,7 +93,7 @@ func TestDesignateOptions_EndClasses(t *testing.T) {
 	}
 }
 
-func TestPlanDesignations_Decisions(t *testing.T) {
+func TestBuildHierarchy_Pool(t *testing.T) {
 	s := newTestServer(t)
 	s.cfg.LetterCodes = map[string]string{"41": "QA", "24": "WC"}
 	s.cfg.Designations = config.Designations{
@@ -129,46 +129,33 @@ func TestPlanDesignations_Decisions(t *testing.T) {
 		},
 		LastID: 30,
 	}
-	plan := func() slddoc.DesignationPlan {
-		rec := doJSON(t, s, http.MethodPost, "/api/designations", designationRequest{Diagram: d, Renumber: true})
-		var p slddoc.DesignationPlan
-		if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
-			t.Fatal(err)
-		}
-		return p
+	rec := doJSON(t, s, http.MethodPost, "/api/hierarchy/build", d)
+	var h slddoc.Hierarchy
+	if err := json.Unmarshal(rec.Body.Bytes(), &h); err != nil {
+		t.Fatal(err)
 	}
-	p := plan()
-	reasons := map[int]slddoc.DecisionReason{}
-	for _, dec := range p.Decisions {
-		reasons[dec.Element] = dec.Reason
+	fn := map[int]int{}
+	for _, a := range h.Assign {
+		fn[a.Element] = a.Function
 	}
-	if len(reasons) != 3 || reasons[11] != slddoc.DecisionSharedBetweenEnds || reasons[10] != slddoc.DecisionMultipleEnds {
-		t.Fatalf("decisions = %+v", p.Decisions)
+	if fn[10] == 0 || fn[12] == 0 || fn[10] == fn[12] {
+		t.Errorf("each outer breaker belongs to its own line: %+v", h.Assign)
 	}
-	d.Functions = []slddoc.Function{
-		{ID: 40, Kind: slddoc.FunctionVoltageLevel, Code: "K", Number: 1, Voltage: 1},
-		{ID: 41, Parent: 40, Kind: slddoc.FunctionOutgoingFeeder, Code: "H", Number: 1, Digits: 2, Pinned: true},
+	if len(h.Pool) != 1 || h.Pool[0].Element != 11 || fn[11] != 0 {
+		t.Errorf("the middle breaker is the pool: %+v", h.Pool)
 	}
 	for i := range d.Elements {
 		if d.Elements[i].ID == 11 {
-			d.Elements[i].Function, d.Elements[i].Pinned = 41, true
+			d.Elements[i].Pinned = true
 		}
 	}
-	p = plan()
-	for _, dec := range p.Decisions {
-		if dec.Element == 11 {
-			t.Errorf("a pinned element is settled: %+v", dec)
-		}
+	rec = doJSON(t, s, http.MethodPost, "/api/hierarchy/build", d)
+	h = slddoc.Hierarchy{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &h); err != nil {
+		t.Fatal(err)
 	}
-	for _, r := range p.Rows {
-		if r.Element == 11 && r.Function != 41 {
-			t.Errorf("Renumber keeps the pinned assignment: %+v", r)
-		}
-	}
-	for _, f := range p.Functions {
-		if f.ID == 41 && !f.Pinned {
-			t.Errorf("the pin stays on the function: %+v", f)
-		}
+	if len(h.Pool) != 1 || h.Pool[0].Element != 11 {
+		t.Errorf("a pinned element without a function stays in the pool: %+v", h.Pool)
 	}
 }
 

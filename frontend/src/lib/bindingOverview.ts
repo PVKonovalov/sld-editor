@@ -161,33 +161,57 @@ export function overviewRows(diagram: Diagram, symbols: ElementSymbol[], names: 
     }))
 }
 
-/** A node of the overview tree: a function of the hierarchy (fn null: the items in no function), its own designation
- * segment, its child functions and its own rows. */
+/** A node of the overview tree: a function of the hierarchy, an Unassigned pool (pool: the voltage level's id, 0 for the
+ * items in no level), a "+ New connection" row (create: the level it creates in), or the items in no function (fn null,
+ * no pool). It holds its own designation segment, its child nodes and its own rows. */
 export interface OverviewNode {
   key: string
   fn: DiagramFunction | null
   segment: string
   children: OverviewNode[]
   rows: OverviewRow[]
+  pool?: number
+  create?: number
 }
 
 const nodeOrder = (a: OverviewNode, b: OverviewNode) =>
   Number(b.fn?.kind === 'busbar') - Number(a.fn?.kind === 'busbar') ||
   (a.fn?.name || a.segment).localeCompare(b.fn?.name || b.segment, undefined, { numeric: true })
 
-/** Returns rows arranged by the hierarchy functions (voltage level → busbar systems and connections): an element goes to
- * its row's function (assign gives it one for an element that has none, as in a proposal that is not saved yet), else
- * to the last node with fn null. Every function is a node, empty or not; functions with negative ids are only
- * proposed. Busbar systems come before connections, then nodes are sorted by name. */
-export function hierarchyTree(functions: DiagramFunction[], assign: ReadonlyMap<number, number>, rows: OverviewRow[]): OverviewNode[] {
+const blank = (key: string): OverviewNode => ({ key, fn: null, segment: '', children: [], rows: [] })
+
+/** Returns rows arranged by the hierarchy: voltage level → Unassigned pool, "+ New connection", busbar systems and
+ * connections. An element goes to its row's function; with none, to assign's (a proposal that is not saved yet), else to
+ * the pool of its level (pool, from the topology) or of no level. Items other than elements and the elements of no level
+ * are in the top pool. Functions with negative ids are only proposed. */
+export function hierarchyTree(
+  functions: DiagramFunction[],
+  assign: ReadonlyMap<number, number>,
+  rows: OverviewRow[],
+  pool: ReadonlyMap<number, number> = new Map(),
+): OverviewNode[] {
   const nodes = new Map<number, OverviewNode>()
   for (const f of functions) {
     nodes.set(f.id, { key: `f${f.id}`, fn: f, segment: functionSegment(f), children: [], rows: [] })
   }
-  const none: OverviewNode = { key: 'none', fn: null, segment: '', children: [], rows: [] }
+  const pools = new Map<number, OverviewNode>()
+  const poolOf = (level: number): OverviewNode => {
+    let n = pools.get(level)
+    if (!n) pools.set(level, (n = { ...blank(`pool${level}`), pool: level }))
+    return n
+  }
+  for (const f of functions) if (f.kind === 'voltageLevel') poolOf(f.id)
+  const top = poolOf(0)
   for (const r of rows) {
-    const fn = r.kind === 'element' ? (r.function && nodes.has(r.function) ? r.function : assign.get(r.id)) : undefined
-    ;(fn !== undefined ? (nodes.get(fn) ?? none) : none).rows.push(r)
+    let target: OverviewNode | undefined
+    if (r.kind === 'element') {
+      const own = r.function && nodes.has(r.function) ? r.function : undefined
+      const fn = own ?? assign.get(r.id)
+      const node = fn !== undefined ? nodes.get(fn) : undefined
+      if (node && node.fn?.kind === 'voltageLevel') target = poolOf(node.fn.id)
+      else target = node ?? poolOf(own === undefined ? (pool.get(r.id) ?? 0) : 0)
+    }
+    ;(target ?? top).rows.push(r)
   }
   const roots: OverviewNode[] = []
   for (const n of nodes.values()) {
@@ -198,7 +222,11 @@ export function hierarchyTree(functions: DiagramFunction[], assign: ReadonlyMap<
   const sort = (list: OverviewNode[]): OverviewNode[] =>
     list.map(n => ({ ...n, children: sort(n.children) })).sort(nodeOrder)
   const out = sort(roots)
-  if (none.rows.length > 0) out.push(none)
+  for (const n of out) {
+    if (n.fn?.kind !== 'voltageLevel') continue
+    n.children = [poolOf(n.fn.id), { ...blank(`new${n.fn.id}`), create: n.fn.id }, ...n.children]
+  }
+  if (top.rows.length > 0 || out.length === 0) out.push(top)
   return out
 }
 

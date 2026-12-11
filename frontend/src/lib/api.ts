@@ -200,7 +200,7 @@ export async function planDesignations(
 ): Promise<DesignationPlan> {
   const res = await fetch(`${BASE}/designations`, await jsonBody('POST', { diagram, scope, renumber, format }))
   const plan = await asJSON<DesignationPlan>(res)
-  return { functions: plan.functions ?? [], rows: plan.rows ?? [], unplaced: plan.unplaced ?? [], levels: plan.levels ?? [], decisions: plan.decisions ?? [] }
+  return { functions: plan.functions ?? [], rows: plan.rows ?? [], unplaced: plan.unplaced ?? [], levels: plan.levels ?? [] }
 }
 
 /** Proposes the diagram's hierarchy from its topology (POST /api/hierarchy/build): names and renames nothing, moves
@@ -212,7 +212,7 @@ export async function buildHierarchy(diagram: Diagram): Promise<HierarchyProposa
     functions: h.functions ?? [],
     assign: h.assign ?? [],
     unplaced: h.unplaced ?? [],
-    decisions: h.decisions ?? [],
+    pool: h.pool ?? [],
     differences: h.differences ?? [],
   }
 }

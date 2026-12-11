@@ -45,6 +45,7 @@ import {
 import { BindingImportView } from "./BindingImportView";
 import { HierarchyToolbar } from "./HierarchyToolbar";
 import { useHierarchyActions } from "./useHierarchyActions";
+import { NewConnectionForm } from "./NewConnectionForm";
 import { FUNCTION_KIND_LABEL } from "../lib/functionKinds";
 import { isConnection, nameMismatch } from "../lib/hierarchy";
 import { GuideButton } from "./GuideButton";
@@ -169,6 +170,7 @@ export function BindingsOverview({
     focusItem,
     updateDiagram,
     bindingImport,
+    setAttention,
   } = useDiagramContext();
   const { dict } = useBindingDictionaries(bindingsOn);
   const [height, setHeight] = useState(storedHeight);
@@ -224,22 +226,47 @@ export function BindingsOverview({
   const [menu, setMenu] = useState<{ x: number; y: number; ids: number[] } | null>(null);
   const [dropOn, setDropOn] = useState<string | null>(null);
   const actions = useHierarchyActions(active, setActive);
+  const [creating, setCreating] = useState<{ level: number; ids: number[] } | null>(null);
+  // The level an element was in when the user put it in the pool, until the next proposal says where the pool is.
+  const [poolHint, setPoolHint] = useState<ReadonlyMap<number, number>>(new Map());
+  const [stripHeight, setStripHeight] = useState<number | null>(null);
+  const [reveal, setReveal] = useState<number | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
   const tree = useMemo(() => {
     if (view !== "tree" || !diagram) return [];
-    if (saved) return hierarchyTree(diagram.functions ?? [], new Map(), rows);
+    const pool = new Map([
+      ...poolHint,
+      ...(proposal?.pool ?? []).map((p): [number, number] => [p.element, p.function]),
+    ]);
+    if (saved) return hierarchyTree(diagram.functions ?? [], new Map(), rows, pool);
     if (!proposal) return [];
     return hierarchyTree(
       proposal.functions,
       new Map(proposal.assign.map((a) => [a.element, a.function])),
       rows,
+      pool,
     );
-  }, [view, diagram, saved, proposal, rows]);
+  }, [view, diagram, saved, proposal, rows, poolHint]);
   const kindName = (k: DiagramFunction["kind"]) =>
     t(FUNCTION_KIND_LABEL[k] as TranslationKey);
   const functions = diagram?.functions ?? [];
   const fnTitle = (id: number) => {
     const f = functions.find((g) => g.id === id);
     return f ? diagramOps.functionTitle(f, kindName(f.kind)) : String(id);
+  };
+  const levelOfElement = (id: number): number => {
+    let f = functions.find((g) => g.id === diagram?.elements.find((e) => e.id === id)?.function);
+    for (let n = 0; f && n < 8; n++) {
+      if (f.kind === "voltageLevel") return f.id;
+      f = functions.find((g) => g.id === f?.parent);
+    }
+    return 0;
+  };
+  const moveTo = (ids: number[], target: number) => {
+    if (target === 0) {
+      setPoolHint((h) => new Map([...h, ...ids.map((id): [number, number] => [id, levelOfElement(id)])]));
+    }
+    actions.moveTo(ids, target);
   };
   const buildHierarchy = () => {
     if (proposal) updateDiagram((d) => diagramOps.applyHierarchy(d, proposal));
@@ -254,6 +281,27 @@ export function BindingsOverview({
       window.removeEventListener("keydown", close);
     };
   }, [menu]);
+  const firstSelected = [...selection].find(([, kind]) => kind === "element")?.[0] ?? null;
+  useEffect(() => setReveal(firstSelected), [firstSelected]);
+  useEffect(() => {
+    if (reveal === null || view !== "tree") return;
+    const path: string[] = [];
+    const find = (list: OverviewNode[], trail: string[]): boolean =>
+      list.some((n) => {
+        if (n.rows.some((r) => r.kind === "element" && r.id === reveal)) {
+          path.push(...trail, n.key);
+          return true;
+        }
+        return find(n.children, [...trail, n.key]);
+      });
+    if (!find(tree, [])) return;
+    if (path.some((k) => collapsed.has(k))) {
+      setCollapsed((c) => new Set([...c].filter((k) => !path.includes(k))));
+      return;
+    }
+    document.querySelector(`[data-element="${reveal}"]`)?.scrollIntoView({ block: "nearest" });
+    setReveal(null);
+  }, [reveal, tree, collapsed, view]);
   const unboundCount = useMemo(
     () => all.filter((r) => isUnbound(r.bindings, gap)).length,
     [all, gap],
@@ -320,6 +368,20 @@ export function BindingsOverview({
     );
   }
 
+  function startStripResize(e: ReactMouseEvent) {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = stripRef.current?.offsetHeight ?? 80;
+    const move = (ev: MouseEvent) =>
+      setStripHeight(Math.max(36, Math.min(height - 120, startHeight + ev.clientY - startY)));
+    const up = () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  }
+
   function startResize(e: ReactMouseEvent) {
     e.preventDefault();
     resizing.current = { y: e.clientY, height };
@@ -379,7 +441,8 @@ export function BindingsOverview({
             const raw = ev.dataTransfer.getData(DRAG_TYPE);
             if (!raw) return;
             ev.preventDefault();
-            actions.moveTo(JSON.parse(raw) as number[], target);
+            if (target < 0) setCreating({ level: -target, ids: JSON.parse(raw) as number[] });
+            else moveTo(JSON.parse(raw) as number[], target);
           },
         }
       : {};
@@ -397,6 +460,8 @@ export function BindingsOverview({
         onClick={(e) => click(e, r)}
         aria-selected={isSelected}
         draggable={inTree}
+        onMouseEnter={el ? () => setAttention(new Set([r.id])) : undefined}
+        onMouseLeave={el ? () => setAttention(new Set()) : undefined}
         onDragStart={
           inTree
             ? (ev) => {
@@ -464,18 +529,33 @@ export function BindingsOverview({
   const node = (n: OverviewNode, depth: number): ReactNode[] => {
     const open = !collapsed.has(n.key);
     const below = nodeRows(n);
-    const allSelected = below.every((r) => selection.get(r.id) === r.kind);
+    const allSelected = below.length > 0 && below.every((r) => selection.get(r.id) === r.kind);
+    const dropTarget =
+      n.create !== undefined
+        ? -n.create
+        : n.pool !== undefined || n.fn?.kind === "voltageLevel"
+          ? 0
+          : n.fn && isConnection(n.fn)
+            ? n.fn.id
+            : null;
+    const poolIds = n.pool !== undefined ? below.filter((r) => r.kind === "element").map((r) => r.id) : [];
     return [
       <tr
         key={n.key}
         data-function={n.fn?.id}
         onClick={(e) => {
+          if (n.create !== undefined) {
+            if (editable) setCreating({ level: n.create, ids: selectedElementIds });
+            return;
+          }
           clickNode(e, n);
           if (editable) setActive(n.fn?.id ?? null);
         }}
+        onMouseEnter={poolIds.length > 0 ? () => setAttention(new Set(poolIds)) : undefined}
+        onMouseLeave={poolIds.length > 0 ? () => setAttention(new Set()) : undefined}
         aria-selected={allSelected}
         aria-expanded={open}
-        {...dropProps(n.key, n.fn?.id ?? 0)}
+        {...(dropTarget === null ? {} : dropProps(n.key, dropTarget))}
         className={`cursor-pointer border-t border-surface-700 ${dropOn === n.key ? "bg-accent/30" : allSelected ? "bg-accent/30" : active !== null && active === n.fn?.id ? "bg-surface-600" : "hover:bg-surface-700"}`}
       >
         <td
@@ -494,7 +574,26 @@ export function BindingsOverview({
           >
             {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </button>
-          {n.fn ? (
+          {n.create !== undefined ? (
+            creating?.level === n.create ? (
+              <NewConnectionForm
+                count={creating.ids.length}
+                onCancel={() => setCreating(null)}
+                onCreate={(kind, name) => {
+                  actions.create(creating.level, kind, name, creating.ids);
+                  setCreating(null);
+                }}
+              />
+            ) : (
+              <span className="text-gray-300" title={t("hierarchy.newConnectionHint")}>
+                {t("hierarchy.newConnection")}
+              </span>
+            )
+          ) : n.pool !== undefined ? (
+            <span className="text-amber-200" title={t("hierarchy.poolHint")}>
+              {n.pool ? t("hierarchy.pool") : t("hierarchy.poolNoLevel")}
+            </span>
+          ) : n.fn ? (
             <span className={n.fn.id < 0 ? "italic" : undefined}>
               <span className="text-gray-100">
                 {diagramOps.functionTitle(n.fn, kindName(n.fn.kind))}
@@ -568,7 +667,9 @@ export function BindingsOverview({
           ) : (
             <span className="text-gray-400">{t("overview.noFunction")}</span>
           )}
-          <span className="text-gray-500"> ({below.length})</span>
+          {n.create === undefined && (
+            <span className="text-gray-500"> ({below.length})</span>
+          )}
         </td>
       </tr>,
       ...(open
@@ -587,9 +688,12 @@ export function BindingsOverview({
       title={label}
       aria-label={label}
       aria-pressed={view === v}
-      className={`flex items-center px-1.5 py-0.5 ${view === v ? "bg-accent text-white" : "hover:bg-surface-600"}`}
+      role="tab"
+      aria-selected={view === v}
+      className={`flex items-center gap-1 px-2 py-0.5 ${view === v ? "bg-accent text-white" : "hover:bg-surface-600"}`}
     >
       <Icon size={12} />
+      {label}
     </button>
   );
 
@@ -623,7 +727,7 @@ export function BindingsOverview({
         aria-orientation="horizontal"
         title={t("overview.resize")}
         onMouseDown={startResize}
-        className="absolute -top-1 left-0 right-0 h-2 cursor-row-resize z-10"
+        className="h-1.5 shrink-0 cursor-row-resize bg-surface-600 hover:bg-accent"
       />
       {bindingsOn && bindingImport ? (
         <BindingImportView
@@ -646,7 +750,7 @@ export function BindingsOverview({
                   })
                 : t("overview.total", { total: all.length })}
             </span>
-            <div className="flex rounded border border-surface-500 overflow-hidden">
+            <div role="tablist" className="flex rounded border border-surface-500 overflow-hidden">
               {viewButton("table", t("overview.viewTable"), Table)}
               {viewButton("tree", t("overview.viewTree"), ListTree)}
             </div>
@@ -771,8 +875,14 @@ export function BindingsOverview({
               <X size={14} />
             </button>
           </div>
-          {view === "tree" &&
-            (saved ? (
+          {view === "tree" && (
+            <>
+              <div
+                ref={stripRef}
+                className={`shrink-0 overflow-auto ${stripHeight === null ? "max-h-[40%]" : ""}`}
+                style={stripHeight === null ? undefined : { height: stripHeight }}
+              >
+            {saved ? (
               <HierarchyToolbar
                 active={active}
                 onActive={setActive}
@@ -796,7 +906,17 @@ export function BindingsOverview({
                   {t("hierarchy.editDisabled")}
                 </span>
               </div>
-            ))}
+            )}
+              </div>
+              <div
+                role="separator"
+                aria-orientation="horizontal"
+                title={t("hierarchy.stripResize")}
+                onMouseDown={startStripResize}
+                className="h-1.5 shrink-0 cursor-row-resize bg-surface-600 hover:bg-accent"
+              />
+            </>
+          )}
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full border-collapse">
               <thead>
@@ -845,7 +965,7 @@ export function BindingsOverview({
               key={f.id}
               type="button"
               className="block w-full text-left px-3 py-1 hover:bg-surface-600"
-              onClick={() => actions.moveTo(menu.ids, f.id)}
+              onClick={() => moveTo(menu.ids, f.id)}
             >
               {diagramOps.functionTitle(f, kindName(f.kind))} — {kindName(f.kind)}
             </button>
@@ -853,9 +973,9 @@ export function BindingsOverview({
           <button
             type="button"
             className="block w-full text-left px-3 py-1 hover:bg-surface-600 border-t border-surface-600"
-            onClick={() => actions.moveTo(menu.ids, 0)}
+            onClick={() => moveTo(menu.ids, 0)}
           >
-            {t("hierarchy.moveToNone")}
+            {t("hierarchy.moveToPool")}
           </button>
           {diagram.elements.some((e) => menu.ids.includes(e.id) && e.pinned) && (
             <button

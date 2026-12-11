@@ -71,7 +71,10 @@ check(d.elements[1].name === '=E1=H07-QB1', 'rename: all elements when none are 
 // pinned: a hand decision, kept by Enumerate
 d = ops.moveElementsToFunction(base, new Set([10]), 4)
 check(d.elements[0].pinned === true && d.elements[1].pinned === undefined, 'move pins the moved elements only')
-check(ops.moveElementsToFunction(d, new Set([10]), 0).elements[0].pinned === undefined, 'a move to no connection leaves nothing to pin')
+const pooled = ops.moveElementsToFunction(d, new Set([10]), 0)
+check(pooled.elements[0].function === undefined && pooled.elements[0].pinned === true, 'a drop on the pool: no connection, pinned (the user decided)')
+check(ops.moveElementsToFunction(pooled, new Set([10]), 0) === pooled, 'a second drop on the pool changes nothing')
+check(ops.releasePins(pooled, new Set([10])).elements[0].pinned === undefined && ops.releasePins(pooled, new Set([10])).elements[0].function === undefined, 'Release pin: back to normal, still unassigned')
 check(ops.setElementFunction(base, 10, 4).elements[0].pinned === true, 'Properties: choosing a connection pins')
 r = ops.addFunction(base, 1, 'outgoingFeeder', 'H', 2, [10])
 check(r.diagram.functions.at(-1).pinned === true && r.diagram.elements[0].pinned === true, 'create pins the connection and its elements')
@@ -111,9 +114,18 @@ const keep = ops.applyHierarchy({ ...bare, functions: [{ id: 3, kind: 'other', c
 check(keep.elements.find((e: any) => e.id === 10).function === 3, 'build: an element that has a function is never moved')
 const tr = hierarchyTree(built.functions, new Map(), plain.elements.map((e: any) => ({ id: e.id, kind: 'element', name: e.name, typeName: '', bindings: {}, function: built.elements.find((x: any) => x.id === e.id).function })))
 const lvl = tr.find((n: any) => n.fn?.name === '110 kV')
-check(!!lvl && lvl.children[0].fn.name === 'Line A' && lvl.children[0].rows.length === 2 && tr.at(-1).fn === null, 'tree: levels, connections, their rows; the rest in a last group')
+const conn = lvl?.children.find((n: any) => n.fn?.name === 'Line A')
+check(!!conn && conn.rows.length === 2 && tr.at(-1).pool === 0, 'tree: levels, connections, their rows; the rest in the top pool')
+check(lvl.children[0].pool === lvl.id || lvl.children[0].pool === lvl.fn.id, 'tree: a level starts with its Unassigned pool')
+check(lvl.children[1].create === lvl.fn.id, 'tree: then the + New connection row')
+const poolRows = [{ id: 15, kind: 'element', name: 'a', typeName: '', bindings: {} }, { id: 16, kind: 'element', name: 'b', typeName: '', bindings: {}, function: lvl.fn.id }, { id: 17, kind: 'element', name: 'c', typeName: '', bindings: {} }]
+const poolTree = hierarchyTree(built.functions, new Map(), poolRows as any, new Map([[15, lvl.fn.id]]))
+const poolNode = poolTree.find((n: any) => n.fn?.name === '110 kV').children[0]
+check(poolNode.rows.map((r: any) => r.id).join() === '15,16', 'tree: an element the topology puts in a level, and one saved directly under it, are in its pool')
+check(poolTree.at(-1).pool === 0 && poolTree.at(-1).rows.map((r: any) => r.id).join() === '17', 'tree: an element in no level is in the top pool')
 const withEmptyTree = hierarchyTree([...built.functions, { id: 99, parent: built.functions[0].id, kind: 'busbar', code: 'W', number: 1 }], new Map(), [])
-check(withEmptyTree[0].children[0].fn.kind === 'busbar' && withEmptyTree[0].children.length === 3, 'tree: empty functions stay, busbar systems first')
+const kids = withEmptyTree.find((n: any) => n.fn?.kind === 'voltageLevel').children
+check(kids[2].fn.kind === 'busbar' && kids.length === 4, 'tree: empty functions stay, busbar systems first among them')
 check(ops.functionTitle({ id: 1, kind: 'outgoingFeeder', code: 'H', number: 3, name: '' } as any, 'Feeder') === 'Feeder 3' && ops.functionTitle({ id: 1, name: 'Line A' } as any, 'Feeder') === 'Line A', 'title: name first, else kind and number')
 check(ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).elements[0].name === '=E1=H01-QA1' && ops.updateFunction(base, 3, { name: 'Line A' }, new Set()).functions[2].pinned === true, 'naming a connection renames nothing and pins it')
 process.exit(failed ? 1 : 0)

@@ -3,8 +3,7 @@ import { t } from '../i18n'
 import * as diagramOps from '../lib/diagramOps'
 import { FUNCTION_KIND_LABEL } from '../lib/functionKinds'
 import { useDiagramContext } from '../state/useDiagramContext'
-import { CONNECTION_KINDS, type ConnectionKind, useHierarchyActions } from './useHierarchyActions'
-import { DecisionList } from './DecisionList'
+import { CONNECTION_KINDS, type ConnectionKind, type useHierarchyActions } from './useHierarchyActions'
 import type { DiagramFunction, HierarchyProposal } from '../types'
 
 const LETTER_CODE = /^[A-HJ-NP-Z]{1,3}$/
@@ -28,7 +27,6 @@ export function HierarchyToolbar({
   actions: ReturnType<typeof useHierarchyActions>
 }) {
   const { diagram } = useDiagramContext()
-  const [newKind, setNewKind] = useState<ConnectionKind>('other')
   const [mergeInto, setMergeInto] = useState('')
   const [showDiff, setShowDiff] = useState(false)
   if (!diagram) return null
@@ -44,16 +42,6 @@ export function HierarchyToolbar({
   return (
     <div className="px-2 py-1.5 space-y-1.5 border-b border-surface-600 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <select className={field} value={newKind} onChange={e => setNewKind(e.target.value as ConnectionKind)}>
-          {CONNECTION_KINDS.map(k => (
-            <option key={k} value={k}>
-              {kindLabel(k)}
-            </option>
-          ))}
-        </select>
-        <button type="button" className={btn} onClick={() => actions.create(newKind)} title={t('hierarchy.newHint')}>
-          {t('hierarchy.new')}
-        </button>
         {missing > 0 && (
           <button type="button" className={btn} onClick={onBuild} title={t('hierarchy.buildMissingHint')}>
             {t('hierarchy.buildMissing', { count: missing })}
@@ -110,7 +98,6 @@ export function HierarchyToolbar({
           )}
         </div>
       )}
-      {proposal && proposal.decisions.length > 0 && <DecisionList decisions={proposal.decisions} />}
       {actions.dialog}
     </div>
   )

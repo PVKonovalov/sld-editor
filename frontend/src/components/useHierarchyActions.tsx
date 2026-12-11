@@ -21,7 +21,8 @@ export function useHierarchyActions(active: number | null, setActive: (id: numbe
   merge: (into: number) => void
   split: () => void
   remove: () => void
-  create: (kind: ConnectionKind) => void
+  create: (level: number, kind: ConnectionKind, name: string, ids: number[]) => void
+  unassign: (ids: number[]) => void
   confirm: (f: DiagramFunction) => void
   flip: (f: DiagramFunction) => void
   patch: (id: number, patch: Partial<DiagramFunction>) => void
@@ -33,6 +34,7 @@ export function useHierarchyActions(active: number | null, setActive: (id: numbe
   const selectedIds = [...selection].filter(([, kind]) => kind === 'element').map(([id]) => id)
   const unitCode = (kind: ConnectionKind) => config?.designations?.units[UNIT_CONFIG_KEY[kind]]
   const refusal = (r: diagramOps.HierarchyRefusal) => t(`hierarchy.refused.${r}`)
+  const actions_unassign = (ids: number[]) => updateDiagram(d => diagramOps.moveElementsToFunction(d, new Set(ids), 0))
   const activeFn = active ? diagram?.functions?.find(f => f.id === active) : undefined
 
   return {
@@ -44,7 +46,8 @@ export function useHierarchyActions(active: number | null, setActive: (id: numbe
     moveTo(ids, target) {
       setNote(null)
       if (!diagram || !diagram.elements.some(e => ids.includes(e.id) && (e.function ?? 0) !== target)) return
-      void run(d => diagramOps.moveElementsToFunction(d, new Set(ids), target), target ? ids : [])
+      if (target === 0) actions_unassign(ids)
+      else void run(d => diagramOps.moveElementsToFunction(d, new Set(ids), target), ids)
     },
     merge(into) {
       if (!diagram || !activeFn || !into) return
@@ -72,16 +75,21 @@ export function useHierarchyActions(active: number | null, setActive: (id: numbe
       updateDiagram(d => diagramOps.deleteFunction(d, activeFn.id))
       setActive(null)
     },
-    create(kind) {
+    create(level, kind, name, ids) {
       if (!diagram) return
-      const level = activeFn ? (activeFn.kind === 'voltageLevel' ? activeFn.id : (activeFn.parent ?? 0)) : 0
       const code = unitCode(kind)
-      const chosen = selectedIds.filter(id => diagram.elements.some(e => e.id === id))
+      const chosen = ids.filter(id => diagram.elements.some(e => e.id === id))
       setNote(null)
-      const add = (d: Parameters<typeof diagramOps.addFunction>[0], ids: number[]) =>
-        diagramOps.addFunction(d, level, kind, code?.code ?? 'X', code?.digits ?? 0, ids).diagram
-      if (chosen.length === 0) updateDiagram(d => add(d, []))
-      else void run(d => add(d, chosen), chosen)
+      const add = (d: Parameters<typeof diagramOps.addFunction>[0]) => {
+        const made = diagramOps.addFunction(d, level, kind, code?.code ?? 'X', code?.digits ?? 0, chosen)
+        return name.trim() ? diagramOps.updateFunction(made.diagram, made.id, { name: name.trim() }, new Set()) : made.diagram
+      }
+      if (chosen.length === 0) updateDiagram(add)
+      else void run(add, chosen)
+    },
+    unassign(ids) {
+      setNote(null)
+      if (diagram) updateDiagram(d => diagramOps.moveElementsToFunction(d, new Set(ids), 0))
     },
     confirm: f => updateDiagram(d => diagramOps.updateFunction(d, f.id, { guessed: undefined })),
     flip(f) {

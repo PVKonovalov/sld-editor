@@ -93,8 +93,8 @@ func (s *Server) buildHierarchy(c *gin.Context) {
 	if h.Unplaced == nil {
 		h.Unplaced = []int{}
 	}
-	if h.Decisions == nil {
-		h.Decisions = []slddoc.Decision{}
+	if h.Pool == nil {
+		h.Pool = []slddoc.Assignment{}
 	}
 	if h.Differences == nil {
 		h.Differences = []slddoc.Difference{}

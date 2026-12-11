@@ -695,25 +695,22 @@ has busbars: usually a wire end not joined to a terminal — a piece like that a
 check it with [Wiring](#wiring) or **Repair diagram**), and elements no connection was found for are reported. Guessed
 feeders are listed above the table: **Confirm** keeps the kind, **Flip** swaps incoming and outgoing.
 
-**Needs a decision.** Where the wiring can't tell which connection an element belongs to, Enumerate doesn't choose: it
-lists the element here and marks it red on the diagram. That happens in a part of the diagram that holds more than one
-**connection end** (an end is a line, a transformer, a generator or source, a network infeed, a load, a capacitor bank,
-a shunt reactor, an SVC or a VT: whatever a connection exists for; a VT counts only when it is the part's only end, as on a
-busbar VT connection, otherwise it belongs to the connection it hangs on; the list is `designations.end_classes`), and for an element between two ends, such as the
-middle breaker of a breaker-and-a-half diameter. For each element choose its connection (the ones its neighbours are in
-come first) or **New connection…** (of the kind chosen beside it); or select elements on the diagram, pick a connection
-and press **Add selected here**. **Whole part is one connection** puts every undecided element of a part into one
-connection, for block schemes (a line feeding a transformer with no breaker between, a generator with its unit
-transformer). A piece joined to no busbar is not listed (it is a repair matter, see [Wiring](#wiring)). Each choice moves the element, names it the way [Connections panel](#hierarchy) does, and **pins** it.
-A pinned element decides only itself: the other elements of its part stay undecided, and **Assign the rest to …** offers
-its connection to them. **Apply** with elements still undecided asks once more, then leaves them as they are, not
-renamed.
+**What stays unassigned.** In a part of the diagram that holds more than one **connection end** (an end is a line, a
+transformer, a generator or source, a network infeed, a load, a capacitor bank, a shunt reactor, an SVC or a VT: whatever
+a connection exists for; a VT counts only when it is the part's only end, as on a busbar VT connection, otherwise it
+belongs to the connection it hangs on; the list is `designations.end_classes`), an element lying only on one end's own
+branch belongs to that end. What serves several ends (a shared run, the middle breaker of a breaker-and-a-half diameter,
+a breaker feeding a line and a transformer) belongs to none: it sits in the **Unassigned** pool of its voltage level in
+the [hierarchy tree](#hierarchy), where you distribute it by hand. A piece joined to no busbar is a repair matter, see
+[Wiring](#wiring). Enumerate designates only elements that are in a connection.
 
-**Pinned.** A connection assignment made by hand (the hierarchy tree, **Properties**, or a decision here) is
+**Pinned.** A connection assignment made by hand (the hierarchy tree or **Properties**) is
 pinned, and so is a connection you created or edited by hand (kind, code, number, merge). Enumerate, **Renumber**
 included, never moves a pinned element to another connection and never deletes a pinned connection; it may renumber
 them, but keeps a pinned connection's kind and code. The hierarchy tree shows a pin on pinned rows; the pin on a
-connection releases all its pins, and a right-click on an element offers **Release pin**. Confirming a guessed feeder
+connection releases all its pins, and a right-click on an element offers **Release pin**. An element you put in the
+**Unassigned** pool by hand stays pinned without a connection ("you decided: in no connection"); **Build hierarchy** and
+Enumerate leave it alone until you release the pin. Confirming a guessed feeder
 pins nothing; flipping it does.
 
 **Apply** is one step that **Undo** reverts. Each designation gets a label on the **Designations** layer (created on
@@ -1903,15 +1900,23 @@ A transformer's two paired connections each sit in their own voltage level, poin
 
 With no saved hierarchy the tree shows the **proposal** that **Build hierarchy** would make, marked *not saved*;
 **Save hierarchy** (or **Build hierarchy** in the import log) writes it. Building creates levels, busbar systems and
-connections and assigns the elements without a connection; it renames nothing, never moves an element that already has a
+connections and assigns the elements that belong to one; it renames nothing, never moves an element that already has a
 connection (pinned or not), and where its proposal differs from what is saved it only lists the differences. Editing
-is disabled until the hierarchy is saved. Elements that need a decision (see [Reference designations](#designations)) are
-listed above the tree.
+is disabled until the hierarchy is saved.
 
-With a saved hierarchy every edit works in the tree:
+Under each voltage level the first group is **Unassigned**: everything not in a connection (the shared runs of a
+breaker-and-a-half diameter or a filter group, elements the topology can't place, elements you put there). Elements in no
+voltage level have their own **Unassigned** group at the end of the tree. Hovering a row, or the group, marks the element
+on the canvas, and selecting on the canvas opens the tree to it. Distribute the pool by dragging (all the selected
+elements, when you drag a selected one): onto a connection, or onto **+ New connection** under the level, which asks for the
+kind and a name and creates the connection with them; clicking that row makes one from the selected elements. Each drop
+pins only the dropped elements. Dropping on **Unassigned** (or on the level) puts them there, pinned without a connection,
+so **Build hierarchy** leaves them alone; **Release pin** (right-click) returns them to normal.
 
-- **New** makes a connection of the chosen kind in the selected voltage level, holding the elements selected on the
-  diagram, or empty. Select a connection to edit its **name, kind, code and number**, **merge** it into another one of the
+The **Table** and **Tree** tabs switch the views. The strip with the editing controls and the tree below it are separated
+by a splitter you can drag, and so are the overview and the canvas, so the diagram stays visible while you distribute.
+
+- Select a connection to edit its **name, kind, code and number**, **merge** it into another one of the
   same level, **split** the selected elements off into a new one, or **delete** it when empty. A merge is refused, with
   the reason, across levels, with a busbar system, and for a transformer's paired connection.
 - **Move elements** by dragging them (all the selected ones, when you drag a selected one) onto a connection or a voltage
@@ -2069,7 +2074,7 @@ exceptions are `user_guide` and the two `xsde` files, which are read again on ev
 | `palette` | The Elements panel: groups (`name`, in display order) and their `items`, each an xsde2svg object type code. |
 | `hot_keys` | Placement keys: a letter or digit → a palette item code (`r` and `m` are taken by rotate and mirror). |
 | `letter_codes` | IEC 81346-2 letter codes for reference designations: an element shape code → 1 to 3 capital letters, never I or O (e.g. `"41": QA` breaker, `"162": QB` disconnector, `"54": QC` ground switch, `"47": TA` power transformer). A shape left out has no letter code. |
-| `designations` | The letters of [reference designations](#designations): `voltage_levels`, a list of `{max_kv, code}` ascending by a positive `max_kv` (a voltage level up to `max_kv` gets `code`; the kV is read from the voltage class name); `fallback_voltage_code`, for a level no row matches; `end_classes`, the element classes a connection exists for (a list of class names; empty: the shipped list; a VT counts only when it is the part's only end), used for [Needs a decision](#designations); `units`, every unit kind (`incoming_feeder`, `outgoing_feeder`, `generator`, `transformer`, `bus_coupler`, `busbar`, `measuring`, `other`) → `{code, digits}`, `digits` 0 to 3 being the number's zero-padded width. Codes are 1 to 3 capital letters other than I and O. The shipped letters are this project's convention, not ISO/IEC 81346-10. |
+| `designations` | The letters of [reference designations](#designations): `voltage_levels`, a list of `{max_kv, code}` ascending by a positive `max_kv` (a voltage level up to `max_kv` gets `code`; the kV is read from the voltage class name); `fallback_voltage_code`, for a level no row matches; `end_classes`, the element classes a connection exists for (a list of class names; empty: the shipped list; a VT counts only when it is the part's only end), used by [Build hierarchy](#designations) to split a part with several ends; `units`, every unit kind (`incoming_feeder`, `outgoing_feeder`, `generator`, `transformer`, `bus_coupler`, `busbar`, `measuring`, `other`) → `{code, digits}`, `digits` 0 to 3 being the number's zero-padded width. Codes are 1 to 3 capital letters other than I and O. The shipped letters are this project's convention, not ISO/IEC 81346-10. |
 | `cim.classes` | Export: a symbol shape code, as in `palette` (`"28"` is a link to object) → the CIM classes an element of that shape can stand for, its default first ([CIM export](#cim-export)). A symbol left out is not exported (the startup log names it). Only CIM classes exported alike can be chosen: switches, machines, injections, shunts, auxiliary equipment, or the symbol's own class (the file's comment lists them). |
 | `cim.import` | Import: a CIM class → the symbol shape it is drawn with. `Class.variant` picks a symbol by the object's attributes: `SynchronousMachine.condenser`, `SynchronousMachine.motor`, `AsynchronousMachine.generator`, `LinearShuntCompensator.reactor`, `NonlinearShuntCompensator.reactor` (the file's comment says when each applies). A class left out is drawn as a red box with its name ([CIM import](#cim-import)). |
 
