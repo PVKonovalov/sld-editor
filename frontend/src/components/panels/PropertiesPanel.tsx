@@ -249,12 +249,14 @@ function swatchColor(value: string | undefined, fallback: string): string {
 }
 
 function WindingEditor({
+  elementId,
   winding,
   index,
   voltageOptions,
   onChange,
   onVoltageChange,
 }: {
+  elementId: number
   winding: TransformerWinding
   index: number
   voltageOptions: { value: string; label: string }[]
@@ -270,6 +272,7 @@ function WindingEditor({
   return (
     <div className="border border-surface-700 rounded p-2 space-y-2">
       <p className="text-[11px] text-gray-400">{t('properties.transformerWinding', { n: index + 1 })}</p>
+      <MridRow key={winding.mrid} mrid={winding.mrid} target={{ kind: 'element', id: elementId, winding: index }} />
       <label className="block text-xs">
         <span className="block text-gray-500 mb-0.5">{t('properties.voltageClass')}</span>
         <select
@@ -3009,6 +3012,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
             {(el.windings ?? []).map((w, i) => (
               <WindingEditor
                 key={i}
+                elementId={el.id}
                 winding={w}
                 index={i}
                 voltageOptions={voltageOptions}

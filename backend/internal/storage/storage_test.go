@@ -235,6 +235,25 @@ func TestSaveRevision_KeepsHistoryOnDisk(t *testing.T) {
 		t.Errorf("trimmed history: %d entries, first %v", len(got.History), got.History[0])
 	}
 
+	// A revision with mRID changes is never trimmed; the others go oldest first.
+	marked := rev(5000)
+	marked.MRIDChanges = []slddoc.MRIDChange{{Item: 3, From: "a", To: "b"}}
+	if _, err := s.SaveRevision("a", &slddoc.Diagram{Width: 10, Height: 10}, marked); err != nil {
+		t.Fatal(err)
+	}
+	for i := range MaxHistory + 5 {
+		if _, err := s.SaveRevision("a", &slddoc.Diagram{Width: 10, Height: 10}, rev(6000+i)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, _ = s.Load("a")
+	if len(got.History) != MaxHistory || !slices.ContainsFunc(got.History, func(r slddoc.Revision) bool { return len(r.MRIDChanges) == 1 && r.MRIDChanges[0].To == "b" }) {
+		t.Errorf("history: %d entries, want %d with the one holding an mRID change kept", len(got.History), MaxHistory)
+	}
+	if last := got.History[len(got.History)-1]; !reflect.DeepEqual(last, rev(6000+MaxHistory+4)) {
+		t.Errorf("last revision = %v", last)
+	}
+
 	entries, err := os.ReadDir(s.dir)
 	if err != nil {
 		t.Fatal(err)

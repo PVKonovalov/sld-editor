@@ -157,7 +157,8 @@ Optionally, organise items into [layers](#layers) before saving. See [Saving and
   if an item still lacks one, two share one, or another stored diagram holds the same mRID, the save message says so. If a file gave one mRID to several items,
   the one with the lowest id (the original) keeps it, the others get new ones, and the import log lists them. An mRID
   already there (from a CIM import, a UUID or not) is never replaced.
-- **Setting an mRID on purpose.** Properties → **Set mRID…** (under the mRID of a selected device or wire) replaces the
+- **Setting an mRID on purpose.** Properties → **Set mRID…** (under the mRID of a selected device or wire, and under
+  each winding of a transformer) replaces the
   mRID with one you type, for example for equipment of another party whose owner gave you its mRID. The dialog warns
   that the DMS sees the change on its next import and must be told whether it is the same equipment. An empty mRID,
   or one another item of this diagram has, is refused; one other stored diagrams have (it may be the same shared
@@ -728,7 +729,7 @@ each tab first checked in again. The editor knows people only by IP address; you
 
 Every save is recorded in the diagram file (`<history>` in the `.xsld`): the time and the IP address it came from, and
 any mRID the user set on purpose in that save. With nothing selected, the **History** section of Properties lists
-them, newest first. The last 200 saves are kept, and the records of mRID changes go with the saves that hold them.
+them, newest first. The last 200 saves are kept; a save that holds an mRID change is never dropped.
 
 ### RSDU schemes {#rsdu-schemes}
 

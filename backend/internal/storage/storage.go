@@ -229,7 +229,8 @@ func (s *Store) Save(name string, d *slddoc.Diagram) (renderWarning, err error) 
 
 // SaveRevision is Save that also records rev in d.History: the history
 // already on disk for name (d's own when name doesn't exist yet), plus rev,
-// trimmed to the newest MaxHistory entries. d.History is updated in place.
+// trimmed to the newest MaxHistory entries (a revision with mRID changes is never trimmed).
+// d.History is updated in place.
 func (s *Store) SaveRevision(name string, d *slddoc.Diagram, rev slddoc.Revision) (renderWarning, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -291,10 +292,26 @@ func (s *Store) saveRevision(name string, d *slddoc.Diagram, rev slddoc.Revision
 		d.History = old.History
 	}
 	d.History = append(slices.Clone(d.History), rev)
-	if n := len(d.History) - MaxHistory; n > 0 {
-		d.History = d.History[n:]
-	}
+	d.History = trimHistory(d.History)
 	return s.write(name, d)
+}
+
+// trimHistory keeps the newest MaxHistory revisions, and every older one that carries mRID changes (those are the
+// record of a deliberate change of an item's identity, and are small): only the others are dropped, oldest first.
+func trimHistory(history []slddoc.Revision) []slddoc.Revision {
+	drop := len(history) - MaxHistory
+	if drop <= 0 {
+		return history
+	}
+	out := make([]slddoc.Revision, 0, len(history))
+	for _, r := range history {
+		if drop > 0 && len(r.MRIDChanges) == 0 {
+			drop--
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 // write saves d's .xsld and .svg, each replacing the old file atomically; a name ending in ".tracing" is refused. A diagram with no state colors of its own

@@ -9,12 +9,13 @@ import { SetMridDialog } from '../SetMridDialog'
 export function MridRow({ mrid, target }: { mrid?: string; target?: MridTarget }) {
   const [copied, setCopied] = useState(false)
   const [setting, setSetting] = useState(false)
+  const inputId = `item-mrid-${target?.id ?? 0}-${target?.winding ?? 'item'}`
   if (!mrid) return null
   const hint = t(copied ? 'properties.mridCopied' : 'properties.mridCopy')
   return (
     <div className="text-xs">
       <div className="flex items-center justify-between mb-1">
-        <label htmlFor="item-mrid" className="text-gray-400" title={t('properties.mridHint')}>
+        <label htmlFor={inputId} className="text-gray-400" title={t('properties.mridHint')}>
           {t('properties.mrid')}
         </label>
         <button
@@ -28,7 +29,7 @@ export function MridRow({ mrid, target }: { mrid?: string; target?: MridTarget }
         </button>
       </div>
       <input
-        id="item-mrid"
+        id={inputId}
         className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1 font-mono opacity-50"
         value={mrid}
         title={mrid}
