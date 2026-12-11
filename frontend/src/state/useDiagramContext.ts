@@ -396,6 +396,10 @@ export interface DiagramContextValue {
   // changes or another document opens. highlightItem toggles it and pans the item into view.
   highlighted: { id: number; kind: SelectionKind } | null
   highlightItem: (id: number, kind: SelectionKind) => void
+  // Elements the canvas marks as needing the user's attention (Enumerate's undecided connections), without selecting
+  // them; cleared when another document opens.
+  attention: ReadonlySet<number>
+  setAttention: (ids: ReadonlySet<number>) => void
   // The picked cells of the selected Table2 (canvas click or the Properties cell map); null once another item is
   // selected.
   tableCellRange: TableCellRange | null

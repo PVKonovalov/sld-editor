@@ -98,6 +98,8 @@ export interface DiagramFunction {
   voltage?: number
   pair?: number
   guessed?: boolean
+  // Made by hand: Designate keeps its kind and code and never drops it.
+  pinned?: boolean
 }
 
 // Matches the shared slddoc module's Class (github.com/PVKonovalov/slddoc).
@@ -551,6 +553,8 @@ export interface DiagramElement {
   mrid?: string
   // The functional unit (DiagramFunction.id) it belongs to; absent = none.
   function?: number
+  // The function was assigned by hand: Designate never moves the element and never asks about it.
+  pinned?: boolean
   // Decimal places of a shown value, the provider's display features (comma-separated), and the SCADA bindings
   // (at most one per kind) — slddoc's Element.Precision/Features/Bindings.
   precision?: number
@@ -1283,6 +1287,20 @@ export interface DesignationPlan {
   unplaced: number[]
   // Elements in no unit (busbars, shapes without a letter code) and the voltage level function they lie in.
   levels: { element: number; function: number }[]
+  decisions: DesignationDecision[]
+}
+
+// slddoc.Decision: an element whose connection the topology can't tell.
+export interface DesignationDecision {
+  element: number
+  reason: 'multipleEnds' | 'sharedBetweenEnds'
+  // The part of the diagram the element is in (all of its elements share it) and how many connection ends it holds.
+  group: number
+  ends: number
+  // Connections other elements of the part belong to, those pinned by hand first.
+  candidates?: number[]
+  // The connections of the part's elements pinned by hand (the first candidates).
+  pinned?: number[]
 }
 
 export interface BindingsConfig {

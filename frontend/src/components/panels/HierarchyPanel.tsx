@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Pin } from 'lucide-react'
 import { t } from '../../i18n'
 import * as diagramOps from '../../lib/diagramOps'
 import { FUNCTION_KIND_LABEL, UNIT_CONFIG_KEY } from '../../lib/functionKinds'
@@ -205,6 +205,7 @@ export function HierarchyPanel({ onClose }: { onClose: () => void }) {
         <span className="truncate flex-1" title={e.name}>
           {e.name || <span className="text-gray-500">{e.class}</span>}
         </span>
+        {e.pinned && <Pin size={10} className="text-gray-400 shrink-0" aria-label={t('hierarchy.pinned')} />}
         {want && (
           <span className="text-amber-300" title={t('hierarchy.mismatch', { name: want })}>
             ≠
@@ -233,6 +234,20 @@ export function HierarchyPanel({ onClose }: { onClose: () => void }) {
           <span className="truncate flex-1" title={c.designation}>
             {c.designation}
           </span>
+          {(c.fn.pinned || c.elements.some(e => e.pinned)) && (
+            <button
+              type="button"
+              className="text-gray-400 hover:text-white shrink-0"
+              title={t('hierarchy.releaseAll')}
+              aria-label={t('hierarchy.releaseAll')}
+              onClick={ev => {
+                ev.stopPropagation()
+                updateDiagram(d => diagramOps.releasePins(d, new Set(c.elements.map(e => e.id)), new Set([c.fn.id])))
+              }}
+            >
+              <Pin size={10} />
+            </button>
+          )}
           <span className="text-gray-500 shrink-0">{kindLabel(c.fn.kind)}</span>
           <span className="text-gray-500 tabular-nums shrink-0">{c.elements.length}</span>
         </div>
@@ -410,6 +425,18 @@ export function HierarchyPanel({ onClose }: { onClose: () => void }) {
           <button type="button" className="block w-full text-left px-3 py-1 hover:bg-surface-600 border-t border-surface-600" onClick={() => moveTo(menu.ids, 0)}>
             {t('hierarchy.moveToNone')}
           </button>
+          {diagram.elements.some(e => menu.ids.includes(e.id) && e.pinned) && (
+            <button
+              type="button"
+              className="block w-full text-left px-3 py-1 hover:bg-surface-600"
+              onClick={() => {
+                updateDiagram(d => diagramOps.releasePins(d, new Set(menu.ids), new Set()))
+                setMenu(null)
+              }}
+            >
+              {t('hierarchy.release')}
+            </button>
+          )}
         </div>
       )}
       {dialog}

@@ -384,6 +384,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
     setFocusRequest(prev => ({ id, kind, seq: (prev?.seq ?? 0) + 1, reveal: true }))
   }, [])
   useEffect(() => setHighlighted(null), [selection, documentVersion])
+  const [attention, setAttention] = useState<ReadonlySet<number>>(new Set())
+  useEffect(() => setAttention(new Set()), [documentVersion])
   const [tableCellRange, setTableCellRange] = useState<diagramOps.TableCellRange | null>(null)
   useEffect(() => {
     if (tableCellRange && tableCellRange.id !== selectedElementId) setTableCellRange(null)
@@ -1603,6 +1605,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       focusPoint,
       highlighted,
       highlightItem,
+      attention,
+      setAttention,
       tableCellRange,
       setTableCellRange,
       findPinned,
@@ -1736,6 +1740,8 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       focusPoint,
       highlighted,
       highlightItem,
+      attention,
+      setAttention,
       tableCellRange,
       findPinned,
       selectFromFind,

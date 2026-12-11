@@ -199,7 +199,7 @@ export async function planDesignations(
 ): Promise<DesignationPlan> {
   const res = await fetch(`${BASE}/designations`, await jsonBody('POST', { diagram, scope, renumber, format }))
   const plan = await asJSON<DesignationPlan>(res)
-  return { functions: plan.functions ?? [], rows: plan.rows ?? [], unplaced: plan.unplaced ?? [], levels: plan.levels ?? [] }
+  return { functions: plan.functions ?? [], rows: plan.rows ?? [], unplaced: plan.unplaced ?? [], levels: plan.levels ?? [], decisions: plan.decisions ?? [] }
 }
 
 /** Checks the equipment names of a diagram (POST /api/names/check): duplicates per bay, per diagram and among lines,

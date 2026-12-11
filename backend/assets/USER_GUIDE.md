@@ -689,6 +689,26 @@ has busbars: usually a wire end not joined to a terminal — a piece like that a
 check it with [Wiring](#wiring) or **Repair diagram**), and elements no connection was found for are reported. Guessed
 feeders are listed above the table: **Confirm** keeps the kind, **Flip** swaps incoming and outgoing.
 
+**Needs a decision.** Where the wiring can't tell which connection an element belongs to, Enumerate doesn't choose: it
+lists the element here and marks it red on the diagram. That happens in a part of the diagram that holds more than one
+**connection end** (an end is a line, a transformer, a generator or source, a network infeed, a load, a capacitor bank,
+a shunt reactor, an SVC or a VT: whatever a connection exists for), and for an element between two ends, such as the
+middle breaker of a breaker-and-a-half diameter. For each element choose its connection (the ones its neighbours are in
+come first) or **New connection…** (of the kind chosen beside it); or select elements on the diagram, pick a connection
+and press **Add selected here**. **Whole part is one connection** puts every undecided element of a part into one
+connection, for block schemes (a line feeding a transformer with no breaker between, a generator with its unit
+transformer). A piece joined to no busbar is not listed (it is a repair matter, see [Wiring](#wiring)). Each choice moves the element, names it the way [Connections panel](#hierarchy) does, and **pins** it.
+A pinned element decides only itself: the other elements of its part stay undecided, and **Assign the rest to …** offers
+its connection to them. **Apply** with elements still undecided asks once more, then leaves them as they are, not
+renamed.
+
+**Pinned.** A connection assignment made by hand (the Connections panel, **Properties**, or a decision here) is
+pinned, and so is a connection you created or edited by hand (kind, code, number, merge). Enumerate, **Renumber**
+included, never moves a pinned element to another connection and never deletes a pinned connection; it may renumber
+them, but keeps a pinned connection's kind and code. The Connections panel shows a pin on pinned rows; the pin on a
+connection releases all its pins, and a right-click on an element offers **Release pin**. Confirming a guessed feeder
+pins nothing; flipping it does.
+
 **Apply** is one step that **Undo** reverts. Each designation gets a label on the **Designations** layer (created on
 first use, above the other layers, so all designations can be hidden at once — see [Layers](#layers)): right of the
 element, else above it, else slid along those sides, always inside the diagram and clear of other elements, wires

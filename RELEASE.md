@@ -7881,3 +7881,5 @@ import section.
 - 2026-12-11: mridChange winding is the 1-based end number.
 - 2026-12-11: Connections panel: tree, move/merge/split/rename with Designate names; busbar systems apart; name check.
 - 2026-12-11: UI says Connection (not unit/bay) for functional units; Check names lists names not matching their connection.
+- 2026-12-11: Enumerate lists connections it cannot tell (several ends) as Needs a decision, marked on the canvas.
+- 2026-12-11: Hand-made connection assignments and connections are pinned; Enumerate and Renumber keep them.

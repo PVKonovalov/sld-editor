@@ -3267,14 +3267,14 @@ export function ensureDesignationLayer(diagram: Diagram, name: string): { diagra
   }
 }
 
-/** Drops the functions no element and no other function belongs to. */
+/** Drops the functions no element and no other function belongs to, except those pinned by hand. */
 function pruneFunctions(diagram: Diagram): Diagram {
   let functions = diagram.functions ?? []
   for (;;) {
     const used = new Set<number>()
     for (const e of diagram.elements) if (e.function) used.add(e.function)
     for (const f of functions) if (f.parent) used.add(f.parent)
-    const kept = functions.filter(f => used.has(f.id))
+    const kept = functions.filter(f => used.has(f.id) || f.pinned)
     if (kept.length === functions.length) break
     functions = kept
   }
@@ -3365,11 +3365,13 @@ export function applyDesignations(
   return pruneFunctions({ ...d, lastId: seq.lastId, labels: labelList })
 }
 
-/** Moves element elementId to unit function (0: none); its name is left as it is. */
+/** Moves element elementId to unit function (0: none) and pins the assignment; its name is left as it is. */
 export function setElementFunction(diagram: Diagram, elementId: number, functionId: number): Diagram {
   return {
     ...diagram,
-    elements: diagram.elements.map(e => (e.id === elementId ? { ...e, function: functionId || undefined } : e)),
+    elements: diagram.elements.map(e =>
+      e.id === elementId ? { ...e, function: functionId || undefined, pinned: functionId ? true : undefined } : e,
+    ),
   }
 }
 
@@ -3402,7 +3404,8 @@ function renameDesignations(diagram: Diagram, renames: [string, string][], only?
   return { ...diagram, elements, labels }
 }
 
-/** Edits function id (kind, code, number, digits, guessed — a changed kind confirms it) and renames the elements
+/** Edits function id (kind, code, number, digits, guessed — a changed kind confirms it; an edit of kind, code, number
+ * or digits pins it, a change of guessed alone does not) and renames the elements
  * designated under it (only those in only, when given). */
 export function updateFunction(
   diagram: Diagram,
@@ -3411,8 +3414,16 @@ export function updateFunction(
   only?: ReadonlySet<number>,
 ): Diagram {
   const before = diagram.functions ?? []
+  const byHand = ['kind', 'code', 'number', 'digits'].some(k => k in patch)
   const functions = before.map(f =>
-    f.id === id ? { ...f, ...patch, ...(patch.kind && patch.kind !== f.kind ? { guessed: undefined } : {}) } : f,
+    f.id === id
+      ? {
+          ...f,
+          ...patch,
+          ...(patch.kind && patch.kind !== f.kind ? { guessed: undefined } : {}),
+          ...(byHand ? { pinned: true } : {}),
+        }
+      : f,
   )
   const renames: [string, string][] = []
   const children = (parent: number): number[] => functions.filter(f => f.parent === parent).map(f => f.id)
@@ -3441,14 +3452,14 @@ export function newFunctionFromElements(
   const parent = level?.kind === 'voltageLevel' ? level.id : undefined
   const number = 1 + Math.max(0, ...functions.filter(f => f.parent === parent && f.code === code).map(f => f.number))
   const ids = new IdSequence(diagram)
-  const fn: DiagramFunction = { id: ids.take(), parent, kind, code, number, digits: digits || undefined }
+  const fn: DiagramFunction = { id: ids.take(), parent, kind, code, number, digits: digits || undefined, pinned: true }
   const set = new Set(elementIds)
   return {
     diagram: pruneFunctions({
       ...diagram,
       lastId: ids.lastId,
       functions: [...functions, fn],
-      elements: diagram.elements.map(e => (set.has(e.id) ? { ...e, function: fn.id } : e)),
+      elements: diagram.elements.map(e => (set.has(e.id) ? { ...e, function: fn.id, pinned: true } : e)),
     }),
     id: fn.id,
   }
@@ -6697,11 +6708,16 @@ export function mergeRefusal(diagram: Diagram, from: number, into: number): Hier
   return null
 }
 
-/** Moves the elements ids to function functionId (0: none), keeping their names. A function left empty stays until it
- * is deleted. */
+/** Moves the elements ids to function functionId (0: none), keeping their names, and pins the assignment (a move is a
+ * hand decision). A function left empty stays until it is deleted. */
 export function moveElementsToFunction(diagram: Diagram, ids: ReadonlySet<number>, functionId: number): Diagram {
   if (!diagram.elements.some(e => ids.has(e.id) && (e.function ?? 0) !== functionId)) return diagram
-  return { ...diagram, elements: diagram.elements.map(e => (ids.has(e.id) ? { ...e, function: functionId || undefined } : e)) }
+  return {
+    ...diagram,
+    elements: diagram.elements.map(e =>
+      ids.has(e.id) ? { ...e, function: functionId || undefined, pinned: functionId ? true : undefined } : e,
+    ),
+  }
 }
 
 /** A new connection of kind in parent (a voltage level, 0: none), numbered after the highest of its code there, holding
@@ -6717,14 +6733,14 @@ export function addFunction(
   const functions = diagram.functions ?? []
   const number = 1 + Math.max(0, ...functions.filter(f => (f.parent ?? 0) === parent && f.code === code).map(f => f.number))
   const ids = new IdSequence(diagram)
-  const fn: DiagramFunction = { id: ids.take(), parent: parent || undefined, kind, code, number, digits: digits || undefined }
+  const fn: DiagramFunction = { id: ids.take(), parent: parent || undefined, kind, code, number, digits: digits || undefined, pinned: true }
   const set = new Set(elementIds)
   return {
     diagram: {
       ...diagram,
       lastId: ids.lastId,
       functions: [...functions, fn],
-      elements: set.size === 0 ? diagram.elements : diagram.elements.map(e => (set.has(e.id) ? { ...e, function: fn.id } : e)),
+      elements: set.size === 0 ? diagram.elements : diagram.elements.map(e => (set.has(e.id) ? { ...e, function: fn.id, pinned: true } : e)),
     },
     id: fn.id,
   }
@@ -6736,8 +6752,10 @@ export function mergeFunctions(diagram: Diagram, from: number, into: number): Di
   if (mergeRefusal(diagram, from, into)) return diagram
   return {
     ...diagram,
-    functions: (diagram.functions ?? []).filter(f => f.id !== from).map(f => (f.parent === from ? { ...f, parent: into } : f)),
-    elements: diagram.elements.map(e => (e.function === from ? { ...e, function: into } : e)),
+    functions: (diagram.functions ?? [])
+      .filter(f => f.id !== from)
+      .map(f => (f.parent === from ? { ...f, parent: into } : f.id === into ? { ...f, pinned: true } : f)),
+    elements: diagram.elements.map(e => (e.function === from ? { ...e, function: into, pinned: true } : e)),
   }
 }
 
@@ -6772,5 +6790,19 @@ export function deleteFunction(diagram: Diagram, id: number): Diagram {
   return {
     ...diagram,
     functions: (diagram.functions ?? []).filter(f => f.id !== id).map(f => (f.pair === id ? { ...f, pair: undefined } : f)),
+  }
+}
+
+/** Releases the hand decisions: the pin of the elements ids and of the functions functionIds (all pinned ones when
+ * both are omitted), so Enumerate may decide them again. diagram itself when nothing was pinned. */
+export function releasePins(diagram: Diagram, ids?: ReadonlySet<number>, functionIds?: ReadonlySet<number>): Diagram {
+  const all = !ids && !functionIds
+  const element = (e: Diagram['elements'][number]) => e.pinned && (all || ids?.has(e.id))
+  const fn = (f: DiagramFunction) => f.pinned && (all || functionIds?.has(f.id))
+  if (!diagram.elements.some(element) && !(diagram.functions ?? []).some(fn)) return diagram
+  return {
+    ...diagram,
+    elements: diagram.elements.map(e => (element(e) ? { ...e, pinned: undefined } : e)),
+    functions: diagram.functions?.map(f => (fn(f) ? { ...f, pinned: undefined } : f)),
   }
 }

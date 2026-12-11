@@ -527,6 +527,7 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
     hiddenLayers,
     focusRequest,
     highlighted,
+    attention,
     tableCellRange,
     setTableCellRange,
     requestFind,
@@ -1010,6 +1011,33 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
         pointerEvents="none"
       />
     )
+  }
+
+  // Red dashed boxes around the elements that need the user's attention (undecided connections in Enumerate).
+  function attentionMarks() {
+    if (!diagram || attention.size === 0) return null
+    return diagram.elements
+      .filter(e => attention.has(e.id) && !isHidden(e))
+      .map(e => {
+        const box = itemBox(e.id, 'element')
+        if (!box) return null
+        const pad = BOX_HIGHLIGHT_PAD * 2
+        return (
+          <rect
+            key={e.id}
+            x={box.x - pad}
+            y={box.y - pad}
+            width={box.width + pad * 2}
+            height={box.height + pad * 2}
+            fill="#ef4444"
+            fillOpacity={0.12}
+            stroke="#ef4444"
+            strokeWidth={2}
+            strokeDasharray="6 3"
+            pointerEvents="none"
+          />
+        )
+      })
   }
 
   // Dashed boxes around the items linked to the one selected item: a label's "For" element or link to object, or
@@ -4251,6 +4279,7 @@ export function Canvas({ unboundGap = null }: { unboundGap?: GapKind | null }) {
                   )
                 })}
               {highlightMark()}
+              {attentionMarks()}
               {linkedMarks()}
               {/* Every selected connector gets this basic highlight
                   (including selectedConnector itself) — full reshape/
