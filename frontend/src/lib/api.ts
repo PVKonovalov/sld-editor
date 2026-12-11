@@ -207,7 +207,7 @@ export async function planDesignations(
 export async function checkNames(diagram: Diagram): Promise<NameReport> {
   const res = await fetch(`${BASE}/names/check`, await jsonBody('POST', diagram))
   const rep = await asJSON<NameReport>(res)
-  return { conflicts: rep.conflicts ?? [], unnamed: rep.unnamed ?? [], mixed: rep.mixed ?? [], lookalikes: rep.lookalikes ?? {} }
+  return { conflicts: rep.conflicts ?? [], unnamed: rep.unnamed ?? [], mixed: rep.mixed ?? [], mismatched: rep.mismatched ?? [], lookalikes: rep.lookalikes ?? {} }
 }
 
 /** Lists the transformers whose windings are not in descending voltage, and those with an unknown winding voltage

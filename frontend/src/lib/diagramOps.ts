@@ -3375,12 +3375,13 @@ export function setElementFunction(diagram: Diagram, elementId: number, function
 
 /** Renames every element designated under one of from's prefixes to the same name under to's, with its labels
  * showing the old name or its designation. */
-function renameDesignations(diagram: Diagram, renames: [string, string][]): Diagram {
+function renameDesignations(diagram: Diagram, renames: [string, string][], only?: ReadonlySet<number>): Diagram {
   if (renames.length === 0) return diagram
   const format = diagram.editor?.designationFormat
   const renamed = new Map<number, [string, string]>()
   const elements = diagram.elements.map(e => {
     const name = e.name ?? ''
+    if (only && !only.has(e.id)) return e
     for (const [from, to] of renames) {
       if (from !== to && (name.startsWith(from + '-') || name.startsWith(from + '='))) {
         const next = to + name.slice(from.length)
@@ -3402,8 +3403,13 @@ function renameDesignations(diagram: Diagram, renames: [string, string][]): Diag
 }
 
 /** Edits function id (kind, code, number, digits, guessed — a changed kind confirms it) and renames the elements
- * designated under it. */
-export function updateFunction(diagram: Diagram, id: number, patch: Partial<DiagramFunction>): Diagram {
+ * designated under it (only those in only, when given). */
+export function updateFunction(
+  diagram: Diagram,
+  id: number,
+  patch: Partial<DiagramFunction>,
+  only?: ReadonlySet<number>,
+): Diagram {
   const before = diagram.functions ?? []
   const functions = before.map(f =>
     f.id === id ? { ...f, ...patch, ...(patch.kind && patch.kind !== f.kind ? { guessed: undefined } : {}) } : f,
@@ -3415,7 +3421,7 @@ export function updateFunction(diagram: Diagram, id: number, patch: Partial<Diag
     children(fid).forEach(walk)
   }
   walk(id)
-  return renameDesignations({ ...diagram, functions }, renames)
+  return renameDesignations({ ...diagram, functions }, renames, only)
 }
 
 /** Makes a new unit of kind (code, digits) for elementIds, in the voltage level of the first one's unit, numbered
@@ -6670,4 +6676,101 @@ export function compactWindingSlots(windings: TransformerWinding[]): Transformer
     const { slot: _old, ...rest } = w
     return rank === i ? rest : { ...rest, slot: rank + 1 }
   })
+}
+
+/** Why a hierarchy edit is refused (merge, split, delete): both must be connections (or both busbar systems) of one
+ * voltage level, and a transformer's paired connection has no merging. */
+export type HierarchyRefusal = 'self' | 'kind' | 'level' | 'paired' | 'notEmpty' | 'nothing' | 'all'
+
+function functionById(diagram: Diagram, id: number): DiagramFunction | undefined {
+  return (diagram.functions ?? []).find(f => f.id === id)
+}
+
+/** Why connection from can't be merged into connection into, or null when it can. */
+export function mergeRefusal(diagram: Diagram, from: number, into: number): HierarchyRefusal | null {
+  const a = functionById(diagram, from)
+  const b = functionById(diagram, into)
+  if (!a || !b || a.id === b.id) return 'self'
+  if (a.kind === 'voltageLevel' || b.kind === 'voltageLevel' || (a.kind === 'busbar') !== (b.kind === 'busbar')) return 'kind'
+  if (a.pair || b.pair) return 'paired'
+  if (a.parent !== b.parent) return 'level'
+  return null
+}
+
+/** Moves the elements ids to function functionId (0: none), keeping their names. A function left empty stays until it
+ * is deleted. */
+export function moveElementsToFunction(diagram: Diagram, ids: ReadonlySet<number>, functionId: number): Diagram {
+  if (!diagram.elements.some(e => ids.has(e.id) && (e.function ?? 0) !== functionId)) return diagram
+  return { ...diagram, elements: diagram.elements.map(e => (ids.has(e.id) ? { ...e, function: functionId || undefined } : e)) }
+}
+
+/** A new connection of kind in parent (a voltage level, 0: none), numbered after the highest of its code there, holding
+ * the elements elementIds (kept even when none); returns the diagram and the new connection's id. */
+export function addFunction(
+  diagram: Diagram,
+  parent: number,
+  kind: DiagramFunction['kind'],
+  code: string,
+  digits: number,
+  elementIds: readonly number[] = [],
+): { diagram: Diagram; id: number } {
+  const functions = diagram.functions ?? []
+  const number = 1 + Math.max(0, ...functions.filter(f => (f.parent ?? 0) === parent && f.code === code).map(f => f.number))
+  const ids = new IdSequence(diagram)
+  const fn: DiagramFunction = { id: ids.take(), parent: parent || undefined, kind, code, number, digits: digits || undefined }
+  const set = new Set(elementIds)
+  return {
+    diagram: {
+      ...diagram,
+      lastId: ids.lastId,
+      functions: [...functions, fn],
+      elements: set.size === 0 ? diagram.elements : diagram.elements.map(e => (set.has(e.id) ? { ...e, function: fn.id } : e)),
+    },
+    id: fn.id,
+  }
+}
+
+/** Merges connection from into connection into: its elements move there and it is dropped (mergeRefusal). The elements
+ * keep their names. diagram itself when refused. */
+export function mergeFunctions(diagram: Diagram, from: number, into: number): Diagram {
+  if (mergeRefusal(diagram, from, into)) return diagram
+  return {
+    ...diagram,
+    functions: (diagram.functions ?? []).filter(f => f.id !== from).map(f => (f.parent === from ? { ...f, parent: into } : f)),
+    elements: diagram.elements.map(e => (e.function === from ? { ...e, function: into } : e)),
+  }
+}
+
+/** Why connection id can't be split with elementIds: none given, or all of its elements (it would be left empty). */
+export function splitRefusal(diagram: Diagram, id: number, elementIds: ReadonlySet<number>): HierarchyRefusal | null {
+  const own = diagram.elements.filter(e => e.function === id)
+  const chosen = own.filter(e => elementIds.has(e.id))
+  if (chosen.length === 0) return 'nothing'
+  return chosen.length === own.length ? 'all' : null
+}
+
+/** Splits the elements elementIds off connection id into a new connection of the same parent and kind (and code);
+ * returns the diagram and the new id (0 and diagram itself when refused). The elements keep their names. */
+export function splitFunction(diagram: Diagram, id: number, elementIds: ReadonlySet<number>): { diagram: Diagram; id: number } {
+  const f = functionById(diagram, id)
+  if (!f || splitRefusal(diagram, id, elementIds)) return { diagram, id: 0 }
+  const own = diagram.elements.filter(e => e.function === id && elementIds.has(e.id)).map(e => e.id)
+  return addFunction(diagram, f.parent ?? 0, f.kind, f.code, f.digits ?? 0, own)
+}
+
+/** Why function id can't be deleted: it holds elements or other functions. */
+export function deleteRefusal(diagram: Diagram, id: number): HierarchyRefusal | null {
+  const f = functionById(diagram, id)
+  if (!f) return 'nothing'
+  if (diagram.elements.some(e => e.function === id) || (diagram.functions ?? []).some(g => g.parent === id)) return 'notEmpty'
+  return null
+}
+
+/** Deletes an empty connection (deleteRefusal); the connection paired with it becomes unpaired. */
+export function deleteFunction(diagram: Diagram, id: number): Diagram {
+  if (deleteRefusal(diagram, id)) return diagram
+  return {
+    ...diagram,
+    functions: (diagram.functions ?? []).filter(f => f.id !== id).map(f => (f.pair === id ? { ...f, pair: undefined } : f)),
+  }
 }

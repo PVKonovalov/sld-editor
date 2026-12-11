@@ -1,0 +1,69 @@
+// The hierarchy edits (connections: create, move, merge, split, delete) and the tree; run with `npm run test:hierarchy`.
+import * as ops from '../src/lib/diagramOps'
+import { buildHierarchy, isConnection, nameMismatch } from '../src/lib/hierarchy'
+
+let failed = 0
+const check = (ok: boolean, msg: string) => { if (!ok) { failed++; console.log('FAIL', msg) } else console.log('ok  ', msg) }
+const el = (id: number, name: string, fn?: number): any => ({ id, class: 'Breaker', shape: '41', layer: 1, x: 0, y: 0, name, function: fn, ports: [] })
+const fns: any[] = [
+  { id: 1, kind: 'voltageLevel', code: 'E', number: 1 },
+  { id: 2, kind: 'voltageLevel', code: 'E', number: 2 },
+  { id: 3, parent: 1, kind: 'outgoingFeeder', code: 'H', number: 1, digits: 2 },
+  { id: 4, parent: 1, kind: 'outgoingFeeder', code: 'H', number: 2, digits: 2 },
+  { id: 5, parent: 1, kind: 'transformer', code: 'T', number: 1, pair: 6 },
+  { id: 6, parent: 2, kind: 'transformer', code: 'T', number: 1, pair: 5 },
+  { id: 7, parent: 1, kind: 'busbar', code: 'W', number: 1 },
+]
+const base: any = {
+  width: 500, height: 500, lastId: 30, layers: [], voltageClasses: [], nodes: [], connectors: [], labels: [], digitalDevices: [], barInstruments: [], groups: [],
+  functions: fns,
+  elements: [el(10, '=E1=H01-QA1', 3), el(11, '=E1=H01-QB1', 3), el(12, '=E1=H02-QA1', 4), el(13, '=E1=T1-QA1', 5), el(14, '=E2=T1-QA1', 6), el(15, 'QF9'), el(16, '=E1-QA9', 1), el(17, '=E1=H03-QA2', 4)],
+}
+
+// tree
+const tree = buildHierarchy(base)
+check(tree.length === 3 && tree[2].fn === null, 'tree: two levels and a group for what is in none')
+check(tree[0].connections.map(c => c.fn.id).join() === '3,4,5' && tree[0].busbars.map(c => c.fn.id).join() === '7', 'tree: busbar systems apart from connections, in designation order')
+check(tree[0].connections[2].other?.fn.id === 6 && tree[1].connections[0].other?.fn.id === 5, 'tree: a transformer pair shows under both levels, each pointing to the other side')
+check(tree[0].loose.length === 1 && tree[0].loose[0].id === 16 && tree[2].loose[0].id === 15, 'tree: elements in a level only, and in nothing, are in their own groups')
+check(isConnection(fns[2]) && !isConnection(fns[6]) && !isConnection(fns[0]), 'a busbar system and a level are not connections')
+check(nameMismatch(base, base.elements[6]) === null && nameMismatch(base, base.elements[7]) === '=E1=H02' && nameMismatch(base, base.elements[5]) === null, 'name mismatch: only a designation that starts with another connection')
+
+// move keeps names, never prunes an emptied connection
+let d = ops.moveElementsToFunction(base, new Set([10, 11]), 4)
+check(d.elements[0].function === 4 && d.elements[0].name === '=E1=H01-QA1' && d.functions.some((f: any) => f.id === 3), 'move: function changes, name stays, the emptied connection stays')
+check(ops.moveElementsToFunction(base, new Set([10]), 3) === base, 'move to where it already is changes nothing')
+
+// create
+let r = ops.addFunction(base, 1, 'outgoingFeeder', 'H', 2)
+check(r.diagram.functions.at(-1).number === 3 && r.diagram.functions.at(-1).parent === 1 && r.diagram.elements === base.elements, 'create: numbered after the highest of its code in the level, empty is kept')
+r = ops.addFunction(base, 1, 'other', 'X', 0, [10])
+check(r.diagram.elements[0].function === r.id, 'create from elements moves them')
+
+// merge
+check(ops.mergeRefusal(base, 3, 3) === 'self' && ops.mergeRefusal(base, 3, 1) === 'kind' && ops.mergeRefusal(base, 3, 7) === 'kind', 'merge refused: itself, a level, a busbar system with a connection')
+check(ops.mergeRefusal(base, 5, 6) === 'paired' && ops.mergeRefusal(base, 3, 5) === 'paired', 'merge refused: a transformer pair')
+check(ops.mergeRefusal({ ...base, functions: [...fns, { id: 8, parent: 2, kind: 'outgoingFeeder', code: 'H', number: 9 }] }, 3, 8) === 'level', 'merge refused: another level')
+d = ops.mergeFunctions(base, 3, 4)
+check(!d.functions.some((f: any) => f.id === 3) && d.elements[0].function === 4 && d.elements[1].function === 4, 'merge: elements move, the merged connection goes')
+check(ops.mergeFunctions(base, 3, 5) === base, 'a refused merge returns the same diagram')
+
+// split
+check(ops.splitRefusal(base, 3, new Set()) === 'nothing' && ops.splitRefusal(base, 3, new Set([10, 11])) === 'all' && ops.splitRefusal(base, 3, new Set([12])) === 'nothing', 'split refused: nothing chosen, everything, other connection\'s element')
+const s = ops.splitFunction(base, 3, new Set([11]))
+const nf = s.diagram.functions.find((f: any) => f.id === s.id)
+check(s.id > 0 && nf.parent === 1 && nf.kind === 'outgoingFeeder' && nf.number === 3 && s.diagram.elements[1].function === s.id && s.diagram.elements[0].function === 3, 'split: a new connection of the same kind in the same level')
+
+// delete
+check(ops.deleteRefusal(base, 3) === 'notEmpty' && ops.deleteRefusal(base, 1) === 'notEmpty' && ops.deleteFunction(base, 3) === base, 'delete refused while it holds elements or functions')
+d = ops.deleteFunction(ops.moveElementsToFunction(base, new Set([10, 11]), 4), 3)
+check(!d.functions.some((f: any) => f.id === 3), 'delete: an empty connection goes')
+d = ops.deleteFunction({ ...base, elements: base.elements.filter((e: any) => e.function !== 5) }, 5)
+check(d.functions.find((f: any) => f.id === 6).pair === undefined, 'delete: the paired connection becomes unpaired')
+
+// rename of a connection renames only the chosen elements
+d = ops.updateFunction(base, 3, { number: 7 }, new Set([10]))
+check(d.elements[0].name === '=E1=H07-QA1' && d.elements[1].name === '=E1=H01-QB1', 'rename: only the accepted elements are renamed')
+d = ops.updateFunction(base, 3, { number: 7 })
+check(d.elements[1].name === '=E1=H07-QB1', 'rename: all elements when none are excluded')
+process.exit(failed ? 1 : 0)

@@ -948,10 +948,17 @@ export interface MixedName {
   cyrillic?: string
 }
 
+export interface NameMismatch {
+  item: NameItem
+  // The designation of the connection the element belongs to.
+  expected: string
+}
+
 export interface NameReport {
   conflicts: NameConflict[]
   unnamed: NameItem[]
   mixed: MixedName[]
+  mismatched: NameMismatch[]
   // Cyrillic letter → the Latin letter it is compared as.
   lookalikes: Record<string, string>
 }

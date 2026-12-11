@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sld-editor/internal/config"
 	"strings"
 	"testing"
 
@@ -284,5 +285,40 @@ func TestWindingOrderEndpoints(t *testing.T) {
 	w := out.Diagram.Elements[0].Windings
 	if out.Changed != 1 || *w[0].RatedU != 110 || w[0].Slot != 2 || out.Diagram.Elements[0].Ports[0].Node != 3 {
 		t.Errorf("reorder: changed %d, windings %+v, ports %+v", out.Changed, w, out.Diagram.Elements[0].Ports)
+	}
+}
+
+// TestDesignationsAfterMove: the contract the Connections panel relies on: an element moved to another connection (its
+// function changed, name kept) is renamed by a designation request scoped to it with renumbering, and until then Check
+// names lists it as not matching its connection.
+func TestDesignationsAfterMove(t *testing.T) {
+	s := newTestServer(t)
+	s.cfg.LetterCodes = map[string]string{"41": "QA"}
+	s.cfg.Designations = config.Designations{FallbackVoltageCode: "V", Units: map[string]config.UnitCode{}}
+	for k := range config.DesignationUnitKinds {
+		s.cfg.Designations.Units[k] = config.UnitCode{Code: "H", Digits: 2}
+	}
+	ports := []slddoc.Port{{Name: "1", Node: 1}, {Name: "2", Node: 2}}
+	d := slddoc.Diagram{Width: 400, Height: 400, LastID: 20,
+		Nodes: []slddoc.Node{{ID: 1, X: 100, Y: 100}, {ID: 2, X: 100, Y: 140}},
+		Functions: []slddoc.Function{
+			{ID: 5, Kind: slddoc.FunctionVoltageLevel, Code: "E", Number: 1},
+			{ID: 6, Parent: 5, Kind: slddoc.FunctionOutgoingFeeder, Code: "H", Number: 1, Digits: 2},
+			{ID: 7, Parent: 5, Kind: slddoc.FunctionOutgoingFeeder, Code: "H", Number: 2, Digits: 2}},
+		Elements: []slddoc.Element{{ID: 10, Class: slddoc.ClassBreaker, Shape: "41", Name: "=E1=H01-QA1", Function: 7, X: 100, Y: 120, Ports: ports}}}
+	rec := doJSON(t, s, http.MethodPost, "/api/names/check", d)
+	var rep struct {
+		Mismatched []slddoc.NameMismatch `json:"mismatched"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &rep); err != nil || len(rep.Mismatched) != 1 || rep.Mismatched[0].Expected != "=E1=H02" {
+		t.Fatalf("mismatched: %v %+v", err, rep)
+	}
+	rec = doJSON(t, s, http.MethodPost, "/api/designations", designationRequest{Diagram: d, Scope: []int{10}, Renumber: true})
+	var plan slddoc.DesignationPlan
+	if err := json.Unmarshal(rec.Body.Bytes(), &plan); err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Rows) != 1 || plan.Rows[0].Function != 7 || !strings.HasPrefix(plan.Rows[0].Name, "=E1=H02-") {
+		t.Errorf("rows = %+v", plan.Rows)
 	}
 }

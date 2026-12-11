@@ -7879,3 +7879,5 @@ import section.
 - 2026-12-11: Check names: unique per bay, diagram and lines; Cyrillic lookalikes; convert mixed names.
 - 2026-12-11: Reorder windings in end order (highest voltage first); drawing slot keeps the picture; PSCAD by ratedU.
 - 2026-12-11: mridChange winding is the 1-based end number.
+- 2026-12-11: Connections panel: tree, move/merge/split/rename with Designate names; busbar systems apart; name check.
+- 2026-12-11: UI says Connection (not unit/bay) for functional units; Check names lists names not matching their connection.

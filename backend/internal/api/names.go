@@ -21,6 +21,6 @@ func (s *Server) checkNames(c *gin.Context) {
 		table[string(cyr)] = string(lat)
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"conflicts": rep.Conflicts, "unnamed": rep.Unnamed, "mixed": rep.Mixed, "lookalikes": table,
+		"conflicts": rep.Conflicts, "unnamed": rep.Unnamed, "mixed": rep.Mixed, "mismatched": rep.Mismatched, "lookalikes": table,
 	})
 }

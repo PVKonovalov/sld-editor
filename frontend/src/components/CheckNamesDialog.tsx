@@ -4,6 +4,7 @@ import { t } from '../i18n'
 import * as api from '../lib/api'
 import * as diagramOps from '../lib/diagramOps'
 import { useDiagramContext } from '../state/useDiagramContext'
+import { useRedesignation } from './useRedesignation'
 import type { Diagram, NameItem, NameReport } from '../types'
 
 /** Diagram → Check names: the equipment names that are not unique (in their bay or voltage level, among the items in no
@@ -17,6 +18,7 @@ export function CheckNamesDialog() {
   const [report, setReport] = useState<NameReport | null>(null)
   const [error, setError] = useState<string | null>(null)
   const request = useRef(0)
+  const redesignation = useRedesignation()
   const auto = checkNamesPrompt?.auto === true
   const shown = useRef(false)
   const close = () => setCheckNamesPrompt(null)
@@ -30,7 +32,7 @@ export function CheckNamesDialog() {
       .then(r => {
         if (n !== request.current) return
         setReport(r)
-        if (auto && !shown.current && r.conflicts.length + r.mixed.length + r.unnamed.length === 0) close()
+        if (auto && !shown.current && r.conflicts.length + r.mixed.length + r.unnamed.length + r.mismatched.length === 0) close()
         else shown.current = true
       })
       .catch(e => n === request.current && setError((e as Error).message))
@@ -47,7 +49,7 @@ export function CheckNamesDialog() {
   if (auto && !shown.current && !error) return null
 
   const rename = (item: NameItem, name: string) => updateDiagram(d => diagramOps.setItemName(d, item.kind, item.id, name))
-  const clean = report && report.conflicts.length + report.mixed.length + report.unnamed.length === 0
+  const clean = report && report.conflicts.length + report.mixed.length + report.unnamed.length + report.mismatched.length === 0
 
   const row = (item: NameItem) => (
     <NameRow key={`${item.kind}${item.id}`} item={item} onFocus={() => focusItem(item.id, item.kind)} onRename={name => rename(item, name)} />
@@ -107,12 +109,34 @@ export function CheckNamesDialog() {
           ))}
         </section>
       )}
+      {report && report.mismatched.length > 0 && (
+        <section className="space-y-2">
+          <h3 className="uppercase tracking-wide text-gray-400">{t('names.mismatched')}</h3>
+          {report.mismatched.map(m => (
+            <div key={`${m.item.kind}${m.item.id}`} className="space-y-1">
+              {row(m.item)}
+              <div className="flex items-center gap-2 text-gray-400">
+                <span className="flex-1 break-words">{t('names.mismatchedExpected', { name: m.expected })}</span>
+                <button
+                  type="button"
+                  className="px-2 py-0.5 rounded border border-surface-600 hover:bg-surface-600 text-gray-100"
+                  onClick={() => void redesignation.run(d => d, [m.item.id])}
+                >
+                  {t('names.renameByDesignate')}
+                </button>
+              </div>
+            </div>
+          ))}
+          {redesignation.error && <p className="text-red-300">{redesignation.error}</p>}
+        </section>
+      )}
       {report && report.unnamed.length > 0 && (
         <section className="space-y-2">
           <h3 className="uppercase tracking-wide text-gray-400">{t('names.unnamed')}</h3>
           {report.unnamed.map(row)}
         </section>
       )}
+      {redesignation.dialog}
       {report && Object.keys(report.lookalikes).length > 0 && (
         <p className="text-[11px] text-gray-500 break-words">
           {t('names.lookalikes')} {Object.entries(report.lookalikes).map(([c, l]) => `${c}=${l}`).join(' ')}

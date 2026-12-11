@@ -647,28 +647,28 @@ it. "Nothing to repair" means the diagram already follows every rule.
 
 **Enumerate elements…** (the diagram's Properties with nothing selected, or the canvas context menu) gives the
 equipment IEC 81346 reference designations built from the diagram's topology, and writes each as the element's name:
-`=E1=T1-QA1` is voltage level E1, transformer unit T1, breaker 1. The letter code of an element (`QA`, `QB`, `TA`, …)
+`=E1=T1-QA1` is voltage level E1, transformer connection T1, breaker 1. The letter code of an element (`QA`, `QB`, `TA`, …)
 comes from `letter_codes`; an element whose shape has none, wires, labels and drawing shapes are left alone.
 
-How the units are found (switch states don't matter):
+How the connections are found (switch states don't matter):
 
 - **Voltage levels.** Switchgear joined by wires and devices, not through a transformer or a line, is one voltage
   level, of its most-used voltage class; its letter comes from `designations.voltage_levels`.
-- **Units.** From each busbar connection point the editor follows the wiring outward, stopping at other busbars,
-  transformers and lines. What it reaches makes the unit: a transformer → **transformer unit**; a generator or
-  synchronous compensator → **generator unit**; only two or more busbars → **bus section / coupler**; only a VT (with
-  its switches, fuses, arresters) → **measuring bay**; a network infeed or a source link → **incoming feeder**; a load
+- **Connections.** From each busbar connection point the editor follows the wiring outward, stopping at other busbars,
+  transformers and lines. What it reaches makes the connection: a transformer → **transformer connection**; a generator or
+  synchronous compensator → **generator connection**; only two or more busbars → **bus section / coupler connection**; only a VT (with
+  its switches, fuses, arresters) → **measuring connection**; a network infeed or a source link → **incoming feeder**; a load
   or motor → **outgoing feeder**; a line alone → a feeder **guessed** incoming on the highest voltage level of its
   network, outgoing below it; anything else → **other**.
-- **Busbars.** Collinear busbar sections joined by a bay are one busbar system (`=W1`, sections `-WC1`, `-WC2`);
+- **Busbars.** Collinear busbar sections joined by a bus coupler are one busbar system (`=W1`, sections `-WC1`, `-WC2`);
   parallel ones are separate systems (`=W1`, `=W2`).
-- **Transformers.** The transformer belongs to its higher-voltage side's unit (`=E1=T1-TA1`); its lower side is a
-  unit with the same number in the lower voltage level (`=K1=T1`), and the two are linked.
+- **Transformers.** The transformer belongs to its higher-voltage side's connection (`=E1=T1-TA1`); its lower side is a
+  connection with the same number in the lower voltage level (`=K1=T1`), and the two are linked.
 
-Numbers count per letter code within a unit, from 1, along the energy flow from the busbar outward and then in
-reading order; units are numbered in reading order of their busbar connection. Numbers are stable: placing or deleting
+Numbers count per letter code within a connection, from 1, along the energy flow from the busbar outward and then in
+reading order; connections are numbered in reading order of their busbar connection. Numbers are stable: placing or deleting
 an element never renumbers others, and a new element gets a designation only when you run the command again — then
-the next free number of its unit.
+the next free number of its connection.
 
 The dialog floats over the diagram without hiding it: drag its title to move it aside. Clicking a row selects its
 element and centres the canvas on it, Ctrl/Cmd-click adds it to the selection; selected rows are highlighted, as in
@@ -678,15 +678,15 @@ the bindings overview. It sets:
 - **Mode**: only elements without a designation, or renumber all in scope;
 - **Labels show**: the full designation, or only its product part without the dash (`QA1`). The name always keeps
   the full one. So that a short label still names one element, the short format numbers each letter code across the
-  whole diagram instead of per unit (`=E1=H01-QB1`, `=E1=H02-QB2`); a short label that would repeat (numbered per unit
+  whole diagram instead of per connection (`=E1=H01-QB1`, `=E1=H02-QB2`); a short label that would repeat (numbered per connection
   earlier) is renumbered, and the table warns of any left.
 
-The table lists each element with its unit and old → new name; with the short format, a **Label** column shows what
+The table lists each element with its connection and old → new name; with the short format, a **Label** column shows what
 its label will read (the old label's text first, when it has one). An element with SCADA bindings, a CIM identity or
 bindings already exported starts **unchecked**, as renaming it may break something outside the editor. Duplicate
 names, labels that couldn't be placed clear of everything, elements **not connected to a busbar** (in a diagram that
 has busbars: usually a wire end not joined to a terminal — a piece like that also becomes a voltage level of its own;
-check it with [Connections](#connections) or **Repair diagram**), and elements no unit was found for are reported. Guessed
+check it with [Connections](#connections) or **Repair diagram**), and elements no connection was found for are reported. Guessed
 feeders are listed above the table: **Confirm** keeps the kind, **Flip** swaps incoming and outgoing.
 
 **Apply** is one step that **Undo** reverts. Each designation gets a label on the **Designations** layer (created on
@@ -695,9 +695,42 @@ element, else above it, else slid along those sides, always inside the diagram a
 and labels. An element that already has a label gets its text changed instead (moved to the layer if it showed the
 old name).
 
-In **Properties**, **Functional unit** shows which unit the element belongs to and lets you move it to another one,
-change the unit's kind, code or number (which renames its elements), confirm a guessed feeder, or make a **new unit
-from the selection**. Moving an element doesn't rename it: run the command to give it its number there.
+In **Properties**, **Connection** shows which connection the element belongs to and lets you move it to another one, change
+the connection's kind, code or number (which renames its elements), confirm a guessed feeder, or make a **new
+connection from the selection**. Moving an element there doesn't rename it; the [Connections panel](#hierarchy) moves
+and renames in one step.
+
+A **busbar system** (a function of the busbar kind: a system or one of its sections) is not a connection: a connection
+links an element to the busbars. The editor lists busbar systems apart from connections everywhere.
+
+### Connections panel {#hierarchy}
+
+The **Connections** panel (the tree icon in the left bar) shows the diagram's functional hierarchy: its voltage levels,
+in each the busbar systems and the **connections** (what links one line, transformer, generator or other element to
+the busbars, with its breakers, disconnectors, instrument transformers…), and under each connection its elements.
+Elements in no connection are listed in their own group, in their voltage level or outside any. A transformer's two
+paired connections each sit in their own voltage level, pointing to the other side (`⇄`), so the transformer is visible
+from either; the other side's elements can be opened under it. The search box filters by name.
+
+Clicking an element selects it on the diagram (Shift/Ctrl/Cmd-click adds), clicking a connection selects all its
+elements, and what you select on the diagram is highlighted and shown in the tree.
+
+- **New** makes a connection of the kind in the selected voltage level, holding the elements selected on the diagram
+  (named by Designate), or empty.
+- Select a connection to change its **kind, code and number** (its elements are renamed), **merge** it into another
+  one of the same voltage level, **split** the elements selected on the diagram off into a new connection of the same
+  kind, or **delete** it when it is empty. A merge is refused, with the reason, across voltage levels, between a
+  connection and a busbar system, and for a transformer's paired connection.
+- **Move elements** by dragging them (all the selected ones, when you drag a selected one) onto a connection or a
+  voltage level, or by right-click → **Move to connection**.
+- A **guessed** feeder shows its mark, with **Confirm** and **Flip incoming / outgoing**.
+
+Moving, merging, splitting and creating from elements rename the moved elements the way Enumerate elements does
+(`=E1=H03-QA1` becomes `=E1=H05-QA2` in its new connection), in one undoable step together with the change. An element
+with SCADA bindings, a CIM identity or an export behind it is listed first with its name **unchecked**: it moves but
+keeps its name unless you tick it. An element whose name doesn't start with its connection's designation (it was moved
+with its name kept) is marked `≠`, and **Check names** lists it under *Name doesn't match its connection* with a
+one-click **Rename**. A connection emptied by a move stays until you delete it.
 
 ### Winding order {#winding-order}
 
@@ -714,13 +747,15 @@ order itself, by rated voltage.
 
 ### Checking names {#check-names}
 
-The DMS identifies equipment by its name inside a bay, so names must not repeat. **Diagram → Check names…** lists:
+The DMS identifies equipment by its name inside a connection, so names must not repeat. **Diagram → Check names…** lists:
 
-- **Names that are not unique.** A name must be unique among the equipment of its own bay (or voltage level), among the
-  equipment in no bay (all of it in a diagram without bays), and among the overhead and cable lines of the diagram (a
-  line belongs to no bay). The same name in two bays, or the same line on two diagrams, is fine. Busbar wires don't
+- **Names that are not unique.** A name must be unique among the equipment of its own connection (or voltage level), among the
+  equipment in no connection (all of it in a diagram without connections), and among the overhead and cable lines of the diagram (a
+  line belongs to no connection). The same name in two connections, or the same line on two diagrams, is fine. Busbar wires don't
   count.
 - **Items with no name.**
+- **Names that don't match their connection**: a designation such as `=E1=H03-QA1` on an element that is in another
+  connection (it was moved with its name kept), with a one-click **Rename** by Designate.
 - **Names mixing Latin and Cyrillic letters**, even without a duplicate, each with **Convert to Latin** and **Convert
   to Cyrillic** (one undo step; unavailable when a letter has no lookalike in the other alphabet).
 
