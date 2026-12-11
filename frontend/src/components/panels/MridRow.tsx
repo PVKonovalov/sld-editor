@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { t } from '../../i18n'
+import type { MridTarget } from '../../lib/diagramOps'
+import { SetMridDialog } from '../SetMridDialog'
 
-/** The item's identity (mRID), read-only, with a Copy icon; nothing when it has none (an item that is not equipment).
+/** The item's identity (mRID), read-only, with a Copy icon and, for a target, "Set mRID…" (SetMridDialog); nothing when it has none (an item that is not equipment).
  * Keyed by the caller on the mRID, so "Copied" lasts until another item is shown. */
-export function MridRow({ mrid }: { mrid?: string }) {
+export function MridRow({ mrid, target }: { mrid?: string; target?: MridTarget }) {
   const [copied, setCopied] = useState(false)
+  const [setting, setSetting] = useState(false)
   if (!mrid) return null
   const hint = t(copied ? 'properties.mridCopied' : 'properties.mridCopy')
   return (
@@ -31,6 +34,17 @@ export function MridRow({ mrid }: { mrid?: string }) {
         title={mrid}
         readOnly
       />
+      {target && (
+        <button
+          type="button"
+          className="mt-1 text-gray-400 hover:text-white underline"
+          title={t('setMrid.hint')}
+          onClick={() => setSetting(true)}
+        >
+          {t('setMrid.open')}
+        </button>
+      )}
+      {setting && target && <SetMridDialog target={target} current={mrid} onClose={() => setSetting(false)} />}
     </div>
   )
 }

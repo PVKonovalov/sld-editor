@@ -39,6 +39,14 @@ export function mridLogReport(diagram: Diagram, duplicates: DuplicateMridGroup[]
   }
 }
 
+/** conflicts without the ones with the diagram target itself: an import over its own stored diagram (overwrite) holds
+ * the same mRIDs by design. */
+export function conflictsElsewhere(conflicts: MridConflict[] | undefined, target: string): MridConflict[] {
+  return (conflicts ?? [])
+    .map(c => ({ ...c, diagrams: c.diagrams.filter(d => d !== target) }))
+    .filter(c => c.diagrams.length > 0)
+}
+
 export interface PreparedImport {
   diagram: Diagram
   // slddoc.Extract's own report, for an .svg, .xsde or CIM import only.

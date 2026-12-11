@@ -1,6 +1,7 @@
 package presence
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -28,7 +29,7 @@ func TestTouch(t *testing.T) {
 
 	rev := slddoc.Revision{Time: t0.Add(2 * time.Minute), IP: "10.0.0.2"}
 	r.Saved("sub/A", rev)
-	if st := r.Touch("a", "sub/A", "10.0.0.1", t0.Add(2*time.Minute)); st.LastSave == nil || *st.LastSave != rev {
+	if st := r.Touch("a", "sub/A", "10.0.0.1", t0.Add(2*time.Minute)); st.LastSave == nil || !reflect.DeepEqual(*st.LastSave, rev) {
 		t.Errorf("LastSave = %v, want %v", st.LastSave, rev)
 	}
 

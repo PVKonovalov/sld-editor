@@ -4,7 +4,7 @@ import { hasPendingBindings, trackBindingChanges } from '../lib/bindingStatus'
 import * as diagramOps from '../lib/diagramOps'
 import { baseName, joinDiagramPath, parentDir } from '../lib/diagramPath'
 import { diagramFileKind, stripDiagramExtension } from '../lib/fileTransfer'
-import { ExistingNames, mridLogReport, prepareImport, recolorVoltageClasses, type PreparedFile, type PreparedImport } from '../lib/importDiagram'
+import { conflictsElsewhere, ExistingNames, mridLogReport, prepareImport, recolorVoltageClasses, type PreparedFile, type PreparedImport } from '../lib/importDiagram'
 import { deleteDraft, getDraft, listDrafts, putDraft, renameDrafts, type Draft } from '../lib/drafts'
 import {
   deleteLegacyTracingImage,
@@ -879,7 +879,12 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
         ;({ diagram: d, warning } = await api.saveDiagram(name, d))
         void deleteDraft(name)
       }
-      const log: ImportLog | null = report ? { fileName, report, messages, completeness, openEnds } : null
+      // An import over its own stored diagram holds its mRIDs by design: no conflict with itself, and an .xsld
+      // report that held nothing else has nothing left to show.
+      const own = report?.mridConflicts ? conflictsElsewhere(report.mridConflicts, name) : undefined
+      const nothingLeft = !!report?.mridConflicts && own?.length === 0 && !report.duplicateMrids?.length
+      const log: ImportLog | null =
+        report && !nothingLeft ? { fileName, report: own ? { ...report, mridConflicts: own } : report, messages, completeness, openEnds } : null
       startLoading(name)
       openedRef.current = null
       setDiagramName(name)
@@ -911,12 +916,30 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
       dir: string,
       existing: ExistingNames,
       only?: Set<string>,
+      batchMrids?: Map<string, string>,
     ): Promise<BatchImportItem[]> => {
       const items: BatchImportItem[] = []
       for (const page of pages) {
         const name = importTargetName(dir, page.caseName ?? file.name, page.nameSuffix)
         if (only && !only.has(name)) continue
-        const base = { fileName: file.name, name, messages: page.messages ?? undefined, mridConflicts: page.report?.mridConflicts }
+        const mridConflicts = conflictsElsewhere(page.report?.mridConflicts, name)
+        // The diagrams of this batch, saved or not, that hold an mRID this one holds: the stored ones are in
+        // mridConflicts already.
+        const sharedWith = new Set<string>()
+        if (batchMrids) {
+          for (const m of diagramOps.heldMrids(page.diagram)) {
+            const first = batchMrids.get(m)
+            if (first && first !== name && !mridConflicts.some(c => c.diagrams.includes(first))) sharedWith.add(first)
+            else if (!first) batchMrids.set(m, name)
+          }
+        }
+        const base = {
+          fileName: file.name,
+          name,
+          messages: page.messages ?? undefined,
+          mridConflicts,
+          sharedWith: sharedWith.size > 0 ? [...sharedWith].sort() : undefined,
+        }
         if (await existing.has(name)) {
           items.push({ ...base, status: 'skipped' })
           continue
@@ -945,6 +968,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
   const runBatchImport = useCallback(
     async (files: File[], dir: string, overwrite: boolean, only?: Set<string>): Promise<BatchImportItem[]> => {
       const existing = new ExistingNames(overwrite)
+      const batchMrids = new Map<string, string>()
       const items: BatchImportItem[] = []
       for (const file of files) {
         const name = importTargetName(dir, file.name)
@@ -959,7 +983,7 @@ export function DiagramProvider({ children }: { children: ReactNode }) {
           items.push({ fileName: file.name, name, status: 'failed', message: (e as Error).message })
           continue
         }
-        items.push(...(await saveImportedPages(file, pages, dir, existing, only)))
+        items.push(...(await saveImportedPages(file, pages, dir, existing, only, batchMrids)))
       }
       return items
     },

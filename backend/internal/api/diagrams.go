@@ -182,11 +182,14 @@ func (s *Server) saveDiagram(c *gin.Context) {
 		d.Scheme.Hash = stored.Hash
 	}
 	rev := newRevision(c)
+	// The deliberate mRID changes of the edits being saved go into this save's revision, and not back to the client.
+	rev.MRIDChanges, d.MRIDChanges = d.MRIDChanges, nil
 	warn, err := s.store.SaveRevision(name, &d, rev)
 	if err != nil {
 		storageError(c, err)
 		return
 	}
+	rev.MRIDChanges = nil
 	s.presence.Saved(name, rev)
 	if missing := slddoc.MissingMRIDs(&d); len(missing) > 0 {
 		warn = errors.Join(warn, fmt.Errorf("%d items have no mRID (opening the diagram assigns them)", len(missing)))

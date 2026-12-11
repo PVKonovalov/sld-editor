@@ -93,6 +93,11 @@ export function BatchImportDialog() {
                       )}
                     </span>
                     {item.message && <span className="block w-0 min-w-full text-gray-500 break-words">{item.message}</span>}
+                    {item.sharedWith && (
+                      <span className="block w-0 min-w-full text-yellow-300 break-words">
+                        {t('batchImport.mridShared', { diagrams: item.sharedWith.join(', ') })}
+                      </span>
+                    )}
                     {item.mridConflicts && item.mridConflicts.length > 0 && (
                       <span className="block w-0 min-w-full text-yellow-300 break-words">
                         {t('batchImport.mridConflicts', {

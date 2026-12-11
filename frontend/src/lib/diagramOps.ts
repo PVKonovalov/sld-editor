@@ -6597,3 +6597,52 @@ export function heldMrids(diagram: Diagram): Set<string> {
   for (const c of diagram.connectors) if (c.mrid) out.add(c.mrid)
   return out
 }
+
+/** Why setItemMrid refuses: the new mRID is empty, or another item of the diagram holds it. */
+export type MridRefusal = 'empty' | 'taken'
+
+/** The item whose mRID is set: an element or connector by id, or one of an element's transformer windings. */
+export interface MridTarget {
+  kind: 'element' | 'connector'
+  id: number
+  winding?: number
+}
+
+/** Whether mrid (trimmed) could be given to target: null when it can, else why not. Holding the target's own current
+ * mRID is allowed (nothing changes). */
+export function mridRefusal(diagram: Diagram, target: MridTarget, mrid: string): MridRefusal | null {
+  const m = mrid.trim()
+  if (!m) return 'empty'
+  const current = currentMrid(diagram, target)
+  if (m !== current && heldMrids(diagram).has(m)) return 'taken'
+  return null
+}
+
+function currentMrid(diagram: Diagram, target: MridTarget): string | undefined {
+  if (target.kind === 'connector') return diagram.connectors.find(c => c.id === target.id)?.mrid
+  const e = diagram.elements.find(x => x.id === target.id)
+  return target.winding === undefined ? e?.mrid : e?.windings?.[target.winding]?.mrid
+}
+
+/** diagram with the mRID of target replaced by mrid, deliberately (the user's "Set mRID"): the only edit besides
+ * creation and Save As that changes an mRID. The change is recorded in diagram.mridChanges for the server to write
+ * into the next save's history revision. diagram itself when mrid is refused (mridRefusal) or the same. */
+export function setItemMrid(diagram: Diagram, target: MridTarget, mrid: string): Diagram {
+  const m = mrid.trim()
+  const from = currentMrid(diagram, target)
+  if (mridRefusal(diagram, target, m) || m === from) return diagram
+  const change = { item: target.id, ...(target.winding !== undefined ? { winding: target.winding } : {}), ...(from ? { from } : {}), to: m }
+  const mridChanges = [...(diagram.mridChanges ?? []), change]
+  if (target.kind === 'connector') {
+    return { ...diagram, mridChanges, connectors: diagram.connectors.map(c => (c.id === target.id ? { ...c, mrid: m } : c)) }
+  }
+  return {
+    ...diagram,
+    mridChanges,
+    elements: diagram.elements.map(e => {
+      if (e.id !== target.id) return e
+      if (target.winding === undefined) return { ...e, mrid: m }
+      return { ...e, windings: e.windings?.map((w, i) => (i === target.winding ? { ...w, mrid: m } : w)) }
+    }),
+  }
+}

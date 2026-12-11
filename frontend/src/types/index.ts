@@ -912,6 +912,15 @@ export interface DiagramWire {
   history?: Revision[] | null
 }
 
+// Matches slddoc.MRIDChange: a deliberate change of an item's mRID. item is the element's or connector's id; winding
+// (zero-based) names one of an element's transformer windings.
+export interface MridChange {
+  item: number
+  winding?: number
+  from?: string
+  to: string
+}
+
 export interface Diagram {
   width: number
   height: number
@@ -920,6 +929,9 @@ export interface Diagram {
   title?: string
   // The power system's frequency, Hz.
   frequency?: number
+  // The mRID changes made since the last save; the server writes them into that save's history revision and sends the
+  // diagram back without them (setItemMrid).
+  mridChanges?: MridChange[]
   // Highest auto-assigned integer id this editor has ever handed out for
   // an element/node/connector/voltage class in this diagram (see
   // lib/diagramOps.ts's IdSequence). Absent/0 on a diagram this editor has
@@ -965,6 +977,8 @@ export interface Revision {
   ip?: string
   // Why, when it was not an ordinary save: 'mrids', the server assigned mRIDs when the diagram was opened.
   note?: string
+  // The deliberate mRID changes that save made (slddoc MRIDChange).
+  mridChanges?: MridChange[]
 }
 
 // Matches backend presence.Status (POST /api/presence).

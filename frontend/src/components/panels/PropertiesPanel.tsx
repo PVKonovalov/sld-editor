@@ -1088,7 +1088,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
               {t('properties.reverseDirection')}
             </button>
           )}
-          <MridRow key={connector.mrid} mrid={connector.mrid} />
+          <MridRow key={connector.mrid} mrid={connector.mrid} target={{ kind: 'connector', id: connector.id }} />
           {(config?.cimConnectorClasses?.[connector.kind]?.length ?? 0) > 1 && (
             <label className="block text-xs">
               <span className="block text-gray-400 mb-1">{t('properties.cimClass')}</span>
@@ -1604,7 +1604,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
         )}
 
         <FunctionSection el={el} />
-        <MridRow key={el.mrid} mrid={el.mrid} />
+        <MridRow key={el.mrid} mrid={el.mrid} target={{ kind: 'element', id: el.id }} />
         <BindingsSection
           provider={bindingProvider}
           target={{ kind: 'element', id: el.id }}

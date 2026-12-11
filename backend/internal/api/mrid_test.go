@@ -184,3 +184,49 @@ func TestSharedMRIDsWarnedOnSave(t *testing.T) {
 		t.Errorf("after the source changed: holders = %+v, err %v", after.Holders, err)
 	}
 }
+
+// TestSaveRecordsMRIDChanges: the changes a client sends with its diagram are written as the children of that
+// save's revision, come back cleared, and stay in the history of later saves.
+func TestSaveRecordsMRIDChanges(t *testing.T) {
+	s := newTestServer(t)
+	d := slddoc.Diagram{Width: 100, Height: 100, LastID: 1,
+		Elements:    []slddoc.Element{{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}, MRID: "owner-given"}},
+		MRIDChanges: []slddoc.MRIDChange{{Item: 1, From: "0198a3c0-0000-7000-8000-000000000001", To: "owner-given"}}}
+	rec := doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=a", d)
+	var saved struct {
+		Diagram slddoc.Diagram `json:"diagram"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.Diagram.MRIDChanges) != 0 {
+		t.Errorf("the response still carries the pending changes: %+v", saved.Diagram.MRIDChanges)
+	}
+	h := saved.Diagram.History
+	if len(h) != 1 || len(h[0].MRIDChanges) != 1 || h[0].MRIDChanges[0].To != "owner-given" {
+		t.Fatalf("history = %+v", h)
+	}
+
+	// A later save without changes keeps the record, and adds a revision with none.
+	saved.Diagram.Elements[0].Name = "QF1"
+	rec = doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=a", saved.Diagram)
+	var again struct {
+		Diagram slddoc.Diagram `json:"diagram"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &again); err != nil {
+		t.Fatal(err)
+	}
+	h = openDiagram(t, s, "a").Diagram.History
+	if len(h) != 2 || len(h[0].MRIDChanges) != 1 || len(h[1].MRIDChanges) != 0 {
+		t.Errorf("history after a second save = %+v", h)
+	}
+
+	// Save As is a copy: nothing of the original's changes is carried over.
+	orig := openDiagram(t, s, "a").Diagram
+	doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=b&from=a", orig)
+	for _, r := range openDiagram(t, s, "b").Diagram.History {
+		if len(r.MRIDChanges) != 0 {
+			t.Errorf("the copy kept the original's mRID changes: %+v", r)
+		}
+	}
+}

@@ -51,6 +51,8 @@ export interface BatchImportItem {
   messages?: ConverterMessage[]
   // The items whose mRID a stored diagram holds too (an .xsld import).
   mridConflicts?: MridConflict[]
+  // Other diagrams of the same batch that hold an mRID this one holds (not yet stored, or skipped).
+  sharedWith?: string[]
 }
 
 // The last multi-file import, for BatchImportDialog: the folder it

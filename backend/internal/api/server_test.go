@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -230,7 +231,7 @@ func TestSaveHistoryAndPresence(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil {
 		t.Fatal(err)
 	}
-	if len(st.Others) != 1 || st.Others[0].IP != "192.0.2.1" || st.Others[0].Since.IsZero() || st.LastSave == nil || *st.LastSave != resp.Diagram.History[1] {
+	if len(st.Others) != 1 || st.Others[0].IP != "192.0.2.1" || st.Others[0].Since.IsZero() || st.LastSave == nil || !reflect.DeepEqual(*st.LastSave, resp.Diagram.History[1]) {
 		t.Errorf("presence after save: %+v", st)
 	}
 }

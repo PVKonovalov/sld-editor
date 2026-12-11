@@ -50,4 +50,18 @@ check(first.mrid === 'wire-m' && first.fromMrid === 'from-t' && first.toMrid ===
 check(second.toMrid === 'to-t' && second.fromMrid === undefined && second.mrid === undefined, 'split: the new piece has the old toMrid, no fromMrid and no mrid yet')
 const assigned = ops.ensureMrids(split).connectors.find((c: any) => c.id !== 5)!
 check(!!assigned.mrid && assigned.mrid !== 'wire-m', 'split: the new piece is given a new mrid')
+// Set mRID: the only deliberate change; recorded, refused when empty or held by another item, undoable by value
+const two = ops.ensureMrids({ ...base, elements: [el(1, 'a'), el(2, 'b')], connectors: [{ ...wire, id: 7, mrid: 'w' }] })
+const set = ops.setItemMrid(two, { kind: 'element', id: 1 }, '  owner-given ')
+check(set.elements[0].mrid === 'owner-given' && set.elements[1].mrid === 'b', 'set mRID: the element gets the trimmed value, others keep theirs')
+check(JSON.stringify(set.mridChanges) === JSON.stringify([{ item: 1, from: 'a', to: 'owner-given' }]), 'set mRID: the change is recorded with from and to')
+check(ops.setItemMrid(two, { kind: 'element', id: 1 }, 'b') === two && ops.mridRefusal(two, { kind: 'element', id: 1 }, 'b') === 'taken', 'set mRID: one another item holds is refused')
+check(ops.mridRefusal(two, { kind: 'element', id: 1 }, '  ') === 'empty' && ops.setItemMrid(two, { kind: 'element', id: 1 }, '') === two, 'set mRID: empty is refused')
+check(ops.setItemMrid(two, { kind: 'element', id: 1 }, 'a') === two, 'set mRID: the same value changes nothing')
+const wired = ops.setItemMrid(two, { kind: 'connector', id: 7 }, 'owner-wire')
+check(wired.connectors[0].mrid === 'owner-wire' && wired.mridChanges![0].item === 7, 'set mRID: a connector')
+const tr: any = { ...el(3, 'tr'), windings: [{ mrid: 'w0' }, { mrid: 'w1' }] }
+const wset = ops.setItemMrid({ ...base, elements: [tr] }, { kind: 'element', id: 3, winding: 1 }, 'w1-new')
+check(wset.elements[0].windings![1].mrid === 'w1-new' && wset.elements[0].windings![0].mrid === 'w0' && wset.mridChanges![0].winding === 1, 'set mRID: a winding, recorded by position')
+check(ops.ensureMrids(set) === set, 'a deliberately set mRID is never replaced afterwards')
 process.exit(failed ? 1 : 0)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -220,7 +221,7 @@ func TestSaveRevision_KeepsHistoryOnDisk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []slddoc.Revision{rev(0), rev(1), rev(2)}; !slices.Equal(got.History, want) || !slices.Equal(forged.History, want) {
+	if want := []slddoc.Revision{rev(0), rev(1), rev(2)}; !reflect.DeepEqual(got.History, want) || !reflect.DeepEqual(forged.History, want) {
 		t.Errorf("History = %v (in place %v), want %v", got.History, forged.History, want)
 	}
 
@@ -230,7 +231,7 @@ func TestSaveRevision_KeepsHistoryOnDisk(t *testing.T) {
 		}
 	}
 	got, _ = s.Load("a")
-	if len(got.History) != MaxHistory || got.History[0] != rev(10) {
+	if len(got.History) != MaxHistory || !reflect.DeepEqual(got.History[0], rev(10)) {
 		t.Errorf("trimmed history: %d entries, first %v", len(got.History), got.History[0])
 	}
 

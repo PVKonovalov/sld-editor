@@ -8,3 +8,8 @@ export function newMrid(now: number = Date.now()): string {
   const variant = hex([0x80 | (r[2] & 0x3f), r[3]])
   return `${stamp.slice(0, 8)}-${stamp.slice(8)}-${versioned}-${variant}-${hex(r.slice(4))}`
 }
+
+/** Whether text is a UUID of any version (8-4-4-4-12 hex digits), the only mRID format rdss-dms accepts. */
+export function isUuid(text: string): boolean {
+  return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(text)
+}
