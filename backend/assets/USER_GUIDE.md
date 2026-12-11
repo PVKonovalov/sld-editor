@@ -1914,7 +1914,7 @@ drop pins only the dropped elements. Dropping on **Unassigned** puts them there,
 hierarchy** leaves them alone; **Release pin** (right-click) returns them to normal. Everything has a menu too: an
 element's (one or several selected) offers **Move to connection…**, **New connection from selected**, **Move to
 Unassigned** and **Release pin**; a voltage level's offers **New connection…** (empty), **New connection from selected**
-and **Delete empty connections**. The kind and name are asked in the menu itself. **New connection from selected** never guesses the voltage level: it is the level the elements are in; for elements in no level the form also asks for the level; for elements in different levels it is refused (a connection belongs to one voltage level, and a transformer has a paired connection on each side).
+and **Delete empty connections**. The kind and name are asked in the menu itself. **New connection from selected** never guesses the voltage level: it is the level the elements are in; for elements in no level the form also asks for the level (preselected when some of the elements are in one level, for you to confirm); for elements in different levels it is refused (a connection belongs to one voltage level, and a transformer has a paired connection on each side).
 
 The **Table** and **Tree** tabs switch the views. The overview and the canvas are separated by a splitter you can drag, so the diagram stays visible while you distribute.
 

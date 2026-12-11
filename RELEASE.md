@@ -1,6 +1,6 @@
 # Release notes
 
-- 2026-12-11: New connection from selected never guesses the level: its own, asked when none, refused when several.
+- 2026-12-11: New connection from selected never guesses the level; one level plus none preselects it; level check tested.
 - 2026-12-11: Hierarchy tree: no New connection rows; New connection from element / level menus; drop on a level opens a menu.
 - 2026-12-11: Hierarchy tree: helpers out of the pool (shown under the connection they touch); opening it edits nothing.
 - 2026-12-11: Hierarchy: drawing helpers never belong to a connection; helper-only ones count as empty; Delete names blockers.

@@ -280,6 +280,31 @@ function reaches(nodes: Map<number, OverviewNode>, from: OverviewNode, to: Overv
   return false
 }
 
+/** The voltage levels of the tree that hold the elements ids (in tree order), and whether some of them are in none. */
+export function levelsOfIds(tree: OverviewNode[], ids: number[]): { levels: number[]; noLevel: boolean } {
+  const found = new Set<number>()
+  const levels: number[] = []
+  for (const n of tree) {
+    if (n.fn?.kind !== 'voltageLevel') continue
+    const own = nodeRows(n).filter(r => r.kind === 'element' && ids.includes(r.id))
+    for (const r of own) found.add(r.id)
+    if (own.length > 0) levels.push(n.fn.id)
+  }
+  return { levels, noLevel: ids.some(id => !found.has(id)) }
+}
+
+/** Where "New connection from selected" makes the connection, never guessing: 'one' (its level: the elements are in that
+ * one only), 'ask' (the form asks for the level, preselected when the elements are in one level plus none: initial), or
+ * 'refuse' (the elements are in several levels). */
+export function newConnectionLevel(
+  levels: number[],
+  noLevel: boolean,
+): { mode: 'one'; level: number } | { mode: 'ask'; initial?: number } | { mode: 'refuse' } {
+  if (levels.length > 1) return { mode: 'refuse' }
+  if (levels.length === 1 && !noLevel) return { mode: 'one', level: levels[0] }
+  return { mode: 'ask', initial: levels[0] }
+}
+
 /** Every row of node and of the nodes below it. */
 export function nodeRows(node: OverviewNode): OverviewRow[] {
   return [...node.rows, ...node.children.flatMap(nodeRows)]

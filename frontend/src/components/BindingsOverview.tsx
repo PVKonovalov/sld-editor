@@ -32,6 +32,8 @@ import {
   overviewRows,
   hierarchyTree,
   helperHomes,
+  levelsOfIds,
+  newConnectionLevel,
   overviewTypeNames,
   type GapKind,
   type OverviewNode,
@@ -259,14 +261,9 @@ export function BindingsOverview({
     }
     return 0;
   };
-  const levelsOfIds = (ids: number[]): { levels: number[]; noLevel: boolean } => {
-    const found = new Set<number>();
-    const levels = tree.filter((n) => n.fn?.kind === "voltageLevel");
-    const levelIds = levels
-      .filter((n) => nodeRows(n).some((r) => r.kind === "element" && ids.includes(r.id)))
-      .map((n) => n.fn!.id);
-    for (const n of levels) for (const r of nodeRows(n)) if (r.kind === "element") found.add(r.id);
-    return { levels: levelIds, noLevel: ids.some((id) => !found.has(id)) };
+  const choiceFor = (ids: number[]) => {
+    const { levels, noLevel } = levelsOfIds(tree, ids);
+    return newConnectionLevel(levels, noLevel);
   };
   const moveTo = (ids: number[], target: number) => {
     if (target === 0) {
@@ -977,8 +974,7 @@ export function BindingsOverview({
           ids={menu.ids}
           x={menu.x}
           y={menu.y}
-          levels={levelsOfIds(menu.ids).levels}
-          noLevel={levelsOfIds(menu.ids).noLevel}
+          choice={choiceFor(menu.ids)}
           dropLevel={menu.drop}
           actions={actions}
           moveToPool={(ids) => moveTo(ids, 0)}

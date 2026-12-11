@@ -6,14 +6,17 @@ import { CONNECTION_KINDS, type ConnectionKind } from './useHierarchyActions'
 /** The small form of the "New connection…" menu items: the kind and the name of the connection to make. */
 export function NewConnectionForm({
   levels,
+  initialLevel,
   onCreate,
   onCancel,
 }: {
   levels?: { id: number; label: string }[]
+  /** The level preselected in the select, which the user still confirms with Create. */
+  initialLevel?: number
   onCreate: (kind: ConnectionKind, name: string, level: number) => void
   onCancel: () => void
 }) {
-  const [level, setLevel] = useState(0)
+  const [level, setLevel] = useState(initialLevel ?? 0)
   const [kind, setKind] = useState<ConnectionKind>('outgoingFeeder')
   const [name, setName] = useState('')
   const ready = !levels || level !== 0

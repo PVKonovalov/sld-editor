@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { t } from '../i18n'
 import * as diagramOps from '../lib/diagramOps'
 import { FUNCTION_KIND_LABEL } from '../lib/functionKinds'
+import type { newConnectionLevel } from '../lib/bindingOverview'
 import { isConnection } from '../lib/hierarchy'
 import { useDiagramContext } from '../state/useDiagramContext'
 import { NewConnectionForm } from './NewConnectionForm'
@@ -19,8 +20,7 @@ export function ElementMenu({
   ids,
   x,
   y,
-  levels,
-  noLevel,
+  choice,
   dropLevel,
   actions,
   moveToPool,
@@ -29,9 +29,8 @@ export function ElementMenu({
   ids: number[]
   x: number
   y: number
-  /** The voltage levels the elements are in, and whether some are in none; dropLevel is the level they were dropped on. */
-  levels: number[]
-  noLevel: boolean
+  /** Where a new connection from the elements goes (newConnectionLevel); dropLevel is the level they were dropped on. */
+  choice: ReturnType<typeof newConnectionLevel>
   dropLevel?: number
   actions: ReturnType<typeof useHierarchyActions>
   moveToPool: (ids: number[]) => void
@@ -88,12 +87,17 @@ export function ElementMenu({
             {diagramOps.functionTitle(f, kindName(f.kind))} — {kindName(f.kind)}
           </button>
         ))}
-      {mode === 'new' && levels.length > 1 && !drop && <div className="px-3 py-2 max-w-64 text-amber-200">{t('hierarchy.refused.severalLevels')}</div>}
-      {mode === 'new' && (drop || levels.length <= 1) && (
+      {mode === 'new' && !drop && choice.mode === 'refuse' && (
+        <div className="px-3 py-2 max-w-64 text-amber-200">{t('hierarchy.refused.severalLevels')}</div>
+      )}
+      {mode === 'new' && (drop || choice.mode !== 'refuse') && (
         <NewConnectionForm
-          levels={!drop && (noLevel || levels.length === 0) ? levelChoices : undefined}
+          levels={!drop && choice.mode === 'ask' ? levelChoices : undefined}
+          initialLevel={choice.mode === 'ask' ? choice.initial : undefined}
           onCancel={onClose}
-          onCreate={(kind, name, picked) => run(() => actions.create(dropLevel ?? (noLevel || levels.length === 0 ? picked : levels[0]), kind, name, ids))}
+          onCreate={(kind, name, picked) =>
+            run(() => actions.create(dropLevel ?? (choice.mode === 'one' ? choice.level : picked), kind, name, ids))
+          }
         />
       )}
     </div>

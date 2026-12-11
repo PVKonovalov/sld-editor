@@ -1,6 +1,6 @@
 // The hierarchy edits (connections: create, move, merge, split, delete) and the tree; run with `npm run test:hierarchy`.
 import * as ops from '../src/lib/diagramOps'
-import { hierarchyTree, helperHomes, nodeRows } from '../src/lib/bindingOverview'
+import { hierarchyTree, helperHomes, levelsOfIds, newConnectionLevel, nodeRows } from '../src/lib/bindingOverview'
 import { buildHierarchy, isConnection, nameMismatch } from '../src/lib/hierarchy'
 
 let failed = 0
@@ -200,5 +200,22 @@ hierarchyTree(topo.functions, new Map(), rowsT, new Map(), homes)
 check(JSON.stringify(topo) === before && ops.clearHelperFunctions(topo) !== topo, 'opening the tree reads the diagram only; the edit that clears helpers is a separate one')
 const pinnedEmpty = hierarchyTree([...topo.functions.slice(0, 3), { ...topo.functions[3], pinned: true }], new Map(), rowsT, new Map(), homes)
 check(pinnedEmpty.find((n: any) => n.fn?.kind === 'voltageLevel').children.some((n: any) => n.fn?.id === 4), 'tree: a pinned empty connection stays')
+
+// the level of a new connection from the selected elements is never guessed
+const lvFns: any[] = [
+  { id: 1, kind: 'voltageLevel', code: 'E', number: 1 },
+  { id: 2, kind: 'voltageLevel', code: 'E', number: 2 },
+  { id: 3, parent: 1, kind: 'outgoingFeeder', code: 'H', number: 1 },
+  { id: 4, parent: 2, kind: 'incomingFeeder', code: 'H', number: 2 },
+]
+const lvRows: any[] = [10, 11, 12, 13].map(id => ({ id, kind: 'element', name: `Q${id}`, typeName: 'B', bindings: {}, function: id === 10 || id === 11 ? 3 : id === 12 ? 4 : undefined }))
+const lvTree = hierarchyTree(lvFns, new Map(), lvRows)
+const pick = (ids: number[]) => { const r = levelsOfIds(lvTree, ids); return newConnectionLevel(r.levels, r.noLevel) }
+check(levelsOfIds(lvTree, [10, 11]).levels.join() === '1' && !levelsOfIds(lvTree, [10, 11]).noLevel, 'levels of ids: elements of one level')
+check(JSON.stringify(pick([10, 11])) === JSON.stringify({ mode: 'one', level: 1 }), 'new connection, one level: that level')
+check(JSON.stringify(pick([13])) === JSON.stringify({ mode: 'ask', initial: undefined }) && levelsOfIds(lvTree, [13]).noLevel, 'new connection, elements in no level: asks, nothing preselected')
+check(pick([10, 12]).mode === 'refuse', 'new connection, several levels: refused')
+check(JSON.stringify(pick([10, 13])) === JSON.stringify({ mode: 'ask', initial: 1 }), 'new connection, one level plus none: asks with the one known level preselected')
+check(pick([]).mode === 'ask', 'new connection from nothing: asks')
 
 process.exit(failed ? 1 : 0)
