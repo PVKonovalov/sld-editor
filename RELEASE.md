@@ -1,6 +1,6 @@
 # Release notes
 
-- 2026-12-13: Check names: junction points are skipped (no name needed, never reported as duplicates).
+- 2026-12-13: Check names: config name_check.skip_shapes lists symbol codes not checked; default 7 (junction point).
 - 2026-12-13: Check names: a renamed row stays listed in place until the dialog closes; renaming updates the name label.
 - 2026-12-13: Check names: each row link reads "Element type Element id" and selects the element on the diagram.
 - 2026-12-11: New connection from selected never guesses the level; one level plus none preselects it; level check tested.

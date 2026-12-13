@@ -159,6 +159,9 @@ type Config struct {
 	// Designations holds the letters of the functional hierarchy (ValidateDesignations checks it at startup).
 	Designations Designations `yaml:"designations"`
 
+	// NameCheck configures Diagram → Check names and the save-time warning.
+	NameCheck NameCheck `yaml:"name_check"`
+
 	// CIM is the whole mapping between symbols and CIM classes, checked at startup (slddoc.NewCIMClassTable).
 	// Classes (export) maps a symbol shape code (as in Palette; "28" is a link to object) to the CIM classes it can
 	// stand for, its default first; a shape left out is not exported. Import maps a CIM class, or "Class.variant",

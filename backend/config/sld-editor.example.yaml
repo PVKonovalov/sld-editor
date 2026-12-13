@@ -319,6 +319,13 @@ letter_codes:
   "24":     WC   # Busbar section
   "330001": QL   # Load
 
+# Diagram → Check names, and the warning on save: the symbol shape codes (as in
+# palette) whose elements' names are not checked (never reported as missing, not
+# unique or mixing alphabets). Left out: "7" (junction point); an empty list
+# checks every shape. Each shape must be in a loaded library.
+name_check:
+  skip_shapes: [ "7" ]
+
 # Reference designations (Diagram → Enumerate elements…): the letters of the
 # functional hierarchy, =<voltage level>=<unit>-<letter code><number>, e.g.
 # =E1=H03-QA1. These letters are this project's convention, not taken from

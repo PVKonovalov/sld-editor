@@ -15,7 +15,7 @@ func (s *Server) checkNames(c *gin.Context) {
 		errJSON(c, http.StatusBadRequest, err)
 		return
 	}
-	rep := slddoc.CheckNames(&d)
+	rep := slddoc.CheckNames(&d, s.nameCheckSkip()...)
 	table := map[string]string{}
 	for cyr, lat := range slddoc.LookalikeTable() {
 		table[string(cyr)] = string(lat)
@@ -24,3 +24,6 @@ func (s *Server) checkNames(c *gin.Context) {
 		"conflicts": rep.Conflicts, "unnamed": rep.Unnamed, "mixed": rep.Mixed, "mismatched": rep.Mismatched, "lookalikes": table,
 	})
 }
+
+// nameCheckSkip is the shape codes Check names ignores (name_check.skip_shapes).
+func (s *Server) nameCheckSkip() []string { return s.cfg.NameCheck.Skipped() }

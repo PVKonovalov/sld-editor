@@ -106,6 +106,13 @@ func main() {
 		llog.Logger.Fatalf("validating designations configuration: %v", err)
 	}
 
+	if err := cfg.NameCheck.Validate(); err != nil {
+		llog.Logger.Fatalf("validating name_check configuration: %v", err)
+	}
+	if err := lib.ValidateShapes("name_check.skip_shapes", cfg.NameCheck.SkipShapes); err != nil {
+		llog.Logger.Fatalf("validating name_check configuration: %v", err)
+	}
+
 	cimClasses, unlisted, err := slddoc.NewCIMClassTable(lib.Classes(), cfg.CIM.Classes, cfg.CIM.Import)
 	if err != nil {
 		llog.Logger.Fatalf("validating cim configuration: %v", err)

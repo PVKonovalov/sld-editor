@@ -80,7 +80,7 @@ section describes the same keys for whoever runs the editor.
 - **When.** Everything is read once at startup: restart the editor, then reload the page. The exceptions are
   `user_guide` and the files named by `xsde.config` / `xsde.workplace`, which are read again on every use. The editor
   itself rewrites the file only to append entries to `voltage_colors` (see below), keeping its comments.
-- **Validation.** A mistake in `elements.libraries`, `palette`, `hot_keys`, `letter_codes`, `designations`,
+- **Validation.** A mistake in `elements.libraries`, `palette`, `hot_keys`, `letter_codes`, `designations`, `name_check`,
   `editor.voltage_order`, `line_halos`, `bar_instrument`, `cim`, `pscx.ports` or `bindings`, or a diagrams/custom elements folder that can't be opened, stops the editor at startup with a
   message naming the key. An invalid `logging.level` only logs a warning and uses `info`.
 
@@ -224,6 +224,14 @@ startup; a code is always 1 to 3 capital letters other than I and O.
 
 The shipped letters are this project's convention, not taken from ISO/IEC 81346-10; unit letters avoid the 81346-2
 component classes where possible. `GET /api/config` returns both (`letterCodes`, `designations`).
+
+### name_check
+
+What **Check names** (and the warning on save) leaves out. Checked at startup.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `name_check.skip_shapes` | list of symbol shape codes (as in `palette`) | The shapes whose elements' names are never reported as missing, not unique or mixing alphabets. Each shape must be in a loaded library, given once. Left out: `"7"` (junction point); an empty list checks every shape. |
 
 ### cim
 

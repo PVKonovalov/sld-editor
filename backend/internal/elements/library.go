@@ -245,13 +245,32 @@ func (l *Library) ValidateLetterCodes(codes map[string]string) error {
 
 // ValidateEndClasses checks config.Designations.EndClasses: each must be the class of a symbol in the library.
 func (l *Library) ValidateEndClasses(classes []string) error {
+	return l.ValidateClasses("designations.end_classes", classes)
+}
+
+// ValidateClasses checks that every class in classes, the value of config key, is the class of a symbol in the library.
+func (l *Library) ValidateClasses(key string, classes []string) error {
 	known := make(map[string]bool, len(l.Symbols))
 	for _, s := range l.Symbols {
 		known[s.Class] = true
 	}
 	for _, c := range classes {
 		if !known[c] {
-			return fmt.Errorf("elements: designations.end_classes: %q is not an element class in the loaded element libraries", c)
+			return fmt.Errorf("elements: %s: %q is not an element class in the loaded element libraries", key, c)
+		}
+	}
+	return nil
+}
+
+// ValidateShapes checks that every shape code in shapes, the value of config key, is a symbol of the library.
+func (l *Library) ValidateShapes(key string, shapes []string) error {
+	known := make(map[string]bool, len(l.Symbols))
+	for _, s := range l.Symbols {
+		known[s.Shape] = true
+	}
+	for _, c := range shapes {
+		if !known[c] {
+			return fmt.Errorf("elements: %s: %q is not a symbol shape in the loaded element libraries", key, c)
 		}
 	}
 	return nil
