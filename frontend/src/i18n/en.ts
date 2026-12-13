@@ -782,7 +782,6 @@ export const dictionary = {
   'names.scopeLines': 'Among the lines',
   'names.mixed': 'Names mixing Latin and Cyrillic letters',
   'names.unnamed': 'No name',
-  'names.show': 'Show',
   'names.toLatin': 'Convert to Latin',
   'names.toCyrillic': 'Convert to Cyrillic',
   'names.noLookalike': 'A letter of this name has no lookalike in the other alphabet',

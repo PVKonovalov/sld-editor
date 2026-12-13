@@ -6,7 +6,7 @@ import * as diagramOps from '../lib/diagramOps'
 import { useDiagramContext } from '../state/useDiagramContext'
 import { usesDesignations } from '../lib/diagramOps'
 import { useRedesignation } from './useRedesignation'
-import type { Diagram, NameItem, NameReport } from '../types'
+import type { Diagram, NameConflict, NameItem, NameReport } from '../types'
 
 /** Diagram → Check names: the equipment names that are not unique (in their bay or voltage level, among the items in no
  * bay, or among the lines of the diagram), the items without a name, and the names mixing Latin and Cyrillic letters.
@@ -15,7 +15,7 @@ import type { Diagram, NameItem, NameReport } from '../types'
  * edit; a mixed name has a one-click "to Latin" / "to Cyrillic". Opened by Enumerate (auto) it stays closed unless it
  * has something to report. Checks the diagram as edited, and re-checks after every edit. */
 export function CheckNamesDialog() {
-  const { diagram, checkNamesPrompt, setCheckNamesPrompt, updateDiagram, focusItem } = useDiagramContext()
+  const { diagram, checkNamesPrompt, setCheckNamesPrompt, updateDiagram, focusItem, selectMany } = useDiagramContext()
   const [report, setReport] = useState<NameReport | null>(null)
   // Only a diagram whose names are designations has names that can fail to match their connection.
   const designated = !!diagram && usesDesignations(diagram)
@@ -24,6 +24,7 @@ export function CheckNamesDialog() {
   const redesignation = useRedesignation()
   const auto = checkNamesPrompt?.auto === true
   const shown = useRef(false)
+  const edited = useRef(new Map<string, { item: NameItem; group: NameConflict }>())
   const close = () => setCheckNamesPrompt(null)
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export function CheckNamesDialog() {
       .checkNames(diagram as Diagram)
       .then(r => {
         if (n !== request.current) return
-        setReport(designated ? r : { ...r, mismatched: [] })
+        setReport(keepEdited(designated ? r : { ...r, mismatched: [] }))
         if (auto && !shown.current && r.conflicts.length + r.mixed.length + r.unnamed.length + (designated ? r.mismatched.length : 0) === 0) close()
         else shown.current = true
       })
@@ -51,11 +52,39 @@ export function CheckNamesDialog() {
 
   if (auto && !shown.current && !error) return null
 
-  const rename = (item: NameItem, name: string) => updateDiagram(d => diagramOps.setItemName(d, item.kind, item.id, name))
+  const rename = (item: NameItem, name: string, group?: NameConflict) => {
+    if (group) edited.current.set(`${item.kind}${item.id}`, { item, group })
+    updateDiagram(d => diagramOps.setItemName(d, item.kind, item.id, name))
+  }
+
+  // A renamed item stays in the group it was listed in until the dialog closes, even when it no longer conflicts.
+  const keepEdited = (r: NameReport): NameReport => {
+    if (edited.current.size === 0 || !diagram) return r
+    const groupId = (c: NameConflict) => `${c.scope}${c.function ?? 0}${c.key}`
+    const current = (i: NameItem): NameItem => {
+      const name = (i.kind === 'connector' ? diagram.connectors : diagram.elements).find(x => x.id === i.id)?.name
+      return { ...i, name }
+    }
+    const conflicts = r.conflicts.map(c => ({ ...c, items: [...c.items] }))
+    for (const { item, group } of edited.current.values()) {
+      let target = conflicts.find(c => groupId(c) === groupId(group))
+      if (!target) {
+        target = { ...group, items: [] }
+        conflicts.push(target)
+      }
+      if (!target.items.some(i => i.kind === item.kind && i.id === item.id)) target.items.push(current(item))
+    }
+    return { ...r, conflicts }
+  }
   const clean = report && report.conflicts.length + report.mixed.length + report.unnamed.length + report.mismatched.length === 0
 
-  const row = (item: NameItem) => (
-    <NameRow key={`${item.kind}${item.id}`} item={item} onFocus={() => focusItem(item.id, item.kind)} onRename={name => rename(item, name)} />
+  const show = (item: NameItem) => {
+    selectMany(new Map([[item.id, item.kind]]))
+    focusItem(item.id, item.kind)
+  }
+
+  const row = (item: NameItem, group?: NameConflict) => (
+    <NameRow key={`${item.kind}${item.id}`} item={item} onFocus={() => show(item)} onRename={name => rename(item, name, group)} />
   )
 
   return (
@@ -77,7 +106,7 @@ export function CheckNamesDialog() {
               <p className="text-yellow-300">
                 {c.scope === 'function' ? t('names.scopeFunction', { name: c.designation || String(c.function) }) : t(c.scope === 'lines' ? 'names.scopeLines' : 'names.scopeDiagram')}
               </p>
-              {c.items.map(row)}
+              {c.items.map(i => row(i, c))}
             </div>
           ))}
         </section>
@@ -136,7 +165,7 @@ export function CheckNamesDialog() {
       {report && report.unnamed.length > 0 && (
         <section className="space-y-2">
           <h3 className="uppercase tracking-wide text-gray-400">{t('names.unnamed')}</h3>
-          {report.unnamed.map(row)}
+          {report.unnamed.map(i => row(i))}
         </section>
       )}
       {redesignation.dialog}
@@ -156,9 +185,8 @@ function NameRow({ item, onFocus, onRename }: { item: NameItem; onFocus: () => v
   return (
     <div className="flex items-center gap-2">
       <button type="button" className="text-gray-400 hover:text-white underline shrink-0" onClick={onFocus}>
-        {t('names.show')}
+        {item.class} {item.id}
       </button>
-      <span className="text-gray-500 shrink-0">{item.class}</span>
       <input
         className="flex-1 min-w-0 bg-surface-800 border border-surface-600 rounded px-1.5 py-0.5"
         value={value}

@@ -778,7 +778,6 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'names.scopeLines': 'Среди линий',
   'names.mixed': 'Имена со смесью латиницы и кириллицы',
   'names.unnamed': 'Без имени',
-  'names.show': 'Показать',
   'names.toLatin': 'В латиницу',
   'names.toCyrillic': 'В кириллицу',
   'names.noLookalike': 'У буквы этого имени нет похожей в другом алфавите',

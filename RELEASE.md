@@ -1,5 +1,7 @@
 # Release notes
 
+- 2026-12-13: Check names: a renamed row stays listed until the dialog closes; renaming updates the name label.
+- 2026-12-13: Check names: each row link reads "Element type Element id" and selects the element on the diagram.
 - 2026-12-11: New connection from selected never guesses the level; one level plus none preselects it; level check tested.
 - 2026-12-11: Hierarchy tree: no New connection rows; New connection from element / level menus; drop on a level opens a menu.
 - 2026-12-11: Hierarchy tree: helpers out of the pool (shown under the connection they touch); opening it edits nothing.

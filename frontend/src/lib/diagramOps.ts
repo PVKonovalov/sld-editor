@@ -6663,15 +6663,23 @@ export function setItemMrid(diagram: Diagram, target: MridTarget, mrid: string):
   }
 }
 
-/** diagram with the name of the element or connector id replaced by name (the Check names fix); diagram itself when
- * nothing changes. */
+/** diagram with the name of the element or connector id replaced by name (the Check names fix), and the text of the
+ * labels For an element that showed its old name or designation; diagram itself when nothing changes. */
 export function setItemName(diagram: Diagram, kind: 'element' | 'connector', id: number, name: string): Diagram {
   if (kind === 'connector') {
     if (diagram.connectors.find(c => c.id === id)?.name === name) return diagram
     return { ...diagram, connectors: diagram.connectors.map(c => (c.id === id ? { ...c, name } : c)) }
   }
-  if (diagram.elements.find(e => e.id === id)?.name === name) return diagram
-  return { ...diagram, elements: diagram.elements.map(e => (e.id === id ? { ...e, name } : e)) }
+  const old = diagram.elements.find(e => e.id === id)?.name
+  if (old === name) return diagram
+  const format = diagram.editor?.designationFormat
+  const labels = diagram.labels.map(l => {
+    if (l.for !== id || old === undefined) return l
+    if (l.text === old) return { ...l, text: name }
+    if (l.text === designationText(old, format)) return { ...l, text: designationText(name, format) }
+    return l
+  })
+  return { ...diagram, elements: diagram.elements.map(e => (e.id === id ? { ...e, name } : e)), labels }
 }
 
 /** windings with their drawing slots renumbered after one was added or removed: the slots stay in the same order and
