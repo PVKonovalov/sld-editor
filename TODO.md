@@ -27,6 +27,10 @@ Open tasks only. Finished work is recorded in RELEASE.md.
       its electrical fields from the type (lines × length), and a later change of the type can be pushed to every
       item using it. Saves retyping data and keeps power-flow models consistent.
 
+- [ ] Package for DMS: reuse `UnsavedChangesDialog` / `confirmLeave` for the unsaved-changes question instead of the
+      inline "Save first" / Cancel prompt in `DiagramFileSection` (needs a "Save, then continue" mode: its "Don't save"
+      discards edits, which a package can't use). Also consider whether `DmsWarnings` can share `CimWarnings`.
+
 ## Diagram checking
 
 - [ ] Check diagram: one command listing problems as Find-style results that select and centre each item: free
