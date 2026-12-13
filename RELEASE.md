@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-13: Export "Package for DMS (.zip)": .xsld, static .svg and manifest with hashes; save first; checks listed.
 - 2026-12-13: Check names: option "Check global names" compares each element type across the whole diagram.
 - 2026-12-13: Check names: config name_check.skip_shapes lists symbol codes not checked; default 7 (junction point).
 - 2026-12-13: Check names: a renamed row stays listed in place until the dialog closes; renaming updates the name label.

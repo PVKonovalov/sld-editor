@@ -1032,6 +1032,12 @@ export interface Diagram {
 }
 
 // Matches slddoc.Revision: one save of a diagram (time is RFC 3339).
+// Matches api.DMSWarning: a check the package for the DMS failed; code names it, count is how many items.
+export interface DMSWarning {
+  code: 'missingMrid' | 'duplicateMrid' | 'nonUniqueNames' | 'windingOrder' | 'noHierarchy' | 'noConnection'
+  count: number
+}
+
 // Matches slddoc.CIMWarning: something the CIM export filled in or left out.
 // fields name Electrical/TransformerWinding keys ("2:ratedU" = winding 2's)
 // or "connectionKind".

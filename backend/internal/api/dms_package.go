@@ -1,0 +1,172 @@
+package api
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"path"
+	"runtime/debug"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/PVKonovalov/slddoc"
+	"github.com/gin-gonic/gin"
+)
+
+// DMSPackageFormat is the manifest's format; DMSPackageVersion its formatVersion.
+const (
+	DMSPackageFormat  = "sld-editor-dms-package"
+	DMSPackageVersion = 1
+)
+
+// DMSWarning is a check the package failed, shown to the user and listed in the manifest. Code names the check, Count
+// how many items it found.
+type DMSWarning struct {
+	Code  string `json:"code"`
+	Count int    `json:"count"`
+}
+
+// dmsManifest is manifest.json of the package.
+type dmsManifest struct {
+	Format        string            `json:"format"`
+	FormatVersion int               `json:"formatVersion"`
+	Diagram       string            `json:"diagram"`
+	Title         string            `json:"title,omitempty"`
+	ExportedAt    string            `json:"exportedAt"`
+	EditorVersion string            `json:"editorVersion"`
+	SlddocVersion string            `json:"slddocVersion,omitempty"`
+	SHA256        map[string]string `json:"sha256"`
+	RenderWarning string            `json:"renderWarning,omitempty"`
+	Warnings      []DMSWarning      `json:"warnings"`
+}
+
+// dmsExport answers POST /export/dms: the zip, its file name and the warnings.
+type dmsExport struct {
+	Filename string       `json:"filename"`
+	File     []byte       `json:"file"`
+	Warnings []DMSWarning `json:"warnings"`
+}
+
+// exportDiagramDMS is POST /export/dms?name=: the posted diagram as one zip for the DMS, holding <base>.xsld (as Save
+// writes it), <base>.svg (Render in Static mode, as the saved .svg) and manifest.json with their SHA-256 hashes.
+// Failed checks (dmsWarnings) don't stop the package. The client sends only a saved diagram.
+func (s *Server) exportDiagramDMS(c *gin.Context) {
+	var d slddoc.Diagram
+	if err := c.ShouldBindJSON(&d); err != nil {
+		errJSON(c, http.StatusBadRequest, err)
+		return
+	}
+	name := c.Query("name")
+	base := path.Base(name)
+	if name == "" {
+		base = "diagram"
+	}
+
+	var xsld bytes.Buffer
+	if err := d.Save(&xsld); err != nil {
+		errJSON(c, http.StatusInternalServerError, err)
+		return
+	}
+	var svg bytes.Buffer
+	renderErr := s.store.Render(&d, &svg, slddoc.Static)
+
+	sum := func(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
+	exported := time.Now().UTC()
+	warnings := s.dmsWarnings(&d)
+	manifest := dmsManifest{
+		Format:        DMSPackageFormat,
+		FormatVersion: DMSPackageVersion,
+		Diagram:       name,
+		Title:         d.Title,
+		ExportedAt:    exported.Format(time.RFC3339),
+		EditorVersion: strings.TrimPrefix(s.store.Generator(), "sld-editor "),
+		SlddocVersion: slddocVersion(),
+		SHA256:        map[string]string{"xsld": sum(xsld.Bytes()), "svg": sum(svg.Bytes())},
+		Warnings:      warnings,
+	}
+	if renderErr != nil {
+		manifest.RenderWarning = renderErr.Error()
+	}
+	manifestJSON, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		errJSON(c, http.StatusInternalServerError, err)
+		return
+	}
+
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, f := range []struct {
+		name string
+		data []byte
+	}{{base + ".xsld", xsld.Bytes()}, {base + ".svg", svg.Bytes()}, {"manifest.json", manifestJSON}} {
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: f.name, Method: zip.Deflate, Modified: exported})
+		if err == nil {
+			_, err = w.Write(f.data)
+		}
+		if err != nil {
+			errJSON(c, http.StatusInternalServerError, err)
+			return
+		}
+	}
+	if err := zw.Close(); err != nil {
+		errJSON(c, http.StatusInternalServerError, err)
+		return
+	}
+	c.JSON(http.StatusOK, dmsExport{Filename: base + "_DMS.zip", File: buf.Bytes(), Warnings: warnings})
+}
+
+// dmsWarnings runs the checks a package for the DMS is warned about: items without an mRID, mRIDs held by several
+// items, names that are not unique, windings out of order, no saved hierarchy and equipment in no connection. Only
+// failed checks are listed.
+func (s *Server) dmsWarnings(d *slddoc.Diagram) []DMSWarning {
+	skip := s.nameCheckSkip()
+	out := []DMSWarning{}
+	add := func(code string, n int) {
+		if n > 0 {
+			out = append(out, DMSWarning{Code: code, Count: n})
+		}
+	}
+	add("missingMrid", len(slddoc.MissingMRIDs(d)))
+	add("duplicateMrid", len(slddoc.DuplicateMRIDs(d)))
+	add("nonUniqueNames", len(slddoc.CheckNames(d, slddoc.NameOptions{Skip: skip}).Conflicts))
+	wo := slddoc.CheckWindingOrder(d)
+	add("windingOrder", len(wo.Misordered)+len(wo.Unknown))
+	if len(d.Functions) == 0 {
+		add("noHierarchy", 1)
+	}
+	known := map[int]bool{}
+	for _, f := range d.Functions {
+		known[f.ID] = true
+	}
+	loose := 0
+	for _, e := range d.Elements {
+		if (len(e.Ports) > 0 || len(e.Windings) > 0) && !known[e.Function] && !slices.Contains(skip, e.Shape) {
+			loose++
+		}
+	}
+	if len(d.Functions) > 0 {
+		add("noConnection", loose)
+	}
+	return out
+}
+
+// slddocVersion is the slddoc module version of this build, "" when the build doesn't record it.
+func slddocVersion() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return ""
+	}
+	for _, m := range info.Deps {
+		if m.Path == "github.com/PVKonovalov/slddoc" {
+			if m.Replace != nil && m.Replace.Version != "" {
+				return m.Replace.Version
+			}
+			return m.Version
+		}
+	}
+	return ""
+}

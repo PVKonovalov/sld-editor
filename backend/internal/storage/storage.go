@@ -71,6 +71,9 @@ type Store struct {
 // SetGenerator sets the program and version, generator, named in a comment of every static SVG rendered from now on.
 func (s *Store) SetGenerator(generator string) { s.generator = generator }
 
+// Generator is the program and version SetGenerator was given, "" when none.
+func (s *Store) Generator() string { return s.generator }
+
 // New opens (creating if necessary) dir as a diagram store. lib is used to
 // render each saved diagram's companion .svg. defaultFPIText, when given, is
 // the install-wide default label a FaultPassageIndicator with no own

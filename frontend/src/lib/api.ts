@@ -22,6 +22,7 @@ import type {
   BindingSearchResult,
   BindingSection,
   CIMWarning,
+  DMSWarning,
   CustomElement,
   Diagram,
   DiagramWire,
@@ -306,6 +307,18 @@ export async function exportDiagramCIM(
 ): Promise<{ filename: string; file: Blob; warnings: CIMWarning[] }> {
   const res = await fetch(`${BASE}/export/cim?name=${encodeURIComponent(name)}`, await jsonBody('POST', diagram))
   const out = await asJSON<{ filename: string; file: string; warnings: CIMWarning[] | null }>(res)
+  const bytes = Uint8Array.from(atob(out.file), c => c.charCodeAt(0))
+  return { filename: out.filename, file: new Blob([bytes], { type: 'application/zip' }), warnings: out.warnings ?? [] }
+}
+
+/** Packs the diagram for the DMS (POST /api/export/dms): a zip of its .xsld, its static .svg and a manifest with their
+ * hashes, its file name, and the checks it failed. name is the diagram's path. */
+export async function exportDiagramDMS(
+  diagram: Diagram,
+  name: string,
+): Promise<{ filename: string; file: Blob; warnings: DMSWarning[] }> {
+  const res = await fetch(`${BASE}/export/dms?name=${encodeURIComponent(name)}`, await jsonBody('POST', diagram))
+  const out = await asJSON<{ filename: string; file: string; warnings: DMSWarning[] | null }>(res)
   const bytes = Uint8Array.from(atob(out.file), c => c.charCodeAt(0))
   return { filename: out.filename, file: new Blob([bytes], { type: 'application/zip' }), warnings: out.warnings ?? [] }
 }

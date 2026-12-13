@@ -5,18 +5,20 @@ import { t, type TranslationKey } from '../../i18n'
 import * as api from '../../lib/api'
 import { downloadBlob, downloadText } from '../../lib/fileTransfer'
 import { CimWarnings } from './CimWarnings'
+import { DmsWarnings } from './DmsWarnings'
 import { SwitchStateWarnings } from './SwitchStateWarnings'
 import { abnormalSwitchingDevices } from '../../lib/switchingDevices'
-import type { CIMWarning, DiagramElement } from '../../types'
+import type { CIMWarning, DiagramElement, DMSWarning } from '../../types'
 import { joinDiagramPath, parentDir } from '../../lib/diagramPath'
 import { GuideButton } from '../GuideButton'
 
-type ExportFormat = 'xsld' | 'svg' | 'cim'
+type ExportFormat = 'xsld' | 'svg' | 'cim' | 'dms'
 
 const EXPORT_FORMATS: { value: ExportFormat; labelKey: TranslationKey }[] = [
   { value: 'xsld', labelKey: 'file.formatXsld' },
   { value: 'svg', labelKey: 'file.formatSvg' },
   { value: 'cim', labelKey: 'file.formatCim' },
+  { value: 'dms', labelKey: 'file.formatDms' },
 ]
 
 // The export format last picked in this browser.
@@ -65,6 +67,10 @@ export function DiagramFileSection() {
   const [repairNote, setRepairNote] = useState<string | null>(null)
   // The last CIM export's notes, cleared by any other action here.
   const [cimWarnings, setCimWarnings] = useState<CIMWarning[] | null>(null)
+  // The last DMS package's failed checks, cleared by any other action here.
+  const [dmsWarnings, setDmsWarnings] = useState<DMSWarning[] | null>(null)
+  // Set when Download was pressed for a package while the diagram has unsaved changes: Save first or Cancel.
+  const [saveFirst, setSaveFirst] = useState(false)
   // The last SVG export's switching devices not in Open/Close, cleared by any other action here.
   const [switchWarnings, setSwitchWarnings] = useState<DiagramElement[] | null>(null)
   // Set while Download's export runs, for its spinner.
@@ -89,6 +95,15 @@ export function DiagramFileSection() {
     } else if (f === 'svg') {
       downloadText(`${base}.svg`, await api.exportDiagramSVG(diagram), 'image/svg+xml')
       setSwitchWarnings(abnormalSwitchingDevices(diagram))
+    } else if (f === 'dms') {
+      if (!diagramName) throw new Error(t('file.dmsNeedsName'))
+      if (dirty) {
+        setSaveFirst(true)
+        return
+      }
+      const out = await api.exportDiagramDMS(diagram, diagramName)
+      downloadBlob(out.filename, out.file)
+      setDmsWarnings(out.warnings)
     } else {
       const out = await api.exportDiagramCIM(diagram, base)
       downloadBlob(out.filename, out.file)
@@ -101,6 +116,8 @@ export function DiagramFileSection() {
     setLocalError(null)
     setRepairNote(null)
     setCimWarnings(null)
+    setDmsWarnings(null)
+    setSaveFirst(false)
     setSwitchWarnings(null)
     clearError()
     try {
@@ -190,6 +207,34 @@ export function DiagramFileSection() {
             {t('file.download')}
           </button>
         </div>
+        {saveFirst && (
+          <div className="mt-1 space-y-1">
+            <p className="text-[11px] text-amber-300">{t('file.dmsUnsaved')}</p>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await saveDiagram()
+                    await exportAs('dms')
+                  })
+                }
+                className="px-2 py-1 text-xs rounded bg-accent hover:bg-accent-hover disabled:opacity-50 text-white"
+              >
+                {t('file.dmsSaveFirst')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSaveFirst(false)}
+                className="px-2 py-1 text-xs rounded border border-surface-600 hover:bg-surface-600 text-gray-200"
+              >
+                {t('common.cancel')}
+              </button>
+            </div>
+          </div>
+        )}
+        {dmsWarnings && <DmsWarnings warnings={dmsWarnings} />}
         {cimWarnings && <CimWarnings warnings={cimWarnings} />}
         {switchWarnings && <SwitchStateWarnings devices={switchWarnings} />}
       </div>

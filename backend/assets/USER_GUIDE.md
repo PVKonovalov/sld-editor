@@ -550,7 +550,8 @@ With nothing selected, the Properties panel shows the diagram itself:
 
 - **Save** writes the `.xsld` and its `.svg`. **Save As** saves a copy under a new name in the same folder.
 - **Export**: pick a format and press **Download** to save the diagram to your computer: **XSLD** (the diagram file),
-  **SVG** (the picture), or **CIM, CGMES 3.0** for other power system tools (see [CIM export](#cim-export)). The
+  **SVG** (the picture), **CIM, CGMES 3.0** for other power system tools (see [CIM export](#cim-export)), or
+  **Package for DMS** (see [Package for DMS](#dms-package)). The
   format you picked last is remembered in this browser. An SVG for rdss-dms should have every switching device in
   its normal position, **Open** or **Close**: rdss-dms draws a device's live state from the position it was exported
   in. After an SVG export, any device that is Intermediate, Faulty or has no State is listed under **Download**
@@ -560,6 +561,18 @@ With nothing selected, the Properties panel shows the diagram itself:
 - **Width**, **Height** and **Background color** of the page, and the **Layers** and **Voltage classes** of the
   diagram (see [Layers and voltage classes](#layers)).
 - **History**: when the diagram was saved and from which IP address (see [Several people on one diagram](#history)).
+
+### Package for DMS {#dms-package}
+
+**Export** with the **Package for DMS (.zip)** format saves one zip, `<name>_DMS.zip`, that rdss-dms imports: the diagram
+`<name>.xsld` (topology, hierarchy, mRIDs and parameters, as Save writes it), its picture `<name>.svg` (as the saved
+`.svg`) and `manifest.json`, which names the format and its version, the diagram, the export time, the editor version and
+the SHA-256 of the two files. rdss-dms needs both files from the same package: it never draws the picture itself. The
+package holds only what is saved, so with unsaved changes **Download** asks to **Save first** or Cancel.
+
+The export never stops at a problem. It lists, and writes into `manifest.json`, the checks the diagram fails: items without an
+mRID, mRIDs held by several items, names that are not unique ([Check names](#check-names)), transformers with windings out
+of order, no saved hierarchy, and equipment in no connection. rdss-dms repeats the same checks.
 
 ### CIM export {#cim-export}
 
