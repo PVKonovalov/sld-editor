@@ -935,11 +935,12 @@ export interface MridChange {
 
 // Matches slddoc.NameItem / NameConflict / MixedName / NameReport (POST /api/names/check).
 export interface NameItem {
-  kind: 'element' | 'connector'
+  kind: 'element' | 'connector' | 'function'
   id: number
   index: number
   class?: string
   name?: string
+  designation?: string
 }
 
 export interface NameConflict {

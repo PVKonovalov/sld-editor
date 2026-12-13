@@ -61,7 +61,7 @@ export function CheckNamesDialog() {
       const at = edited.current.get(key)?.at ?? group.items.findIndex(i => i.kind === item.kind && i.id === item.id)
       edited.current.set(key, { item, group, at })
     }
-    updateDiagram(d => diagramOps.setItemName(d, item.kind, item.id, name))
+    updateDiagram(d => (item.kind === 'function' ? diagramOps.updateFunction(d, item.id, { name }) : diagramOps.setItemName(d, item.kind, item.id, name)))
   }
 
   // A renamed item stays in the group it was listed in until the dialog closes, even when it no longer conflicts.
@@ -86,6 +86,12 @@ export function CheckNamesDialog() {
   const clean = report && report.conflicts.length + report.mixed.length + report.unnamed.length + report.mismatched.length === 0
 
   const show = (item: NameItem) => {
+    if (item.kind === 'function') {
+      const fns = diagram?.functions ?? []
+      const element = diagram?.elements.find(e => e.function === item.id || fns.some(f => f.id === e.function && f.parent === item.id))
+      if (element) show({ kind: 'element', id: element.id, index: 0 })
+      return
+    }
     selectMany(new Map([[item.id, item.kind]]))
     focusItem(item.id, item.kind)
   }
@@ -208,7 +214,7 @@ function NameRow({ item, onFocus, onRename }: { item: NameItem; onFocus: () => v
   return (
     <div className="flex items-center gap-2">
       <button type="button" className="text-gray-400 hover:text-white underline shrink-0" onClick={onFocus}>
-        {item.class} {item.id}
+        {item.class} {item.kind === 'function' ? item.designation || item.id : item.id}
       </button>
       <input
         className="flex-1 min-w-0 bg-surface-800 border border-surface-600 rounded px-1.5 py-0.5"

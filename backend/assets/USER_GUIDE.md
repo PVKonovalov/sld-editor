@@ -762,7 +762,7 @@ The DMS identifies equipment by its name inside a connection, so names must not 
   line belongs to no connection). The same name in two connections, or the same line on two diagrams, is fine. Busbar wires don't
   count. Tick **Check global names** to also compare the elements of one type across the whole diagram, whatever their
   connection (the choice is remembered in this browser).
-- **Items with no name.**
+- **Items with no name.** Also the bays, busbar systems and voltage levels that hold elements and have no name; type one in the row.
 - **Names that don't match their connection**: a designation such as `=E1=H03-QA1` on an element that is in another
   connection (it was moved with its name kept), with a one-click **Rename** by Designate. Only full designations are
   checked (a name that starts with `=`): a name without the connection part, such as `QA1`, carries no connection and is
@@ -1914,7 +1914,8 @@ A transformer's two paired connections each sit in their own voltage level, poin
 
 With no saved hierarchy the tree shows the **proposal** that **Build hierarchy** would make, marked *not saved*;
 **Save hierarchy** (or **Build hierarchy** in the import log) writes it. Building creates levels, busbar systems and
-connections and assigns the elements that belong to one; it renames nothing, never moves an element that already has a
+connections and assigns the elements that belong to one; it renames nothing (it only fills the empty name of a level, busbar system or connection
+that has elements, never a name that is set), never moves an element that already has a
 connection (pinned or not), and where its proposal differs from what is saved it only lists the differences. Editing
 is disabled until the hierarchy is saved.
 
