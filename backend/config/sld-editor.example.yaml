@@ -280,43 +280,43 @@ hot_keys:
 # (never I or O). A shape not listed has no letter code. Mistakes stop the
 # server at startup.
 letter_codes:
-  "41":     QA   # Breaker
-  "43":     QA   # Breaker (withdrawable)
-  "399":    QA   # Power circuit breaker
-  "76":     QA   # Starter
-  "42":     QB   # Load-break switch
-  "162":    QB   # Disconnector
-  "49":     QB   # Disconnector (withdrawable)
+  "41": QA   # Breaker
+  "43": QA   # Breaker (withdrawable)
+  "399": QA   # Power circuit breaker
+  "76": QA   # Starter
+  "42": QB   # Load-break switch
+  "162": QB   # Disconnector
+  "49": QB   # Disconnector (withdrawable)
   "320006": QB   # Arc-extinguishing contact
-  "71":     QB   # Railway connection, disconnector
-  "44":     QB   # Knife switch
-  "175":    QB   # 3-position knife switch
-  "164":    QB   # Sectionalizer
-  "50":     QB   # Sectionalizer (withdrawable)
-  "166":    QB   # Disconnector-fuse
-  "54":     QC   # Ground switch
-  "398":    QC   # Short-circuiter
-  "163":    QC   # Short-circuiter without ground
-  "47":     TA   # Power transformer
-  "6":      TA   # Booster/voltage regulator
-  "173":    GA   # Generator
-  "174":    GA   # Synchronous compensator
-  "39":     MA   # Synchronous motor
-  "34":     BC   # Current transformer
-  "55":     BA   # Voltage transformer
-  "35":     FA   # Surge arrester
-  "29":     FA   # Surge arrester
-  "168":    FA   # Surge arrester (grounded)
-  "203":    FC   # Fuse
-  "154":    FC   # Fuse (withdrawable)
-  "37":     RA   # Reactor
-  "33":     RA   # Choke coil
-  "397":    RA   # Reactor (shunt)
-  "156":    RA   # Resistor
-  "389":    RA   # Blocking filter
-  "388":    CA   # Capacitor
-  "172":    CA   # Capacitor bank
-  "24":     WC   # Busbar section
+  "71": QB   # Railway connection, disconnector
+  "44": QB   # Knife switch
+  "175": QB   # 3-position knife switch
+  "164": QB   # Sectionalizer
+  "50": QB   # Sectionalizer (withdrawable)
+  "166": QB   # Disconnector-fuse
+  "54": QC   # Ground switch
+  "398": QC   # Short-circuiter
+  "163": QC   # Short-circuiter without ground
+  "47": TA   # Power transformer
+  "6": TA   # Booster/voltage regulator
+  "173": GA   # Generator
+  "174": GA   # Synchronous compensator
+  "39": MA   # Synchronous motor
+  "34": BC   # Current transformer
+  "55": BA   # Voltage transformer
+  "35": FA   # Surge arrester
+  "29": FA   # Surge arrester
+  "168": FA   # Surge arrester (grounded)
+  "203": FC   # Fuse
+  "154": FC   # Fuse (withdrawable)
+  "37": RA   # Reactor
+  "33": RA   # Choke coil
+  "397": RA   # Reactor (shunt)
+  "156": RA   # Resistor
+  "389": RA   # Blocking filter
+  "388": CA   # Capacitor
+  "172": CA   # Capacitor bank
+  "24": WC   # Busbar section
   "330001": QL   # Load
 
 # Diagram → Check names, and the warning on save: the symbol shape codes (as in
@@ -324,7 +324,7 @@ letter_codes:
 # unique or mixing alphabets). Left out: "7" (junction point); an empty list
 # checks every shape. Each shape must be in a loaded library.
 name_check:
-  skip_shapes: [ "7" ]
+  skip_shapes: [ "7","14","56" ]
 
 # Reference designations (Diagram → Enumerate elements…): the letters of the
 # functional hierarchy, =<voltage level>=<unit>-<letter code><number>, e.g.
@@ -357,12 +357,12 @@ designations:
   units:
     incoming_feeder: { code: N, digits: 2 }
     outgoing_feeder: { code: H, digits: 2 }
-    generator:       { code: G, digits: 1 }
-    transformer:     { code: T, digits: 1 }
-    bus_coupler:     { code: Z, digits: 1 }   # bus section or coupler
-    busbar:          { code: W, digits: 1 }   # busbar system
-    measuring:       { code: Y, digits: 1 }   # VT bay
-    other:           { code: X, digits: 2 }
+    generator: { code: G, digits: 1 }
+    transformer: { code: T, digits: 1 }
+    bus_coupler: { code: Z, digits: 1 }   # bus section or coupler
+    busbar: { code: W, digits: 1 }   # busbar system
+    measuring: { code: Y, digits: 1 }   # VT bay
+    other: { code: X, digits: 2 }
   # The classes of the elements a connection exists for; lines always are. A part
   # of the diagram holding more than one of them (a VT counts only when it is the
   # part's only end) is listed by Enumerate elements as needing a decision. Empty
@@ -410,86 +410,86 @@ designations:
 # they are connectors. Mistakes stop the server at startup.
 cim:
   classes:
-    "24":     [ BusbarSection ]                                                    # Busbar section
-    "41":     [ Breaker, DisconnectingCircuitBreaker ]                             # Breaker
-    "43":     [ Breaker, DisconnectingCircuitBreaker ]                             # Breaker (withdrawable)
-    "399":    [ Breaker ]                                                          # Power circuit breaker
-    "42":     [ LoadBreakSwitch ]                                                  # Load-break switch
-    "162":    [ Disconnector ]                                                     # Disconnector
-    "71":     [ Disconnector ]                                                     # Railway connection, disconnector
+    "24": [ BusbarSection ]                                                    # Busbar section
+    "41": [ Breaker, DisconnectingCircuitBreaker ]                             # Breaker
+    "43": [ Breaker, DisconnectingCircuitBreaker ]                             # Breaker (withdrawable)
+    "399": [ Breaker ]                                                          # Power circuit breaker
+    "42": [ LoadBreakSwitch ]                                                  # Load-break switch
+    "162": [ Disconnector ]                                                     # Disconnector
+    "71": [ Disconnector ]                                                     # Railway connection, disconnector
     "320006": [ Disconnector ]                                                     # Arc-extinguishing contact
-    "49":     [ Disconnector ]                                                     # Disconnector (withdrawable)
-    "44":     [ Disconnector ]                                                     # Knife switch
-    "175":    [ Disconnector ]                                                     # 3-position knife switch
-    "164":    [ Switch ]                                                           # Sectionalizer
-    "50":     [ Switch ]                                                           # Sectionalizer (withdrawable)
-    "163":    [ Switch ]                                                           # Short-circuiter without ground
-    "51":     [ Switch ]                                                           # Chassis
-    "52":     [ Switch ]                                                           # Half-chassis
-    "76":     [ Switch, LoadBreakSwitch ]                                          # Starter
-    "54":     [ GroundDisconnector ]                                               # Ground switch
-    "398":    [ GroundDisconnector ]                                               # Short-circuiter
-    "203":    [ Fuse ]                                                             # Fuse
-    "154":    [ Fuse ]                                                             # Fuse (withdrawable)
-    "166":    [ Fuse ]                                                             # Disconnector-fuse
-    "31":     [ Ground ]                                                           # Ground terminal
-    "47":     [ PowerTransformer ]                                                 # Power transformer
-    "6":      [ PowerTransformer ]                                                 # Booster/voltage regulator
-    "173":    [ SynchronousMachine, AsynchronousMachine ]                          # Generator
-    "174":    [ SynchronousMachine ]                                               # Synchronous compensator
-    "39":     [ SynchronousMachine, AsynchronousMachine ]                          # Synchronous motor
-    "37":     [ SeriesCompensator ]                                                # Reactor
-    "33":     [ SeriesCompensator ]                                                # Choke coil
-    "156":    [ SeriesCompensator ]                                                # Resistor
-    "172":    [ LinearShuntCompensator ]                                           # Capacitor bank
-    "388":    [ LinearShuntCompensator ]                                           # Capacitor
-    "397":    [ LinearShuntCompensator, PetersenCoil ]                             # Reactor (shunt)
-    "34":     [ CurrentTransformer ]                                               # Current transformer
-    "55":     [ PotentialTransformer ]                                             # Voltage transformer
-    "168":    [ SurgeArrester ]                                                    # Surge arrester (grounded)
-    "35":     [ SurgeArrester ]                                                    # Surge arrester
-    "29":     [ SurgeArrester ]                                                    # Surge arrester
+    "49": [ Disconnector ]                                                     # Disconnector (withdrawable)
+    "44": [ Disconnector ]                                                     # Knife switch
+    "175": [ Disconnector ]                                                     # 3-position knife switch
+    "164": [ Switch ]                                                           # Sectionalizer
+    "50": [ Switch ]                                                           # Sectionalizer (withdrawable)
+    "163": [ Switch ]                                                           # Short-circuiter without ground
+    "51": [ Switch ]                                                           # Chassis
+    "52": [ Switch ]                                                           # Half-chassis
+    "76": [ Switch, LoadBreakSwitch ]                                          # Starter
+    "54": [ GroundDisconnector ]                                               # Ground switch
+    "398": [ GroundDisconnector ]                                               # Short-circuiter
+    "203": [ Fuse ]                                                             # Fuse
+    "154": [ Fuse ]                                                             # Fuse (withdrawable)
+    "166": [ Fuse ]                                                             # Disconnector-fuse
+    "31": [ Ground ]                                                           # Ground terminal
+    "47": [ PowerTransformer ]                                                 # Power transformer
+    "6": [ PowerTransformer ]                                                 # Booster/voltage regulator
+    "173": [ SynchronousMachine, AsynchronousMachine ]                          # Generator
+    "174": [ SynchronousMachine ]                                               # Synchronous compensator
+    "39": [ SynchronousMachine, AsynchronousMachine ]                          # Synchronous motor
+    "37": [ SeriesCompensator ]                                                # Reactor
+    "33": [ SeriesCompensator ]                                                # Choke coil
+    "156": [ SeriesCompensator ]                                                # Resistor
+    "172": [ LinearShuntCompensator ]                                           # Capacitor bank
+    "388": [ LinearShuntCompensator ]                                           # Capacitor
+    "397": [ LinearShuntCompensator, PetersenCoil ]                             # Reactor (shunt)
+    "34": [ CurrentTransformer ]                                               # Current transformer
+    "55": [ PotentialTransformer ]                                             # Voltage transformer
+    "168": [ SurgeArrester ]                                                    # Surge arrester (grounded)
+    "35": [ SurgeArrester ]                                                    # Surge arrester
+    "29": [ SurgeArrester ]                                                    # Surge arrester
     "320003": [ FaultIndicator ]                                                   # Fault passage indicator
-    "389":    [ WaveTrap ]                                                         # Blocking filter
+    "389": [ WaveTrap ]                                                         # Blocking filter
     "330001": [ EnergyConsumer, ConformLoad, NonConformLoad ]                      # Load
     "330002": [ ExternalNetworkInjection, EquivalentInjection, EnergySource ]      # Network infeed
     "330003": [ StaticVarCompensator ]                                             # Static var compensator
-    "28":     [ EnergyConsumer, EnergySource ]                                     # Link to object
+    "28": [ EnergyConsumer, EnergySource ]                                     # Link to object
   import:
-    Breaker:                           "41"      # Breaker
-    DisconnectingCircuitBreaker:       "41"      # Breaker
-    Disconnector:                      "162"     # Disconnector
-    LoadBreakSwitch:                   "42"      # Load-break switch
-    Switch:                            "164"     # Sectionalizer
-    GroundDisconnector:                "54"      # Ground switch
-    Fuse:                              "203"     # Fuse
-    Ground:                            "31"      # Ground terminal
-    BusbarSection:                     "24"      # Busbar section
-    PowerTransformer:                  "47"      # Power transformer
-    SynchronousMachine:                "173"     # Generator
-    SynchronousMachine.condenser:      "174"     # Synchronous compensator
-    SynchronousMachine.motor:          "39"      # Synchronous motor
-    AsynchronousMachine:               "39"      # Synchronous motor
-    AsynchronousMachine.generator:     "173"     # Generator
-    SeriesCompensator:                 "37"      # Reactor
-    LinearShuntCompensator:            "172"     # Capacitor bank
-    LinearShuntCompensator.reactor:    "397"     # Reactor (shunt)
-    NonlinearShuntCompensator:         "172"     # Capacitor bank
+    Breaker: "41"      # Breaker
+    DisconnectingCircuitBreaker: "41"      # Breaker
+    Disconnector: "162"     # Disconnector
+    LoadBreakSwitch: "42"      # Load-break switch
+    Switch: "164"     # Sectionalizer
+    GroundDisconnector: "54"      # Ground switch
+    Fuse: "203"     # Fuse
+    Ground: "31"      # Ground terminal
+    BusbarSection: "24"      # Busbar section
+    PowerTransformer: "47"      # Power transformer
+    SynchronousMachine: "173"     # Generator
+    SynchronousMachine.condenser: "174"     # Synchronous compensator
+    SynchronousMachine.motor: "39"      # Synchronous motor
+    AsynchronousMachine: "39"      # Synchronous motor
+    AsynchronousMachine.generator: "173"     # Generator
+    SeriesCompensator: "37"      # Reactor
+    LinearShuntCompensator: "172"     # Capacitor bank
+    LinearShuntCompensator.reactor: "397"     # Reactor (shunt)
+    NonlinearShuntCompensator: "172"     # Capacitor bank
     NonlinearShuntCompensator.reactor: "397"     # Reactor (shunt)
-    PetersenCoil:                      "397"     # Reactor (shunt)
-    CurrentTransformer:                "34"      # Current transformer
-    PotentialTransformer:              "55"      # Voltage transformer
-    SurgeArrester:                     "168"     # Surge arrester (grounded)
-    FaultIndicator:                    "320003"  # Fault passage indicator
-    WaveTrap:                          "389"     # Blocking filter
-    Junction:                          "7"       # Junction point
-    EnergyConsumer:                    "330001"  # Load
-    ConformLoad:                       "330001"  # Load
-    NonConformLoad:                    "330001"  # Load
-    ExternalNetworkInjection:          "330002"  # Network infeed
-    EquivalentInjection:               "330002"  # Network infeed
-    EnergySource:                      "330002"  # Network infeed
-    StaticVarCompensator:              "330003"  # Static var compensator
+    PetersenCoil: "397"     # Reactor (shunt)
+    CurrentTransformer: "34"      # Current transformer
+    PotentialTransformer: "55"      # Voltage transformer
+    SurgeArrester: "168"     # Surge arrester (grounded)
+    FaultIndicator: "320003"  # Fault passage indicator
+    WaveTrap: "389"     # Blocking filter
+    Junction: "7"       # Junction point
+    EnergyConsumer: "330001"  # Load
+    ConformLoad: "330001"  # Load
+    NonConformLoad: "330001"  # Load
+    ExternalNetworkInjection: "330002"  # Network infeed
+    EquivalentInjection: "330002"  # Network infeed
+    EnergySource: "330002"  # Network infeed
+    StaticVarCompensator: "330003"  # Static var compensator
 
 # SCADA bindings: links of diagram items to objects of a SCADA data provider (user guide: Configuration → Bindings).
 # provider: "" (or absent) turns bindings off; "rsdu" reads objects from an RSDU database. Checked at startup; the
