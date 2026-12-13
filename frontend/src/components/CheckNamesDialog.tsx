@@ -8,6 +8,8 @@ import { usesDesignations } from '../lib/diagramOps'
 import { useRedesignation } from './useRedesignation'
 import type { Diagram, NameConflict, NameItem, NameReport } from '../types'
 
+const GLOBAL_KEY = 'sld-editor.checkNames.global'
+
 /** Diagram → Check names: the equipment names that are not unique (in their bay or voltage level, among the items in no
  * bay, or among the lines of the diagram), the items without a name, and the names mixing Latin and Cyrillic letters.
  * Names are compared ignoring case and spacing, with Cyrillic lookalike letters read as Latin (the table is shown);
@@ -24,6 +26,7 @@ export function CheckNamesDialog() {
   const redesignation = useRedesignation()
   const auto = checkNamesPrompt?.auto === true
   const shown = useRef(false)
+  const [global, setGlobal] = useState(() => localStorage.getItem(GLOBAL_KEY) === '1')
   const edited = useRef(new Map<string, { item: NameItem; group: NameConflict; at: number }>())
   const close = () => setCheckNamesPrompt(null)
 
@@ -32,7 +35,7 @@ export function CheckNamesDialog() {
     const n = ++request.current
     setError(null)
     api
-      .checkNames(diagram as Diagram)
+      .checkNames(diagram as Diagram, global)
       .then(r => {
         if (n !== request.current) return
         setReport(keepEdited(designated ? r : { ...r, mismatched: [] }))
@@ -41,7 +44,7 @@ export function CheckNamesDialog() {
       })
       .catch(e => n === request.current && setError((e as Error).message))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diagram])
+  }, [diagram, global])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
@@ -64,7 +67,7 @@ export function CheckNamesDialog() {
   // A renamed item stays in the group it was listed in until the dialog closes, even when it no longer conflicts.
   const keepEdited = (r: NameReport): NameReport => {
     if (edited.current.size === 0 || !diagram) return r
-    const groupId = (c: NameConflict) => `${c.scope}${c.function ?? 0}${c.key}`
+    const groupId = (c: NameConflict) => `${c.scope}${c.function ?? 0}${c.class ?? ""}${c.key}`
     const current = (i: NameItem): NameItem => {
       const name = (i.kind === 'connector' ? diagram.connectors : diagram.elements).find(x => x.id === i.id)?.name
       return { ...i, name }
@@ -99,6 +102,18 @@ export function CheckNamesDialog() {
           {t('common.close')}
         </button>
       </div>
+      <label className="flex items-center gap-2 text-gray-300" title={t('names.globalHint')}>
+        <input
+          type="checkbox"
+          checked={global}
+          onChange={e => {
+            localStorage.setItem(GLOBAL_KEY, e.target.checked ? '1' : '0')
+            edited.current.clear()
+            setGlobal(e.target.checked)
+          }}
+        />
+        {t('names.global')}
+      </label>
       {!report && !error && <Loader2 className="animate-spin text-gray-400" size={16} />}
       {error && <p className="text-red-300">{error}</p>}
       {clean && <p className="text-emerald-400">{t('names.clean')}</p>}
@@ -106,9 +121,13 @@ export function CheckNamesDialog() {
         <section className="space-y-2">
           <h3 className="uppercase tracking-wide text-gray-400">{t('names.duplicates')}</h3>
           {report.conflicts.map(c => (
-            <div key={`${c.scope}${c.function ?? 0}${c.key}`} className="border border-surface-600 rounded p-2 space-y-1">
+            <div key={`${c.scope}${c.function ?? 0}${c.class ?? ''}${c.key}`} className="border border-surface-600 rounded p-2 space-y-1">
               <p className="text-yellow-300">
-                {c.scope === 'function' ? t('names.scopeFunction', { name: c.designation || String(c.function) }) : t(c.scope === 'lines' ? 'names.scopeLines' : 'names.scopeDiagram')}
+                {c.scope === 'function'
+                  ? t('names.scopeFunction', { name: c.designation || String(c.function) })
+                  : c.scope === 'global'
+                    ? t('names.scopeGlobal', { class: c.class ?? '' })
+                    : t(c.scope === 'lines' ? 'names.scopeLines' : 'names.scopeDiagram')}
               </p>
               {c.items.map(i => row(i, c))}
             </div>

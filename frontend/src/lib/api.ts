@@ -218,9 +218,10 @@ export async function buildHierarchy(diagram: Diagram): Promise<HierarchyProposa
 }
 
 /** Checks the equipment names of a diagram (POST /api/names/check): duplicates per bay, per diagram and among lines,
- * empty names and names mixing Latin and Cyrillic letters. Changes nothing. */
-export async function checkNames(diagram: Diagram): Promise<NameReport> {
-  const res = await fetch(`${BASE}/names/check`, await jsonBody('POST', diagram))
+ * empty names and names mixing Latin and Cyrillic letters. global compares each element class across the whole diagram,
+ * not inside one bay. Changes nothing. */
+export async function checkNames(diagram: Diagram, global = false): Promise<NameReport> {
+  const res = await fetch(`${BASE}/names/check${global ? '?global=true' : ''}`, await jsonBody('POST', diagram))
   const rep = await asJSON<NameReport>(res)
   return { conflicts: rep.conflicts ?? [], unnamed: rep.unnamed ?? [], mixed: rep.mixed ?? [], mismatched: rep.mismatched ?? [], lookalikes: rep.lookalikes ?? {} }
 }

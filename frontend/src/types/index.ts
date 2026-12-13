@@ -943,9 +943,11 @@ export interface NameItem {
 }
 
 export interface NameConflict {
-  scope: 'function' | 'diagram' | 'lines'
+  scope: 'function' | 'diagram' | 'lines' | 'global'
   function?: number
   designation?: string
+  // The element class compared, for scope 'global'.
+  class?: string
   key: string
   items: NameItem[]
 }

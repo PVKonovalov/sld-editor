@@ -747,7 +747,8 @@ The DMS identifies equipment by its name inside a connection, so names must not 
 - **Names that are not unique.** A name must be unique among the equipment of its own connection (or voltage level), among the
   equipment in no connection (all of it in a diagram without connections), and among the overhead and cable lines of the diagram (a
   line belongs to no connection). The same name in two connections, or the same line on two diagrams, is fine. Busbar wires don't
-  count.
+  count. Tick **Check global names** to also compare the elements of one type across the whole diagram, whatever their
+  connection (the choice is remembered in this browser).
 - **Items with no name.**
 - **Names that don't match their connection**: a designation such as `=E1=H03-QA1` on an element that is in another
   connection (it was moved with its name kept), with a one-click **Rename** by Designate. Only full designations are
