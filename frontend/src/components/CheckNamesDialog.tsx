@@ -24,7 +24,7 @@ export function CheckNamesDialog() {
   const redesignation = useRedesignation()
   const auto = checkNamesPrompt?.auto === true
   const shown = useRef(false)
-  const edited = useRef(new Map<string, { item: NameItem; group: NameConflict }>())
+  const edited = useRef(new Map<string, { item: NameItem; group: NameConflict; at: number }>())
   const close = () => setCheckNamesPrompt(null)
 
   useEffect(() => {
@@ -53,7 +53,11 @@ export function CheckNamesDialog() {
   if (auto && !shown.current && !error) return null
 
   const rename = (item: NameItem, name: string, group?: NameConflict) => {
-    if (group) edited.current.set(`${item.kind}${item.id}`, { item, group })
+    if (group) {
+      const key = `${item.kind}${item.id}`
+      const at = edited.current.get(key)?.at ?? group.items.findIndex(i => i.kind === item.kind && i.id === item.id)
+      edited.current.set(key, { item, group, at })
+    }
     updateDiagram(d => diagramOps.setItemName(d, item.kind, item.id, name))
   }
 
@@ -66,13 +70,13 @@ export function CheckNamesDialog() {
       return { ...i, name }
     }
     const conflicts = r.conflicts.map(c => ({ ...c, items: [...c.items] }))
-    for (const { item, group } of edited.current.values()) {
+    for (const { item, group, at } of edited.current.values()) {
       let target = conflicts.find(c => groupId(c) === groupId(group))
       if (!target) {
         target = { ...group, items: [] }
         conflicts.push(target)
       }
-      if (!target.items.some(i => i.kind === item.kind && i.id === item.id)) target.items.push(current(item))
+      if (!target.items.some(i => i.kind === item.kind && i.id === item.id)) target.items.splice(Math.min(at, target.items.length), 0, current(item))
     }
     return { ...r, conflicts }
   }
