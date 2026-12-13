@@ -68,6 +68,9 @@ make | make linux|windows|macos|linux-en|macos-arm64-ru|docker-build|package|rel
 
 ## Rules not derivable from code
 
+- **Reuse first (owner's rule 2026-12-13):** before proposing anything new (a table, column, object type, panel, dialog,
+  window, route, format attribute, config key), list what already exists for the same purpose and say why it can't be
+  used or extended. New things need the owner's explicit consent; reuse is the default.
 - **Diagram name/dir is always a query parameter, never a path segment** (Gin params can't carry `/`).
 - `.xsld` is the source of truth; the `.svg` is rendered on save. Writes are atomic under a store-wide lock.
 - Ids are ints in one shared space, 0 = unset; only the frontend's `IdSequence` assigns them (seeded from
