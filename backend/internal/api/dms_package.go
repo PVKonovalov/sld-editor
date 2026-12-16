@@ -42,6 +42,38 @@ type dmsManifest struct {
 	SHA256        map[string]string `json:"sha256"`
 	RenderWarning string            `json:"renderWarning,omitempty"`
 	Warnings      []DMSWarning      `json:"warnings"`
+	Converters    []dmsConverter    `json:"converters,omitempty"`
+}
+
+// dmsConverter is one AC/DC converter of the diagram: Sides the kind of its terminal 1 and terminal 2 ("AC" or "DC"),
+// CIMClasses what the shape exports as.
+type dmsConverter struct {
+	ID         int       `json:"id"`
+	MRID       string    `json:"mrid,omitempty"`
+	Name       string    `json:"name,omitempty"`
+	Shape      string    `json:"shape"`
+	CIMClasses []string  `json:"cimClasses,omitempty"`
+	Sides      [2]string `json:"sides"`
+}
+
+// dmsConverters lists the AC/DC converters of d for the manifest.
+func (s *Server) dmsConverters(d *slddoc.Diagram) []dmsConverter {
+	var out []dmsConverter
+	for i := range d.Elements {
+		e := &d.Elements[i]
+		if e.Class != slddoc.ClassAcDcConverter {
+			continue
+		}
+		c := dmsConverter{ID: e.ID, MRID: e.MRID, Name: e.Name, Shape: e.Shape, CIMClasses: s.cimClasses.Of(e.Shape), Sides: [2]string{"AC", "AC"}}
+		switch e.Sides {
+		case slddoc.SidesDcAc:
+			c.Sides[0] = "DC"
+		case slddoc.SidesAcDc:
+			c.Sides[1] = "DC"
+		}
+		out = append(out, c)
+	}
+	return out
 }
 
 // dmsExport answers POST /export/dms: the zip, its file name and the warnings.
@@ -87,6 +119,7 @@ func (s *Server) exportDiagramDMS(c *gin.Context) {
 		SlddocVersion: slddocVersion(),
 		SHA256:        map[string]string{"xsld": sum(xsld.Bytes()), "svg": sum(svg.Bytes())},
 		Warnings:      warnings,
+		Converters:    s.dmsConverters(&d),
 	}
 	if renderErr != nil {
 		manifest.RenderWarning = renderErr.Error()

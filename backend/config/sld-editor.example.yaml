@@ -256,7 +256,7 @@ palette:
   - name: "Measurement"
     items: [ "34", "55", "130" ]
   - name: "Other equipment"
-    items: [ "33", "37", "397", "389", "388", "172", "330001", "330002", "330003", "330004", "156", "157", "52", "385", "386", "360" ]
+    items: [ "33", "37", "397", "389", "388", "172", "330001", "330002", "330003", "330004", "330005", "156", "157", "52", "385", "386", "360" ]
   - name: "Protection"
     items: [ "35", "29", "168", "203", "154", "166" ]
   - name: "Indicators"
@@ -318,6 +318,7 @@ letter_codes:
   "172": CA   # Capacitor bank
   "24": WC   # Busbar section
   "330001": QL   # Load
+  "330005": TB   # AC/DC converter
 
 # Diagram → Check names, and the warning on save: the symbol shape codes (as in
 # palette) whose elements' names are not checked (never reported as missing, not
@@ -454,6 +455,7 @@ cim:
     "330001": [ EnergyConsumer, ConformLoad, NonConformLoad ]                      # Load
     "330002": [ ExternalNetworkInjection, EquivalentInjection, EnergySource ]      # Network infeed
     "330003": [ StaticVarCompensator ]                                             # Static var compensator
+    "330005": [ CsConverter ]                                                      # AC/DC converter
     "28": [ EnergyConsumer, EnergySource ]                                     # Link to object
   import:
     Breaker: "41"      # Breaker
@@ -490,6 +492,7 @@ cim:
     EquivalentInjection: "330002"  # Network infeed
     EnergySource: "330002"  # Network infeed
     StaticVarCompensator: "330003"  # Static var compensator
+    CsConverter: "330005"  # AC/DC converter
 
 # SCADA bindings: links of diagram items to objects of a SCADA data provider (user guide: Configuration → Bindings).
 # provider: "" (or absent) turns bindings off; "rsdu" reads objects from an RSDU database. Checked at startup; the

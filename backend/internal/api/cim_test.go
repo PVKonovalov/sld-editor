@@ -330,3 +330,28 @@ func TestImportCIMWindingVoltages(t *testing.T) {
 		t.Errorf("bad windings: status %d", code)
 	}
 }
+
+// TestCIMConverterBothWays checks the shipped cim mapping of the AC/DC converter (330005 ↔ CsConverter): the table
+// answers both ways, the export names the class and the import draws the symbol again.
+func TestCIMConverterBothWays(t *testing.T) {
+	s, lib := newCIMTestServer(t)
+	if got := s.cimClasses.Of("330005"); !slices.Equal(got, []string{"CsConverter"}) {
+		t.Fatalf("export classes of 330005 = %v", got)
+	}
+	d := converterDiagram("")
+	rec := doJSON(t, s, http.MethodPost, "/api/export/cim?name=Pole", d)
+	var exported cimExport
+	if err := json.Unmarshal(rec.Body.Bytes(), &exported); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for name, doc := range zipFiles(t, exported.File) {
+		found = found || (strings.HasSuffix(name, ".xml") && bytes.Contains(doc, []byte("CsConverter")))
+	}
+	if !found {
+		t.Fatalf("the export names no CsConverter (status %d)", rec.Code)
+	}
+	if lib.Classes()["330005"] != slddoc.ClassAcDcConverter {
+		t.Fatalf("library class of 330005 = %q", lib.Classes()["330005"])
+	}
+}

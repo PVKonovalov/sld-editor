@@ -100,3 +100,73 @@ func TestExportDiagramDMS(t *testing.T) {
 		t.Errorf("manifest warnings = %+v, response = %+v", m.Warnings, out.Warnings)
 	}
 }
+
+// converterDiagram holds one AC/DC converter (shape 330005) of the given sides between two wires of two voltages.
+func converterDiagram(sides slddoc.ConverterSides) slddoc.Diagram {
+	return slddoc.Diagram{
+		Width: 200, Height: 200,
+		VoltageClasses: []slddoc.VoltageClass{{ID: 1, Name: "400 kV", Color: "#ff0000"}, {ID: 2, Name: "220 kV", Color: "#0000ff"}},
+		Nodes:          []slddoc.Node{{ID: 1, X: 100, Y: 80}, {ID: 2, X: 100, Y: 120}, {ID: 6, X: 100, Y: 20}, {ID: 7, X: 100, Y: 180}},
+		Elements: []slddoc.Element{{
+			ID: 3, Class: slddoc.ClassAcDcConverter, Shape: "330005", Name: "POLE-1", X: 100, Y: 100, Sides: sides,
+			Ports: []slddoc.Port{{Name: "1", Node: 1}, {Name: "2", Node: 2}},
+		}},
+		Connectors: []slddoc.Connector{
+			{ID: 4, Kind: slddoc.KindBusWork, Voltage: 1, From: 1, To: 6},
+			{ID: 5, Kind: slddoc.KindBusWork, Voltage: 2, From: 2, To: 7},
+		},
+	}
+}
+
+// TestExportDiagramDMS_Converter checks the four combinations of a converter's sides: each reaches the .xsld as the
+// stored attribute, the manifest with its kinds and CIM class, and the .svg as the halves it draws. DC/DC reads as
+// AC/AC.
+func TestExportDiagramDMS_Converter(t *testing.T) {
+	s := newTestServer(t)
+	s.cimClasses, _, _ = slddoc.NewCIMClassTable(map[string]slddoc.Class{"330005": slddoc.ClassAcDcConverter}, map[string][]string{"330005": {"CsConverter"}}, nil)
+	cases := []struct {
+		sides    slddoc.ConverterSides
+		manifest [2]string
+		halves   []string
+		middle   bool
+	}{
+		{"", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}, true},
+		{slddoc.SidesAcAc, [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}, true},
+		{slddoc.SidesDcAc, [2]string{"DC", "AC"}, []string{`data-terminal="1">`, `data-terminal="2" data-voltage="#0000ff"`}, false},
+		{slddoc.SidesAcDc, [2]string{"AC", "DC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2">`}, false},
+		{"DC/DC", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}, true},
+	}
+	for _, c := range cases {
+		rec := doJSON(t, s, http.MethodPost, "/api/export/dms?name=Pole", converterDiagram(c.sides))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("sides %q: status = %d, body = %s", c.sides, rec.Code, rec.Body.String())
+		}
+		var out dmsExport
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		files := zipFiles(t, out.File)
+
+		var m dmsManifest
+		if err := json.Unmarshal(files["manifest.json"], &m); err != nil {
+			t.Fatal(err)
+		}
+		if len(m.Converters) != 1 || m.Converters[0].Sides != c.manifest || m.Converters[0].Shape != "330005" ||
+			!slices.Equal(m.Converters[0].CIMClasses, []string{"CsConverter"}) {
+			t.Errorf("sides %q: manifest converters = %+v", c.sides, m.Converters)
+		}
+		loaded, err := slddoc.Load(bytes.NewReader(files["Pole.xsld"]))
+		if err != nil || loaded.Elements[0].Sides != c.sides {
+			t.Errorf("sides %q: .xsld sides = %q (err %v)", c.sides, loaded.Elements[0].Sides, err)
+		}
+		svg := string(files["Pole.svg"])
+		for _, want := range c.halves {
+			if !bytes.Contains([]byte(svg), []byte(want)) {
+				t.Errorf("sides %q: .svg lacks %q", c.sides, want)
+			}
+		}
+		if got := bytes.Contains([]byte(svg), []byte(`stroke-width:1" />`)) && bytes.Contains([]byte(svg), []byte("h 7 M")); got != c.middle {
+			t.Errorf("sides %q: middle drawn = %v, want %v", c.sides, got, c.middle)
+		}
+	}
+}
