@@ -47,3 +47,28 @@ func TestConverterTerminalNumbers(t *testing.T) {
 		}
 	}
 }
+
+// A converter with a Span has its terminals Span apart on the horizontal axis, whatever its size step, so they can sit
+// on grid points.
+func TestConverterSpan(t *testing.T) {
+	lib, err := LoadFile("../../assets/elements/base.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, scale := range []int{0, 3} {
+		d := &slddoc.Diagram{Width: 400, Height: 400, Elements: []slddoc.Element{{
+			ID: 1, Class: slddoc.ClassAcDcConverter, Shape: "330005", X: 100, Y: 200, Scale: scale, Span: 120,
+		}}}
+		slddoc.Repair(d, lib.Terminals())
+		xs := map[float64]bool{}
+		for _, n := range d.Nodes {
+			xs[n.X] = true
+			if n.Y != 200 {
+				t.Errorf("scale %d: node at y %v", scale, n.Y)
+			}
+		}
+		if !xs[40] || !xs[160] {
+			t.Errorf("scale %d: terminals at %v, want 40 and 160", scale, xs)
+		}
+	}
+}

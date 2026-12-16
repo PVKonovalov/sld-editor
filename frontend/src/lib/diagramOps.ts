@@ -2419,10 +2419,10 @@ export function connectedNodeIds(diagram: Diagram): Set<number> {
   return connected
 }
 
-/** Whether el is a Two-terminal box with its terminals left and right (slddoc's SideTerminals): its library
+/** Whether el is an AC/DC converter (always) or a Two-terminal box with its terminals left and right (slddoc's SideTerminals): its library
  * terminals (above and below) are then taken with x and y swapped. */
 export function hasSideTerminals(el: DiagramElement): boolean {
-  return el.class === 'TwoTerminalBox' && (el.terminal === 'left' || el.terminal === 'right')
+  return el.class === 'AcDcConverter' || (el.class === 'TwoTerminalBox' && (el.terminal === 'left' || el.terminal === 'right'))
 }
 
 /** Whether el's terminal ignores its orient and mirror (slddoc's UprightTerminal): a Device (meter) has its one
@@ -2451,11 +2451,11 @@ export function symbolTerminals(el: DiagramElement, symbols: ElementSymbol[]): P
   const side = hasSideTerminals(el)
   const at = hasUprightTerminal(el) ? { ...el, orient: terminalAngle(el.terminal), mirror: undefined } : el
   return symbol.terminals.map(({ x: tx, y: ty }) => {
-    if (side) [tx, ty] = [ty, tx]
-    const x = scaledLength(tx * scale, step)
+    let x = scaledLength(tx * scale, step)
     let y = scaledLength(ty * scale, step)
     // A lead shape's leads reach ±span/2 (slddoc's LeadTerminal).
     if (half > Math.abs(y) && y !== 0) y = Math.sign(y) * half
+    if (side) [x, y] = [y, x]
     return placeLocalPoint(at, { x, y })
   })
 }
