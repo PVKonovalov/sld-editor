@@ -170,3 +170,20 @@ func TestExportDiagramDMS_Converter(t *testing.T) {
 		}
 	}
 }
+
+// TestOpenDiagram_ConverterDCDCNormalized checks that a stored DC/DC converter opens as AC/AC with a warning, marked
+// as changed so the editor saves it normalized.
+func TestOpenDiagram_ConverterDCDCNormalized(t *testing.T) {
+	s := newTestServer(t)
+	if rec := doJSON(t, s, http.MethodPut, "/api/diagrams/save?name=s/pole", converterDiagram("DC/DC")); rec.Code != http.StatusOK {
+		t.Fatalf("save: %d %s", rec.Code, rec.Body.String())
+	}
+	opened := decode[struct {
+		Diagram  slddoc.Diagram
+		Repaired bool
+		Warning  string
+	}](t, doJSON(t, s, http.MethodGet, "/api/diagrams/open?name=s/pole", nil).Body.String())
+	if opened.Diagram.Elements[0].Sides != "" || !opened.Repaired || opened.Warning == "" {
+		t.Errorf("sides %q, repaired %v, warning %q", opened.Diagram.Elements[0].Sides, opened.Repaired, opened.Warning)
+	}
+}

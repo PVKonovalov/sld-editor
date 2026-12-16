@@ -1,5 +1,7 @@
 # Release notes
 
+- 2026-12-16: AC/DC converter: horizontal (terminal 1 left), 1px strokes, a voltage class per terminal.
+- 2026-12-16: A stored AC/DC converter with sides DC/DC opens as AC/AC with a warning and is saved normalized.
 - 2026-12-16: AC/DC converter (330005): one pole of a back-to-back station, halves coloured by terminal; sides AC or DC.
 - 2026-12-13: Build/Save hierarchy names saved levels and connections that have elements and no name; Check names lists them.
 - 2026-12-13: Export "Package for DMS (.zip)": .xsld, static .svg and manifest with hashes; save first; checks listed.

@@ -126,13 +126,15 @@ func (s *Server) getDiagram(c *gin.Context) {
 		s.presence.Saved(name, rev)
 	}
 	repaired := slddoc.EnsureIDs(d)
+	normalized := slddoc.NormalizeConverterSides(d)
+	repaired = repaired || len(normalized) > 0
 	var buf bytes.Buffer
 	renderErr := s.store.Render(d, &buf, slddoc.Interactive)
 	if duplicates == nil {
 		duplicates = []slddoc.MRIDGroup{}
 	}
 	resp := gin.H{"diagram": d, "svg": buf.String(), "repaired": repaired, "mridsAssigned": assigned, "mridDuplicates": duplicates}
-	warnings := slddoc.ValidateBarInstruments(d)
+	warnings := append(normalized, slddoc.ValidateBarInstruments(d)...)
 	for _, w := range warnings {
 		llog.Logger.Warnf("diagram %q: %s", name, w)
 	}
@@ -339,10 +341,14 @@ func (s *Server) importDiagramXML(c *gin.Context) {
 		return
 	}
 	slddoc.EnsureIDs(d)
+	normalized := slddoc.NormalizeConverterSides(d)
 	duplicates := slddoc.DuplicateMRIDs(d)
 	slddoc.EnsureMRIDs(d)
 	slddoc.FillNewMRIDs(d, duplicates)
 	resp := gin.H{"diagram": d}
+	if len(normalized) > 0 {
+		resp["warning"] = strings.Join(normalized, "\n")
+	}
 	if len(duplicates) > 0 {
 		resp["mridDuplicates"] = duplicates
 	}

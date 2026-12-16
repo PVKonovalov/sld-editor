@@ -584,6 +584,8 @@ export function placeElement(
     ...(WITHDRAWABLE_SHAPES.has(symbol.shape) ? { position: POSITION_NORMAL } : {}),
     ...(elementClass === 'FaultPassageIndicator' ? fpiDefaults(defaultFpiText) : {}),
     ...(elementClass === 'PowerTransformer' ? powerTransformerDefaults(defaultVoltage) : {}),
+    // One voltage class per terminal, kept in Windings[0] and [1] like a transformer's.
+    ...(elementClass === 'AcDcConverter' ? { windings: [{ voltage: defaultVoltage }, { voltage: defaultVoltage }] } : {}),
     ...(elementClass === 'Table2' ? table2Defaults() : {}),
     // One sector, filled with the same default voltage as its outline.
     ...(elementClass === 'Substation' ? { sectors: [{ voltage: defaultVoltage }] } : {}),
@@ -2417,10 +2419,10 @@ export function connectedNodeIds(diagram: Diagram): Set<number> {
   return connected
 }
 
-/** Whether el is a Two-terminal box or an AC/DC converter with its terminals left and right (slddoc's SideTerminals): its library
+/** Whether el is a Two-terminal box with its terminals left and right (slddoc's SideTerminals): its library
  * terminals (above and below) are then taken with x and y swapped. */
 export function hasSideTerminals(el: DiagramElement): boolean {
-  return (el.class === 'TwoTerminalBox' || el.class === 'AcDcConverter') && (el.terminal === 'left' || el.terminal === 'right')
+  return el.class === 'TwoTerminalBox' && (el.terminal === 'left' || el.terminal === 'right')
 }
 
 /** Whether el's terminal ignores its orient and mirror (slddoc's UprightTerminal): a Device (meter) has its one
@@ -2511,10 +2513,10 @@ export const FORK_ARM_LENGTH = 10
 
 
 /** The voltage class a wire end on element el's port Node nodeId takes: for a PowerTransformer, the winding that
- * port belongs to (ports "1"…"N" follow the windings; an autotransformer's tap, the port after them, has none), for
+ * port belongs to (an AC/DC converter's two terminals likewise) (ports "1"…"N" follow the windings; an autotransformer's tap, the port after them, has none), for
  * any other element its own voltage. undefined when unset. */
 export function terminalVoltage(el: DiagramElement, nodeId: number): number | undefined {
-  if (el.class !== 'PowerTransformer') return el.voltage ?? undefined
+  if (el.class !== 'PowerTransformer' && el.class !== 'AcDcConverter') return el.voltage ?? undefined
   const port = el.ports?.find(p => p.node === nodeId)
   return (port && el.windings?.[Number(port.name) - 1]?.voltage) || undefined
 }

@@ -1515,17 +1515,17 @@
 ]]></template>
   </symbol>
 
-  <!-- AC/DC converter: a square cut by its diagonal, a terminal on each half, "~" or "=" in each by the kind of its side
+  <!-- AC/DC converter: lying on its horizontal axis (terminal 1 left, 2 right; Orient turns it), a square cut by its diagonal, a terminal on each half, "~" or "=" in each by the kind of its side
        (Sides, AC/AC by default) and the DC link "=" in the middle. The template is the palette picture; a diagram's
        element is drawn in Go, each half with its own voltage and data-terminal (slddoc writeAcDcConverter). -->
   <symbol shape="330005" class="AcDcConverter" name="AC/DC converter">
     <terminals>
-      <terminal x="0" y="-20"/>
-      <terminal x="0" y="20"/>
+      <terminal x="-20" y="0"/>
+      <terminal x="20" y="0"/>
     </terminals>
     <template><![CDATA[
-<path d="M 0 -20 v 6 M 0 14 v 6 M 14 -14 h -28 v 28 h 28 z" style="fill:none;stroke:{color};stroke-width:2" />
-<path d="M 14 -14 L -14 14 M -3.5 -1.5 h 7 M -3.5 1.5 h 7" style="fill:none;stroke:{color};stroke-width:1" />
+<path d="M -20 0 h 6 M 14 0 h 6 M -14 -14 h 28 v 28 h -28 z" style="fill:none;stroke:{color};stroke-width:1" />
+<path d="M -14 14 L 14 -14 M -3.5 -1.5 h 7 M -3.5 1.5 h 7" style="fill:none;stroke:{color};stroke-width:1" />
 <text x="-7" y="-7" style="fill:{color};font-size:12px;font-family:Arial;text-anchor:middle;dominant-baseline:middle" >~</text>
 <text x="7" y="7" style="fill:{color};font-size:12px;font-family:Arial;text-anchor:middle;dominant-baseline:middle" >~</text>
 ]]></template>

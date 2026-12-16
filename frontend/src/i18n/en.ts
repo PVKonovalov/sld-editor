@@ -732,6 +732,7 @@ export const dictionary = {
   'properties.terminalPositionTopBottom': 'Top and bottom',
   'properties.terminalPositionLeftRight': 'Left and right',
   'properties.converterSide': 'Terminal {{n}}',
+  'properties.converterSideKind': 'Type',
   'properties.converterSideAC': 'AC',
   'properties.converterSideDC': 'DC',
   'properties.converterNoDcDc': 'A converter has no DC/DC: one side must be AC.',

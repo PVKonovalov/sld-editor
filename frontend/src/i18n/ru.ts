@@ -728,6 +728,7 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'properties.terminalPositionTopBottom': 'Сверху и снизу',
   'properties.terminalPositionLeftRight': 'Слева и справа',
   'properties.converterSide': 'Вывод {{n}}',
+  'properties.converterSideKind': 'Тип',
   'properties.converterSideAC': 'Переменный ток (AC)',
   'properties.converterSideDC': 'Постоянный ток (DC)',
   'properties.converterNoDcDc': 'У преобразователя не бывает DC/DC: одна сторона должна быть AC.',

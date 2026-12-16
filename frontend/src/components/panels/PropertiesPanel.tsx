@@ -56,39 +56,56 @@ const CONNECTOR_KIND_LABELS: Record<ConnectorKind, TranslationKey> = {
 // a Label ("Text:5"), or a DigitalDevice ("Digital device:134"), each
 // falling back to just the bare name with no ":code" suffix when there's
 // no real code to show.
-/** An AC/DC converter's properties: where its terminals are and the kind (AC or DC) of each side. A converter has no
+/** An AC/DC converter's properties: the kind (AC or DC) of each side. A converter has no
  * DC/DC: choosing DC for the second side is refused with a message. */
-function ConverterFields({ el, patch }: { el: DiagramElement; patch: (fields: Partial<DiagramElement>) => void }) {
+function ConverterFields({
+  el,
+  patch,
+  voltageOptions,
+  onVoltageChange,
+}: {
+  el: DiagramElement
+  patch: (fields: Partial<DiagramElement>) => void
+  voltageOptions: { value: string; label: string }[]
+  onVoltageChange: (n: 1 | 2, rawValue: string) => void
+}) {
   const [error, setError] = useState<string | null>(null)
   return (
     <>
-      <label className="block text-xs">
-        <span className="block text-gray-400 mb-1">{t('properties.terminalPosition')}</span>
-        <select
-          className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
-          value={diagramOps.hasSideTerminals(el) ? 'left' : 'top'}
-          onChange={e => patch({ terminal: e.target.value === 'left' ? 'left' : undefined })}
-        >
-          <option value="top">{t('properties.terminalPositionTopBottom')}</option>
-          <option value="left">{t('properties.terminalPositionLeftRight')}</option>
-        </select>
-      </label>
       {([1, 2] as const).map(n => (
-        <label key={n} className="block text-xs">
-          <span className="block text-gray-400 mb-1">{t('properties.converterSide', { n })}</span>
-          <select
-            className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
-            value={diagramOps.converterSideIsDC(el, n) ? 'DC' : 'AC'}
-            onChange={e => {
-              const next = diagramOps.setConverterSide(el, n, e.target.value === 'DC')
-              setError(next ? null : t('properties.converterNoDcDc'))
-              if (next) patch({ sides: next.sides })
-            }}
-          >
-            <option value="AC">{t('properties.converterSideAC')}</option>
-            <option value="DC">{t('properties.converterSideDC')}</option>
-          </select>
-        </label>
+        <div key={n} className="border border-surface-700 rounded p-2 space-y-2">
+          <p className="text-[11px] text-gray-400">{t('properties.converterSide', { n })}</p>
+          <label className="block text-xs">
+            <span className="block text-gray-500 mb-0.5">{t('properties.converterSideKind')}</span>
+            <select
+              className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
+              value={diagramOps.converterSideIsDC(el, n) ? 'DC' : 'AC'}
+              onChange={e => {
+                const next = diagramOps.setConverterSide(el, n, e.target.value === 'DC')
+                setError(next ? null : t('properties.converterNoDcDc'))
+                if (next) patch({ sides: next.sides })
+              }}
+            >
+              <option value="AC">{t('properties.converterSideAC')}</option>
+              <option value="DC">{t('properties.converterSideDC')}</option>
+            </select>
+          </label>
+          <label className="block text-xs">
+            <span className="block text-gray-500 mb-0.5">{t('properties.voltageClass')}</span>
+            <select
+              className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
+              value={el.windings?.[n - 1]?.voltage ?? ''}
+              onChange={e => onVoltageChange(n, e.target.value)}
+            >
+              <option value="">{t('common.none')}</option>
+              {voltageOptions.map(opt => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       ))}
       {error && <p className="text-xs text-red-400">{error}</p>}
     </>
@@ -3247,7 +3264,20 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
           </label>
         )}
 
-        {el.class === 'AcDcConverter' && <ConverterFields el={el} patch={patch} />}
+        {el.class === 'AcDcConverter' && (
+          <ConverterFields
+            el={el}
+            patch={patch}
+            voltageOptions={voltageOptions}
+            onVoltageChange={(n, rawValue) =>
+              updateDiagram(d => {
+                const { diagram: withClass, voltage } = diagramOps.resolveVoltageSelection(d, config, rawValue)
+                const windings = [0, 1].map(i => ({ ...(el.windings?.[i] ?? {}), ...(i === n - 1 ? { voltage } : {}) }))
+                return { ...withClass, elements: withClass.elements.map(x => (x.id === el.id ? { ...x, windings } : x)) }
+              })
+            }
+          />
+        )}
 
         {textDefault !== undefined && (
           <label className="block text-xs">
