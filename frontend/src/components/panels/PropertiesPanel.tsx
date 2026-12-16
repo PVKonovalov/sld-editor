@@ -56,6 +56,45 @@ const CONNECTOR_KIND_LABELS: Record<ConnectorKind, TranslationKey> = {
 // a Label ("Text:5"), or a DigitalDevice ("Digital device:134"), each
 // falling back to just the bare name with no ":code" suffix when there's
 // no real code to show.
+/** An AC/DC converter's properties: where its terminals are and the kind (AC or DC) of each side. A converter has no
+ * DC/DC: choosing DC for the second side is refused with a message. */
+function ConverterFields({ el, patch }: { el: DiagramElement; patch: (fields: Partial<DiagramElement>) => void }) {
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <>
+      <label className="block text-xs">
+        <span className="block text-gray-400 mb-1">{t('properties.terminalPosition')}</span>
+        <select
+          className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
+          value={diagramOps.hasSideTerminals(el) ? 'left' : 'top'}
+          onChange={e => patch({ terminal: e.target.value === 'left' ? 'left' : undefined })}
+        >
+          <option value="top">{t('properties.terminalPositionTopBottom')}</option>
+          <option value="left">{t('properties.terminalPositionLeftRight')}</option>
+        </select>
+      </label>
+      {([1, 2] as const).map(n => (
+        <label key={n} className="block text-xs">
+          <span className="block text-gray-400 mb-1">{t('properties.converterSide', { n })}</span>
+          <select
+            className="w-full bg-surface-800 border border-surface-600 rounded px-2 py-1"
+            value={diagramOps.converterSideIsDC(el, n) ? 'DC' : 'AC'}
+            onChange={e => {
+              const next = diagramOps.setConverterSide(el, n, e.target.value === 'DC')
+              setError(next ? null : t('properties.converterNoDcDc'))
+              if (next) patch({ sides: next.sides })
+            }}
+          >
+            <option value="AC">{t('properties.converterSideAC')}</option>
+            <option value="DC">{t('properties.converterSideDC')}</option>
+          </select>
+        </label>
+      ))}
+      {error && <p className="text-xs text-red-400">{error}</p>}
+    </>
+  )
+}
+
 function typeCodeLabel(name: string, code?: string): string {
   return code ? `${name}:${code}` : name
 }
@@ -3207,6 +3246,8 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
             </select>
           </label>
         )}
+
+        {el.class === 'AcDcConverter' && <ConverterFields el={el} patch={patch} />}
 
         {textDefault !== undefined && (
           <label className="block text-xs">

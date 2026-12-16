@@ -19,6 +19,7 @@ import type {
   BarInstrument,
   BarInstrumentConfig,
   TerminalDirection,
+  ConverterSides,
   TableCell,
   Binding,
   BindingKind,
@@ -447,6 +448,7 @@ function powerTransformerDefaults(defaultVoltage?: number): Pick<DiagramElement,
 // none of which seeds a voltage either). BusBarSection is the one
 // Points-based class that does carry one.
 const NO_VOLTAGE_CLASSES: ReadonlySet<ElementClass> = new Set<ElementClass>([
+  'AcDcConverter',
   'Lamp',
   'LampOnPole',
   'ConnectorArrow',
@@ -2415,10 +2417,10 @@ export function connectedNodeIds(diagram: Diagram): Set<number> {
   return connected
 }
 
-/** Whether el is a Two-terminal box with its terminals left and right (slddoc's SideTerminals): its library
+/** Whether el is a Two-terminal box or an AC/DC converter with its terminals left and right (slddoc's SideTerminals): its library
  * terminals (above and below) are then taken with x and y swapped. */
 export function hasSideTerminals(el: DiagramElement): boolean {
-  return el.class === 'TwoTerminalBox' && (el.terminal === 'left' || el.terminal === 'right')
+  return (el.class === 'TwoTerminalBox' || el.class === 'AcDcConverter') && (el.terminal === 'left' || el.terminal === 'right')
 }
 
 /** Whether el's terminal ignores its orient and mirror (slddoc's UprightTerminal): a Device (meter) has its one
@@ -6904,4 +6906,18 @@ export function applyHierarchy(diagram: Diagram, h: HierarchyProposal): Diagram 
 /** What a function is called in the tree: its name, else its kind and number. */
 export function functionTitle(f: DiagramFunction, kindLabel: string): string {
   return f.name || `${kindLabel} ${f.number}`
+}
+
+/** Whether terminal n (1 or 2) of the AC/DC converter el is a DC side (slddoc's ConverterSideDC). */
+export function converterSideIsDC(el: DiagramElement, n: 1 | 2): boolean {
+  return n === 1 ? el.sides === 'DC/AC' : el.sides === 'AC/DC'
+}
+
+/** el with terminal n of the AC/DC converter set to a DC or AC side. A converter has no DC/DC: turning the other
+ * side's DC on too returns null and nothing changes. */
+export function setConverterSide(el: DiagramElement, n: 1 | 2, dc: boolean): DiagramElement | null {
+  const other = converterSideIsDC(el, n === 1 ? 2 : 1)
+  if (dc && other) return null
+  const sides: ConverterSides | undefined = dc ? (n === 1 ? 'DC/AC' : 'AC/DC') : other ? (n === 1 ? 'AC/DC' : 'DC/AC') : undefined
+  return { ...el, sides }
 }

@@ -177,6 +177,7 @@ export type ElementClass =
   | 'NetworkInfeed'
   | 'StaticVarCompensator'
   | 'TwoTerminalBox'
+  | 'AcDcConverter'
 
 // Matches slddoc.WindingScheme — a PowerTransformer winding's own
 // connection scheme. Only the three values with a real connection glyph in
@@ -195,6 +196,9 @@ export type NeutralGrounding = 'solid' | 'isolated' | 'resistor'
 // its lead (and real electrical Port) is drawn on, in the transformer's
 // own local (pre-rotation) frame.
 export type TerminalDirection = 'top' | 'bottom' | 'left' | 'right'
+
+// Matches slddoc.ConverterSides: the kind of an AC/DC converter's terminal 1 and terminal 2; unset = 'AC/AC'.
+export type ConverterSides = 'AC/AC' | 'DC/AC' | 'AC/DC'
 
 // Matches slddoc.TransformerWinding — one winding of a PowerTransformer
 // element (see DiagramElement.windings), HV/MV/LV1/LV2 in declaration
@@ -455,6 +459,8 @@ export interface DiagramElement {
   // The side a symbol with a {terminal:top|bottom} template (Static var compensator) has its terminal on; unset =
   // top (slddoc's Element.Terminal).
   terminal?: TerminalDirection
+  // An AC/DC converter's (330005) kind of terminal 1 and 2 (slddoc's Element.Sides); unset = 'AC/AC'.
+  sides?: ConverterSides
   // Line (shape 1) only — its own dash pattern, matching backend/
   // slddoc's own Element.LineStyle. Reuses ConnectorLineStyle
   // (the same solid/dashed/dashDot choice a CableLine connector's own

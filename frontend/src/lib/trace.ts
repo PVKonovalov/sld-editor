@@ -25,7 +25,7 @@ export interface TraceResult {
   stops: Set<number>
 }
 
-const TRANSFORMER_CLASSES = new Set<string>(['PowerTransformer', 'Booster'])
+const TRANSFORMER_CLASSES = new Set<string>(['PowerTransformer', 'Booster', 'AcDcConverter'])
 
 // Switch state values (config state_colors): 1 is Closed.
 const STATE_CLOSED = 1
