@@ -619,12 +619,12 @@ constraints, so it is not a full CGMES model (no SSH, TP or SV). Unsaved edits a
   (a back-to-back pole) the DC link between them is inside the element, shown by the diagonal; one element is one pole of a back-to-back station. Its **Terminal 1** and
   **Terminal 2** in Properties set each side to AC or DC (a DC side shows "="); both sides
   cannot be DC, and Properties refuses that (a stored DC/DC is read as AC/AC, with a warning, when the diagram is
-  opened). Each terminal has its own **Voltage class**, and an AC half is drawn in its colour, so the two halves can
+  opened). Each terminal has its own **Voltage class**, and each half is drawn in its colour, so the two halves can
   differ; with none set the half takes the voltage of what its terminal is connected to (a wire, a busbar or a
-  transformer winding), and a half with neither, or a DC half, is grey. The mode of operation (which side rectifies)
+  transformer winding), and a half with neither is grey. The mode of operation (which side rectifies)
   is not kept in the diagram: the DMS holds it. In the CIM export it is a `CsConverter`; one element stands for two
   converters and the DC link between them, which the export does not detail. In the package for the DMS each half
-  carries `data-terminal`, an AC half also its `data-voltage`, and `manifest.json` lists every converter with its
+  carries `data-terminal`, a half with a voltage also its `data-voltage`, and `manifest.json` lists every converter with its
   kind of side.
   ![AC/DC converter](images/AcDcConverter.svg "AC/DC converter: AC/AC, DC/AC and AC/DC, the sides at two voltage levels")
 - A **Device** (meter, shape 130) has one terminal at the end of a short lead. Its **Terminal position** in

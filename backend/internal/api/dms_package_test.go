@@ -131,8 +131,8 @@ func TestExportDiagramDMS_Converter(t *testing.T) {
 	}{
 		{"", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
 		{slddoc.SidesAcAc, [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
-		{slddoc.SidesDcAc, [2]string{"DC", "AC"}, []string{`data-terminal="1">`, `data-terminal="2" data-voltage="#0000ff"`}},
-		{slddoc.SidesAcDc, [2]string{"AC", "DC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2">`}},
+		{slddoc.SidesDcAc, [2]string{"DC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
+		{slddoc.SidesAcDc, [2]string{"AC", "DC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
 		{"DC/DC", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
 	}
 	for _, c := range cases {
