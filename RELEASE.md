@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-16: AC/DC converter: no "=" in the middle; the diagonal is the DC link.
 - 2026-12-16: AC/DC converter: horizontal (terminal 1 left), 1px strokes, a voltage class per terminal.
 - 2026-12-16: A stored AC/DC converter with sides DC/DC opens as AC/AC with a warning and is saved normalized.
 - 2026-12-16: AC/DC converter (330005): one pole of a back-to-back station, halves coloured by terminal; sides AC or DC.

@@ -128,13 +128,12 @@ func TestExportDiagramDMS_Converter(t *testing.T) {
 		sides    slddoc.ConverterSides
 		manifest [2]string
 		halves   []string
-		middle   bool
 	}{
-		{"", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}, true},
-		{slddoc.SidesAcAc, [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}, true},
-		{slddoc.SidesDcAc, [2]string{"DC", "AC"}, []string{`data-terminal="1">`, `data-terminal="2" data-voltage="#0000ff"`}, false},
-		{slddoc.SidesAcDc, [2]string{"AC", "DC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2">`}, false},
-		{"DC/DC", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}, true},
+		{"", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
+		{slddoc.SidesAcAc, [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
+		{slddoc.SidesDcAc, [2]string{"DC", "AC"}, []string{`data-terminal="1">`, `data-terminal="2" data-voltage="#0000ff"`}},
+		{slddoc.SidesAcDc, [2]string{"AC", "DC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2">`}},
+		{"DC/DC", [2]string{"AC", "AC"}, []string{`data-terminal="1" data-voltage="#ff0000"`, `data-terminal="2" data-voltage="#0000ff"`}},
 	}
 	for _, c := range cases {
 		rec := doJSON(t, s, http.MethodPost, "/api/export/dms?name=Pole", converterDiagram(c.sides))
@@ -165,8 +164,8 @@ func TestExportDiagramDMS_Converter(t *testing.T) {
 				t.Errorf("sides %q: .svg lacks %q", c.sides, want)
 			}
 		}
-		if got := bytes.Contains([]byte(svg), []byte(`stroke-width:1" />`)) && bytes.Contains([]byte(svg), []byte("h 7 M")); got != c.middle {
-			t.Errorf("sides %q: middle drawn = %v, want %v", c.sides, got, c.middle)
+		if bytes.Contains([]byte(svg), []byte("<rect")) || bytes.Contains([]byte(svg), []byte("h 7 M")) {
+			t.Errorf("sides %q: a middle \"=\" is drawn", c.sides)
 		}
 	}
 }

@@ -616,8 +616,8 @@ constraints, so it is not a full CGMES model (no SSH, TP or SV). Unsaved edits a
 - An **AC/DC converter** (Other equipment) is one square cut by its diagonal, with two terminals: terminal 1 on its
   left and terminal 2 on its right (turn it with **Orientation**; it can be mirrored, and the terminal numbers stay
   with their sides). By default both sides are AC, each marked "~", and the DC link between them is inside the
-  element, drawn as a "=" on the diagonal; one element is one pole of a back-to-back station. Its **Terminal 1** and
-  **Terminal 2** in Properties set each side to AC or DC (a DC side shows "=" and the middle "=" goes); both sides
+  element, shown by the diagonal; one element is one pole of a back-to-back station. Its **Terminal 1** and
+  **Terminal 2** in Properties set each side to AC or DC (a DC side shows "="); both sides
   cannot be DC, and Properties refuses that (a stored DC/DC is read as AC/AC, with a warning, when the diagram is
   opened). Each terminal has its own **Voltage class**, and an AC half is drawn in its colour, so the two halves can
   differ; with none set the half takes the voltage of what its terminal is connected to (a wire, a busbar or a
