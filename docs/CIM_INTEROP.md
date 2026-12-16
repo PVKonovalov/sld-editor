@@ -23,6 +23,13 @@ equipment are right, not how the sheet looks.
 
 The download is `<name>_CGMES.zip`, containing `<name>_EQ.xml` and `<name>_DL.xml`.
 
+### AC/DC converter
+
+The AC/DC converter symbol (330005) exports as one `cim:CsConverter` (`cim.classes`, and `cim.import` the other way).
+In a full CIM model one such element stands for two `CsConverter`s and the DC link between them (DC nodes, a DC line
+or a DC ground); the export does not write that detail yet. The per-side kind (`sides`: AC or DC) and the operating
+mode stay outside CIM here: the kinds go in the `.xsld` and in the DMS package's manifest, the mode is the DMS's.
+
 ### What the export conforms to
 
 The export is CIM in IEC 61970-552 RDF/XML using the CGMES 3.0 Equipment (CoreEquipment, plus ShortCircuit when

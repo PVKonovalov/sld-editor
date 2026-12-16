@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-16: AC/DC converter (330005): one pole of a back-to-back station, halves coloured by terminal; sides AC or DC.
 - 2026-12-13: Build/Save hierarchy names saved levels and connections that have elements and no name; Check names lists them.
 - 2026-12-13: Export "Package for DMS (.zip)": .xsld, static .svg and manifest with hashes; save first; checks listed.
 - 2026-12-13: Check names: option "Check global names" compares each element type across the whole diagram.

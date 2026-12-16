@@ -613,6 +613,19 @@ constraints, so it is not a full CGMES model (no SSH, TP or SV). Unsaved edits a
   Properties is Top and bottom (the default) or Left and right; the box itself never turns, and the wires on its
   terminals follow them. The text inside is its **Label text** in Properties (empty by default). It stands for no
   CIM equipment: the export joins its two terminals into one connectivity node, and it expects no binding.
+- An **AC/DC converter** (Other equipment) is one square cut by its diagonal, with two terminals: terminal 1 on its
+  top (or left) side and terminal 2 on the opposite one. By default both sides are AC, each marked "~", and the DC
+  link between them is inside the element, drawn as a "=" on the diagonal; one element is one pole of a back-to-back
+  station. Its **Terminal 1** and **Terminal 2** in Properties set each side to AC or DC (a DC side shows "=" and
+  the middle "=" goes); both sides cannot be DC, and Properties refuses that. **Terminal position** is Top and
+  bottom (the default) or Left and right, and it can be turned and mirrored, the terminal numbers staying with their
+  sides. An AC half is drawn in the colour of the voltage level of what its terminal is connected to (a wire, a
+  busbar or a transformer winding), so the two halves can differ; a half whose terminal is not connected, or that
+  is DC, is grey. The mode of operation (which side rectifies) is not kept in the diagram: the DMS holds it. In the
+  CIM export it is a `CsConverter`; one element stands for two converters and the DC link between them, which the
+  export does not detail. In the package for the DMS each half carries `data-terminal`, an AC half also its
+  `data-voltage`, and `manifest.json` lists every converter with its kind of side.
+  ![AC/DC converter](images/AcDcConverter.svg "AC/DC converter: AC/AC, DC/AC and AC/DC, the sides at two voltage levels")
 - A **Device** (meter, shape 130) has one terminal at the end of a short lead. Its **Terminal position** in
   Properties is Top (the default), Right, Bottom or Left, as seen on the diagram; its **Orientation** turns only the
   square, and the wire on the terminal follows it. The text inside stays upright; it is its **Label text** in
