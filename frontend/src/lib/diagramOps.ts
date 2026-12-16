@@ -585,7 +585,7 @@ export function placeElement(
     ...(elementClass === 'FaultPassageIndicator' ? fpiDefaults(defaultFpiText) : {}),
     ...(elementClass === 'PowerTransformer' ? powerTransformerDefaults(defaultVoltage) : {}),
     // One voltage class per terminal, kept in Windings[0] and [1] like a transformer's.
-    ...(elementClass === 'AcDcConverter' ? { windings: [{ voltage: defaultVoltage }, { voltage: defaultVoltage }] } : {}),
+    ...(elementClass === 'AcDcConverter' ? { sides: 'AC/DC' as const, windings: [{ voltage: defaultVoltage }, { voltage: defaultVoltage }] } : {}),
     ...(elementClass === 'Table2' ? table2Defaults() : {}),
     // One sector, filled with the same default voltage as its outline.
     ...(elementClass === 'Substation' ? { sectors: [{ voltage: defaultVoltage }] } : {}),

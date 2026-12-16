@@ -615,8 +615,8 @@ constraints, so it is not a full CGMES model (no SSH, TP or SV). Unsaved edits a
   CIM equipment: the export joins its two terminals into one connectivity node, and it expects no binding.
 - An **AC/DC converter** (Other equipment) is one square cut by its diagonal, with two terminals: terminal 1 on its
   left and terminal 2 on its right (turn it with **Orientation**; it can be mirrored, and the terminal numbers stay
-  with their sides). By default both sides are AC, each marked "~", and the DC link between them is inside the
-  element, shown by the diagonal; one element is one pole of a back-to-back station. Its **Terminal 1** and
+  with their sides). A new converter is AC on terminal 1 and DC on terminal 2, an AC side marked "~" and a DC side "="; with both sides AC
+  (a back-to-back pole) the DC link between them is inside the element, shown by the diagonal; one element is one pole of a back-to-back station. Its **Terminal 1** and
   **Terminal 2** in Properties set each side to AC or DC (a DC side shows "="); both sides
   cannot be DC, and Properties refuses that (a stored DC/DC is read as AC/AC, with a warning, when the diagram is
   opened). Each terminal has its own **Voltage class**, and an AC half is drawn in its colour, so the two halves can

@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-16: AC/DC converter: honours the size step; a placed one is AC/DC (terminal 1 AC, 2 DC).
 - 2026-12-16: AC/DC converter: no "=" in the middle; the diagonal is the DC link.
 - 2026-12-16: AC/DC converter: horizontal (terminal 1 left), 1px strokes, a voltage class per terminal.
 - 2026-12-16: A stored AC/DC converter with sides DC/DC opens as AC/AC with a warning and is saved normalized.
