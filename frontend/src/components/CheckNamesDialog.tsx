@@ -65,7 +65,8 @@ export function CheckNamesDialog() {
   }
 
   // A renamed item stays in the group it was listed in until the dialog closes, even when it no longer conflicts.
-  const keepEdited = (r: NameReport): NameReport => {
+  // A function declaration, so the effect above can call it from a render that returned early.
+  function keepEdited(r: NameReport): NameReport {
     if (edited.current.size === 0 || !diagram) return r
     const groupId = (c: NameConflict) => `${c.scope}${c.function ?? 0}${c.class ?? ""}${c.key}`
     const current = (i: NameItem): NameItem => {
