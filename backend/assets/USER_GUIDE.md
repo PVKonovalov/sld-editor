@@ -572,7 +572,8 @@ package holds only what is saved, so with unsaved changes **Download** asks to *
 
 The export never stops at a problem. It lists, and writes into `manifest.json`, the checks the diagram fails: items without an
 mRID, mRIDs held by several items, names that are not unique ([Check names](#check-names)), transformers with windings out
-of order, no saved hierarchy, and equipment in no connection. rdss-dms repeats the same checks.
+of order, no saved hierarchy, and equipment in no connection (drawing helpers such as grounds belong to no connection and are not counted). rdss-dms repeats the same checks. Under items without an
+mRID, with a repeated mRID or in no connection the list names each item; click one to find it on the canvas and fix it.
 
 ### CIM export {#cim-export}
 

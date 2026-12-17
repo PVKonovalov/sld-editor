@@ -7905,3 +7905,6 @@ import section.
 - 2026-12-11: Hand-made connection assignments and connections are pinned; Enumerate and Renumber keep them.
 - 2026-12-11: A VT is a connection end only alone in its part; designations.end_classes sets the end classes.
 - 2026-12-11: Import takes the first voltage_colors preset of a shared color; the import log lists the others to pick.
+- 2026-12-17: DMS package warnings list the items (no mRID, repeated mRID, no connection) as clickable links.
+- 2026-12-17: DMS package check: grounds and other drawing helpers are never reported as in no connection.
+- 2026-12-17: Hierarchy differences list scrolls, closes with a button and its rows highlight the element.

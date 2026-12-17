@@ -1043,6 +1043,8 @@ export interface Diagram {
 export interface DMSWarning {
   code: 'missingMrid' | 'duplicateMrid' | 'nonUniqueNames' | 'windingOrder' | 'noHierarchy' | 'noConnection'
   count: number
+  // The elements and connectors the check found, when it can name them.
+  items?: { kind: 'element' | 'connector'; id: number }[]
 }
 
 // Matches slddoc.CIMWarning: something the CIM export filled in or left out.

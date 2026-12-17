@@ -82,6 +82,7 @@ export const dictionary = {
   'dms.warning.windingOrder': '{{count}} transformers have windings out of order or of unknown voltage',
   'dms.warning.noHierarchy': 'The diagram has no saved hierarchy',
   'dms.warning.noConnection': '{{count}} items are in no connection',
+  'dms.itemsHint': 'Click an item to show it on the diagram.',
   'cim.done': 'CIM exported; nothing was missing.',
   'svgExport.abnormalSwitches':
     'SVG exported, but {{count}} switching devices are not Open or Close. rdss-dms draws a device\'s live state from the position it was exported in, so set each to its normal state and export again:',

@@ -23,11 +23,18 @@ const (
 	DMSPackageVersion = 1
 )
 
+// DMSItem points at an element or a connector of the diagram (Kind "element" or "connector") by its id.
+type DMSItem struct {
+	Kind string `json:"kind"`
+	ID   int    `json:"id"`
+}
+
 // DMSWarning is a check the package failed, shown to the user and listed in the manifest. Code names the check, Count
-// how many items it found.
+// how many findings it made and Items the elements and connectors they are on, when the check can name them.
 type DMSWarning struct {
-	Code  string `json:"code"`
-	Count int    `json:"count"`
+	Code  string    `json:"code"`
+	Count int       `json:"count"`
+	Items []DMSItem `json:"items,omitempty"`
 }
 
 // dmsManifest is manifest.json of the package.
@@ -153,36 +160,69 @@ func (s *Server) exportDiagramDMS(c *gin.Context) {
 }
 
 // dmsWarnings runs the checks a package for the DMS is warned about: items without an mRID, mRIDs held by several
-// items, names that are not unique, windings out of order, no saved hierarchy and equipment in no connection. Only
+// items, names that are not unique, windings out of order, no saved hierarchy and equipment (not drawing helpers) in no connection. Only
 // failed checks are listed.
 func (s *Server) dmsWarnings(d *slddoc.Diagram) []DMSWarning {
 	skip := s.nameCheckSkip()
 	out := []DMSWarning{}
-	add := func(code string, n int) {
+	add := func(code string, n int, items []DMSItem) {
 		if n > 0 {
-			out = append(out, DMSWarning{Code: code, Count: n})
+			out = append(out, DMSWarning{Code: code, Count: n, Items: items})
 		}
 	}
-	add("missingMrid", len(slddoc.MissingMRIDs(d)))
-	add("duplicateMrid", len(slddoc.DuplicateMRIDs(d)))
-	add("nonUniqueNames", len(slddoc.CheckNames(d, slddoc.NameOptions{Skip: skip}).Conflicts))
+	missing := slddoc.MissingMRIDs(d)
+	add("missingMrid", len(missing), mridWarningItems(d, missing))
+	duplicates := slddoc.DuplicateMRIDs(d)
+	var held []slddoc.MRIDItem
+	for _, g := range duplicates {
+		held = append(held, g.Items...)
+	}
+	add("duplicateMrid", len(duplicates), mridWarningItems(d, held))
+	add("nonUniqueNames", len(slddoc.CheckNames(d, slddoc.NameOptions{Skip: skip}).Conflicts), nil)
 	wo := slddoc.CheckWindingOrder(d)
-	add("windingOrder", len(wo.Misordered)+len(wo.Unknown))
+	add("windingOrder", len(wo.Misordered)+len(wo.Unknown), nil)
 	if len(d.Functions) == 0 {
-		add("noHierarchy", 1)
+		add("noHierarchy", 1, nil)
+		return out
 	}
 	known := map[int]bool{}
 	for _, f := range d.Functions {
 		known[f.ID] = true
 	}
-	loose := 0
+	var loose []DMSItem
 	for _, e := range d.Elements {
-		if (len(e.Ports) > 0 || len(e.Windings) > 0) && !known[e.Function] && !slices.Contains(skip, e.Shape) {
-			loose++
+		if (len(e.Ports) > 0 || len(e.Windings) > 0) && !known[e.Function] && !slices.Contains(skip, e.Shape) && !drawingHelpers[e.Class] {
+			loose = append(loose, DMSItem{Kind: "element", ID: e.ID})
 		}
 	}
-	if len(d.Functions) > 0 {
-		add("noConnection", loose)
+	add("noConnection", len(loose), loose)
+	return out
+}
+
+// drawingHelpers are the classes of drawing helpers (the frontend's helperClasses.ts, those with ports): they follow
+// the connection they lie in but never belong to one, so they are never in no connection.
+var drawingHelpers = map[slddoc.Class]bool{
+	slddoc.ClassJunctionPoint: true, slddoc.ClassNonIntersection: true, slddoc.ClassFork: true, slddoc.ClassGround: true,
+	slddoc.ClassChassis: true, slddoc.ClassHalfChassis: true, slddoc.ClassCableConnector: true, slddoc.ClassCableJoint: true,
+	slddoc.ClassConnectorPoint: true, slddoc.ClassConnectorArrow: true, slddoc.ClassTwoTerminalBox: true,
+}
+
+// mridWarningItems maps mRID holders of d to the elements and connectors they sit on, each once (a winding to its
+// transformer).
+func mridWarningItems(d *slddoc.Diagram, held []slddoc.MRIDItem) []DMSItem {
+	var out []DMSItem
+	seen := map[DMSItem]bool{}
+	for _, h := range held {
+		it := DMSItem{Kind: "element"}
+		if h.Kind == "connector" {
+			it = DMSItem{Kind: "connector", ID: d.Connectors[h.Index].ID}
+		} else {
+			it.ID = d.Elements[h.Index].ID
+		}
+		if !seen[it] {
+			seen[it] = true
+			out = append(out, it)
+		}
 	}
 	return out
 }

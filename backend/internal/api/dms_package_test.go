@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -93,10 +94,15 @@ func TestExportDiagramDMS(t *testing.T) {
 	for _, w := range out.Warnings {
 		codes[w.Code] = w.Count
 	}
+	for _, w := range out.Warnings {
+		if w.Code == "missingMrid" && !slices.Equal(w.Items, []DMSItem{{Kind: "element", ID: 1}, {Kind: "element", ID: 2}}) {
+			t.Errorf("missingMrid items = %+v", w.Items)
+		}
+	}
 	if codes["missingMrid"] != 2 || codes["nonUniqueNames"] != 1 || codes["noHierarchy"] != 1 {
 		t.Errorf("warnings = %+v", out.Warnings)
 	}
-	if !slices.Equal(m.Warnings, out.Warnings) {
+	if !reflect.DeepEqual(m.Warnings, out.Warnings) {
 		t.Errorf("manifest warnings = %+v, response = %+v", m.Warnings, out.Warnings)
 	}
 }
@@ -184,5 +190,23 @@ func TestOpenDiagram_ConverterDCDCNormalized(t *testing.T) {
 	}](t, doJSON(t, s, http.MethodGet, "/api/diagrams/open?name=s/pole", nil).Body.String())
 	if opened.Diagram.Elements[0].Sides != "" || !opened.Repaired || opened.Warning == "" {
 		t.Errorf("sides %q, repaired %v, warning %q", opened.Diagram.Elements[0].Sides, opened.Repaired, opened.Warning)
+	}
+}
+
+// TestDMSWarnings_GroundIsNotLoose checks that a ground, a drawing helper, is never reported as in no connection.
+func TestDMSWarnings_GroundIsNotLoose(t *testing.T) {
+	s := newTestServer(t)
+	d := &slddoc.Diagram{
+		Functions: []slddoc.Function{{ID: 10, Kind: slddoc.FunctionOther}},
+		Elements: []slddoc.Element{
+			{ID: 1, Class: slddoc.ClassBreaker, Shape: "41", Function: 10, Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}},
+			{ID: 2, Class: slddoc.ClassGround, Shape: "31", Ports: []slddoc.Port{{Name: "1"}}},
+			{ID: 3, Class: slddoc.ClassBreaker, Shape: "41", Ports: []slddoc.Port{{Name: "1"}, {Name: "2"}}},
+		},
+	}
+	for _, w := range s.dmsWarnings(d) {
+		if w.Code == "noConnection" && !slices.Equal(w.Items, []DMSItem{{Kind: "element", ID: 3}}) {
+			t.Errorf("noConnection items = %+v, want only element 3", w.Items)
+		}
 	}
 }

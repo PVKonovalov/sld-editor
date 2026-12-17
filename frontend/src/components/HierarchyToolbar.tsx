@@ -18,7 +18,7 @@ export function HierarchyBar({
   onBuild: () => void
   note: string | null
 }) {
-  const { diagram } = useDiagramContext()
+  const { diagram, highlighted, highlightItem } = useDiagramContext()
   const [showDiff, setShowDiff] = useState(false)
   if (!diagram) return null
   const functions = diagram.functions ?? []
@@ -44,15 +44,30 @@ export function HierarchyBar({
         )}
         {note && <span className="text-amber-300">{note}</span>}
       </div>
-      {showDiff && (
-        <ul className="space-y-0.5 text-gray-300">
-          {differences.map(d => (
-            <li key={d.element}>
-              {diagram.elements.find(e => e.id === d.element)?.name || `#${d.element}`}: {title(d.saved)} →{' '}
-              {d.proposed < 0 ? t('hierarchy.wouldCreate') : title(d.proposed)}
-            </li>
-          ))}
-        </ul>
+      {showDiff && differences.length > 0 && (
+        <div className="flex items-start gap-1">
+          <ul className="flex-1 max-h-48 overflow-y-auto space-y-0.5 text-gray-300">
+            {differences.map(d => {
+              const lit = highlighted?.id === d.element && highlighted.kind === 'element'
+              return (
+                <li key={d.element}>
+                  <button
+                    type="button"
+                    aria-pressed={lit}
+                    className={`text-left hover:underline ${lit ? 'text-amber-300' : 'text-sky-300'}`}
+                    onClick={() => highlightItem(d.element, 'element')}
+                  >
+                    {diagram.elements.find(e => e.id === d.element)?.name || `#${d.element}`}
+                  </button>
+                  : {title(d.saved)} → {d.proposed < 0 ? t('hierarchy.wouldCreate') : title(d.proposed)}
+                </li>
+              )
+            })}
+          </ul>
+          <button type="button" className={btn} title={t('common.close')} aria-label={t('common.close')} onClick={() => setShowDiff(false)}>
+            ×
+          </button>
+        </div>
       )}
     </div>
   )

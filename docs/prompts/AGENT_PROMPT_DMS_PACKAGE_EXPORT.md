@@ -50,7 +50,8 @@ rendering settings). So the editor exports **one package** with both files of th
 4. **Checks before packaging** (non-blocking warnings in the download result, listed in the manifest as `warnings`
    too): items without an mRID or duplicate mRIDs (E1), names that aren't unique (Check names), windings out of
    order, no saved hierarchy, equipment in no connection. The package is still produced; the DMS repeats the same
-   checks with slddoc.
+   checks with slddoc. A warning may carry `items` (`kind`, `id`) naming the elements/connectors found (mRID checks,
+   no connection); the UI lists them as links that highlight the item.
 5. **Docs:** guides en + ru (Export: what the package holds, that it is what rdss-dms imports, that the DMS needs both
    files from one package), README if it lists the export formats, RELEASE.md.
 
