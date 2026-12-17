@@ -357,7 +357,8 @@ make macos-arm64-en
 make macos-arm64-ru
 make docker-build    # linux+windows targets, run inside a pinned container
 make package         # pack build/ into build/sld-editor-<version>.tar.gz
-make release         # make (all targets) + make package
+make dist            # make (all targets) + make package
+make release         # tag the next vX.Y.Z on main and push it (BUMP=minor|major|X.Y.Z)
 make clean
 ```
 
@@ -374,7 +375,7 @@ left out). Everything sits under one `sld-editor-<version>/` folder, together
 with what the binaries need at runtime: `config/sld-editor.yaml` (a copy of
 `backend/config/sld-editor.example.yaml`, never the local config, with its diagrams dir set to `diagrams`) and
 `assets/elements/` (taken from `backend/`) and an empty `diagrams/` folder. Unpack it and run a binary from
-inside that folder, e.g. `./sld-editor-linux-en`. `make release` builds every
+inside that folder, e.g. `./sld-editor-linux-en`. `make dist` builds every
 target first, then packages.
 
 ### Version

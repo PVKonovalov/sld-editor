@@ -1,5 +1,6 @@
 # Release notes
 
+- 2026-12-17: Makefile: `make release` tags and pushes the next vX.Y.Z; `make dist` builds and packages.
 - 2026-12-16: AC/DC converter is a lead shape: Properties' lead distance puts its terminals on grid points.
 - 2026-12-16: AC/DC converter: a DC half takes its terminal's voltage class colour too.
 - 2026-12-16: AC/DC converter: honours the size step; a placed one is AC/DC (terminal 1 AC, 2 DC).

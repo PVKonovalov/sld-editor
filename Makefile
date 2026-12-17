@@ -50,13 +50,14 @@
 #   make macos-arm64-ru
 #   make docker-build    # linux+windows targets, run inside a pinned container
 #   make package         # build/sld-editor-<VERSION>.tar.gz from whatever is built
-#   make release         # all + package
+#   make dist            # all + package (dist-ru: the Russian-only binaries)
+#   make release         # tag the next vX.Y.Z on main and push it (BUMP=patch|minor|major|X.Y.Z)
 #   make clean
 
 .PHONY: all all-ru linux windows macos \
         linux-en linux-ru windows-en windows-ru \
         macos-arm64-en macos-arm64-ru \
-        frontend-en frontend-ru docker-build package release clean
+        frontend-en frontend-ru docker-build package dist dist-ru release clean
 
 # VERSION is the build's own version, from the git tag it was built from
 # (e.g. v1.0.0, v1.0.0-3-gabc1234 for commits after it, a -dirty suffix
@@ -180,11 +181,18 @@ package:
 	@echo "created $(BUILD_DIR)/$(PACKAGE_NAME).tar.gz"
 
 # Builds every target, then packages them.
-release: all
+dist: all
 	$(MAKE) package
 
-release-ru: all-ru
+dist-ru: all-ru
 	$(MAKE) package
+
+# Tags the next version on a clean, pushed main and pushes the tag; BUMP is
+# patch (default), minor, major or an explicit X.Y.Z. Run `make dist` after it
+# so the binaries carry the tag as their version.
+BUMP ?= patch
+release:
+	scripts/release.sh $(BUMP)
 
 clean:
 	rm -rf $(BUILD_DIR)
