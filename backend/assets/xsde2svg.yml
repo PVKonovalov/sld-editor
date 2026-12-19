@@ -222,7 +222,24 @@ units:
   ЧАСТОТА:
     - Гц
 
-
-
-
-
+# Fault passage indicator colours
+fpi_state_colors:
+  - state: 0
+    label: "Open"
+    color: "lawngreen"
+  - state: 1
+    label: "Close"
+    color: "red"
+  - state: 2
+    label: "Intermediate"
+    color: "#c9a800"
+  - state: 3
+    label: "Faulty"
+    color: "magenta"
+# Default overlay text a FaultPassageIndicator (320003) draws centered on
+# itself when its own instance doesn't override it (Element.PropertyText) —
+# this shape's own real xsde2svg source draws no text at all, so there's no
+# real default to derive; this is purely this project's own long-standing
+# convention, admin-configurable per install.
+indicators:
+  default_fpi_text: "ИКЗ"

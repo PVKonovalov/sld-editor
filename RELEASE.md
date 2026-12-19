@@ -7909,3 +7909,4 @@ import section.
 - 2026-12-17: DMS package warnings list the items (no mRID, repeated mRID, no connection) as clickable links.
 - 2026-12-17: DMS package check: grounds and other drawing helpers are never reported as in no connection.
 - 2026-12-17: Hierarchy differences list scrolls, closes with a button and its rows highlight the element.
+- 2026-12-19: xsde2svg 1.4.34 draws the fault passage indicator (320003) like the editor does.
