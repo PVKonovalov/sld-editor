@@ -7911,3 +7911,5 @@ import section.
 - 2026-12-17: Hierarchy differences list scrolls, closes with a button and its rows highlight the element.
 - 2026-12-19: xsde2svg 1.4.34 draws the fault passage indicator (320003) like the editor does.
 - 2026-12-19: FPI data-stroke-style has no trailing "/" (slddoc, xsde2svg 1.4.35).
+- 2026-12-20: xsde2svg 1.4.36: Powerflow direction (320001) has data-text, like the editor.
+- 2026-12-20: xsde2svg 1.4.36: the fault direction element is drawn as Powerflow direction (320001).
