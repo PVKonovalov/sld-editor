@@ -1274,7 +1274,8 @@ export const dictionary = {
   'properties.mrid': 'mRID',
   'properties.mridHint': 'The identity of this item: the same equipment on two diagrams is recognised by the same mRID. A copy gets a new one',
   'properties.mridCopy': 'Copy mRID',
-  'properties.mridCopied': 'Copied',
+  'properties.copied': 'Copied',
+  'properties.idCopy': 'Copy ID',
   'properties.cimClassDefault': '{{name}} (default)',
 } as const
 

@@ -1,32 +1,21 @@
 import { useState } from 'react'
-import { Check, Copy } from 'lucide-react'
 import { t } from '../../i18n'
 import type { MridTarget } from '../../lib/diagramOps'
 import { SetMridDialog } from '../SetMridDialog'
+import { CopyButton } from './CopyButton'
 
-/** The item's identity (mRID), read-only, with a Copy icon and, for a target, "Set mRID…" (SetMridDialog); nothing when it has none (an item that is not equipment).
- * Keyed by the caller on the mRID, so "Copied" lasts until another item is shown. */
+/** The item's identity (mRID), read-only, with a Copy icon and, for a target, "Set mRID…" (SetMridDialog); nothing when it has none (an item that is not equipment). */
 export function MridRow({ mrid, target }: { mrid?: string; target?: MridTarget }) {
-  const [copied, setCopied] = useState(false)
   const [setting, setSetting] = useState(false)
   const inputId = `item-mrid-${target?.id ?? 0}-${target?.winding ?? 'item'}`
   if (!mrid) return null
-  const hint = t(copied ? 'properties.mridCopied' : 'properties.mridCopy')
   return (
     <div className="text-xs">
       <div className="flex items-center justify-between mb-1">
         <label htmlFor={inputId} className="text-gray-400" title={t('properties.mridHint')}>
           {t('properties.mrid')}
         </label>
-        <button
-          type="button"
-          title={hint}
-          aria-label={hint}
-          onClick={() => navigator.clipboard.writeText(mrid).then(() => setCopied(true))}
-          className="text-gray-400 hover:text-white"
-        >
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-        </button>
+        <CopyButton key={mrid} value={mrid} label="properties.mridCopy" />
       </div>
       <input
         id={inputId}

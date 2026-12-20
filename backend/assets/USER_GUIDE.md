@@ -430,7 +430,8 @@ A model without a layout is imported without asking.
 - Each device, line, terminal, transformer winding and connectivity node keeps its CIM identity (its mRID), saved in
   the diagram file, so exporting it again writes the same identities (see [CIM export](#cim-export)). Properties
   shows a selected device's or line's **mRID** (read-only, with a copy icon next to its label), and [Find](#find) finds an item
-  by its mRID or one of its terminals'.
+  by its mRID or one of its terminals'. The **ID** line at the
+  bottom of Properties has a copy icon too; it copies the number alone.
 - What is connected comes from the model, never from the drawing: two items join only when they are on the same
   node, however the layout places them, and a CIM import is not run through **Repair diagram** (which joins what
   touches; better not used on one). Wire jumps and junction points follow the rules of drawing by hand

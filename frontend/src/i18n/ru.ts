@@ -1270,6 +1270,7 @@ export const dictionary: Record<keyof Dictionary, string> = {
   'properties.mrid': 'mRID',
   'properties.mridHint': 'Идентификатор объекта: одно и то же оборудование на двух схемах узнаётся по одному mRID. Копия получает новый',
   'properties.mridCopy': 'Копировать mRID',
-  'properties.mridCopied': 'Скопировано',
+  'properties.copied': 'Скопировано',
+  'properties.idCopy': 'Копировать ID',
   'properties.cimClassDefault': '{{name}} (по умолчанию)',
 }

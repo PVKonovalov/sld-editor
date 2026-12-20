@@ -12,6 +12,7 @@ import { DiagramFileSection } from './DiagramFileSection'
 import { PictureSection } from './PictureSection'
 import { ConnectionsSection } from './ConnectionsSection'
 import { MridRow } from './MridRow'
+import { IdRow } from './IdRow'
 import { FunctionSection } from './FunctionSection'
 import { ElectricalSection } from './ElectricalSection'
 import { SourceParamsSection } from './SourceParamsSection'
@@ -844,7 +845,7 @@ function BarInstrumentPanel({
           features={bar.features}
           componentType={bar.componentType}
         />
-        <p className="text-[10px] text-gray-500">{t('common.idLabel', { id: bar.id })}</p>
+        <IdRow id={bar.id} />
         <DeleteButton label={t('properties.deleteBarInstrument')} onDelete={deleteSelected} />
       </div>
     </PanelShell>
@@ -1202,7 +1203,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
             shape={''}
           />
           <ImportedBindings id={connector.id} bindings={connector.bindings} precision={connector.precision} features={connector.features} componentType={connector.componentType} />
-          <p className="text-[10px] text-gray-500">{t('common.idLabel', { id: connector.id })}</p>
+          <IdRow id={connector.id} />
           <DeleteButton label={t('properties.deleteConnector')} onDelete={deleteSelected} />
         </div>
       </PanelShell>
@@ -1362,7 +1363,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
             features={label.features}
             componentType={label.componentType}
           />
-          <p className="text-[10px] text-gray-500">{t('common.idLabel', { id: label.id })}</p>
+          <IdRow id={label.id} />
           <DeleteButton label={t('properties.deleteLabel')} onDelete={deleteSelected} />
         </div>
       </PanelShell>
@@ -1490,7 +1491,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
             features={digitalDevice.features}
             componentType={digitalDevice.componentType}
           />
-          <p className="text-[10px] text-gray-500">{t('common.idLabel', { id: digitalDevice.id })}</p>
+          <IdRow id={digitalDevice.id} />
           <DeleteButton label={t('properties.deleteDigitalDevice')} onDelete={deleteSelected} />
         </div>
       </PanelShell>
@@ -3454,7 +3455,7 @@ export function PropertiesPanel({ onClose }: { onClose: () => void }) {
         <SourceParamsSection params={el.sourceParams} onChange={sourceParams => patch({ sourceParams })} />
         <ConnectionsSection element={el} />
         <LayerSelect layers={diagram.layers} value={el.layer} onChange={layer => moveItemToLayer(el.id, 'element', layer)} />
-        <p className="text-[10px] text-gray-500">{t('common.idLabel', { id: el.id })}</p>
+        <IdRow id={el.id} />
         {!isPicture && !isAutomationDevice && <p className="text-[10px] text-gray-500">{t('properties.connectHint')}</p>}
         <DeleteButton label={t('properties.deleteElement')} onDelete={deleteSelected} />
       </div>
