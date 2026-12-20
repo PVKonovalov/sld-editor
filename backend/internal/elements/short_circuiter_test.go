@@ -15,7 +15,7 @@ const xsde2svg398 = `<g data-state="1" visibility="hidden" >
 <path d="M 1660 659 l 0 -8" style="fill:none;stroke:#00A0F0;stroke-width:1" />
 <path d="M 1664 642  v -6  l 8 3 z" style="fill:#00A0F0;stroke:#00A0F0;stroke-width:1" />
 <path d="M 1660 651 h -5 m 5 0 h 5 M 1660 630 v -7 h -7 m 7 0 h 7 M 1660 620 h -5 M 1660 620 h 5 M 1660 617 h -3 M 1660 617 h 3" style="fill:none;stroke:#00A0F0;stroke-width:1" />
-<path d="M 1660 632 v 16 M 1660 639 h 4 " style="fill:none;stroke:#00A0F0;stroke-width:1" />
+<path d="M 1660 630 v 18 M 1660 639 h 4 " style="fill:none;stroke:#00A0F0;stroke-width:1" />
 </g>
 <g data-state="0" visibility="visible" >
 <path d="M 1660 659 l 0 -8" style="fill:none;stroke:#00A0F0;stroke-width:1" />

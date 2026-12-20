@@ -7914,3 +7914,4 @@ import section.
 - 2026-12-20: xsde2svg 1.4.36: Powerflow direction (320001) has data-text, like the editor.
 - 2026-12-20: xsde2svg 1.4.36: the fault direction element is drawn as Powerflow direction (320001).
 - 2026-12-20: Properties: a copy icon after "ID:" copies the item's id.
+- 2026-12-20: Short-circuiter (398): no gap in the closed state (xsde2svg 1.4.37 too).

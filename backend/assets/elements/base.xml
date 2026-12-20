@@ -809,7 +809,7 @@
 <path d="M 0 11 l 0 -8" style="fill:none;stroke:{color};stroke-width:1" />
 <path d="M 4 -6  v -6  l 8 3 z" style="fill:{color};stroke:{color};stroke-width:1" />
 <path d="M 0 3 h -5 m 5 0 h 5 M 0 -18 v -7 h -7 m 7 0 h 7 M 0 -28 h -5 M 0 -28 h 5 M 0 -31 h -3 M 0 -31 h 3" style="fill:none;stroke:{color};stroke-width:1" />
-<path d="M 0 -16 v 16 M 0 -9 h 4 " style="fill:none;stroke:{color};stroke-width:1" />
+<path d="M 0 -18 v 18 M 0 -9 h 4 " style="fill:none;stroke:{color};stroke-width:1" />
 </g>
 <g data-state="0" visibility="{state:hidden|visible|visible}" >
 <path d="M 0 11 l 0 -8" style="fill:none;stroke:{color};stroke-width:1" />
